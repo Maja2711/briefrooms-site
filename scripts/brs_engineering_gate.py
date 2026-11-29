@@ -11,14 +11,18 @@ def blockers(record):
     author = record.get("builder")
     if not isinstance(author, str) or not author.strip():
         errors.append("missing builder")
+    seen = {author.strip().casefold()} if isinstance(author, str) and author.strip() else set()
     for role in ("tester", "audit", "architect"):
         evidence = record.get(role)
         if not isinstance(evidence, dict):
             errors.append("missing " + role)
             continue
         identity = evidence.get("identity")
-        if not isinstance(identity, str) or not identity.strip() or identity == author:
+        normalized = identity.strip().casefold() if isinstance(identity, str) else ""
+        if not normalized or normalized in seen:
             errors.append("missing independent " + role)
+        if normalized:
+            seen.add(normalized)
         if evidence.get("sha") != sha or evidence.get("passed") is not True:
             errors.append("stale or failed " + role)
         reference = evidence.get("reference")
