@@ -178,7 +178,6 @@ def gemini_patch_review(role, evidence):
 def patch_review(db, run, number, evidence, invoke=gemini_patch_review):
     """Run two separately invoked role checks on immutable bounded evidence."""
     import hashlib
-    from brs_engineering_graph import Job
     head = evidence["head"]
     canonical = json.dumps(evidence, sort_keys=True, ensure_ascii=False).encode()
     if len(canonical) > 240000 or not SHA.fullmatch(head) or not SHA.fullmatch(evidence["base"]):

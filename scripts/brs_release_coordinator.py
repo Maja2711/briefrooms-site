@@ -323,7 +323,7 @@ def read_blob(api, path, ref):
     if row.get("type") != "file" or row.get("encoding") != "base64":
         raise Blocked("review source is not a regular file")
     data = base64.b64decode(row["content"], validate=False)
-    git_hash = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+    git_hash = hashlib.sha1(b"blob " + str(len(data)).encode() + bytes([0]) + data).hexdigest()
     if git_hash != row.get("sha") or len(data) > 100000:
         raise Blocked("review source hash or size mismatch")
     return data.decode("utf-8")
@@ -363,7 +363,12 @@ def observe(api, run_id):
             pr = api.get(f"/pulls/{p['number']}")
             if pr.get("mergeable") is not True or pr.get("draft") is not False:
                 return {"status": "sync_or_conflict_pending", "number": p["number"]}
-            evidence = review_evidence(api, pr)
+            try:
+                evidence = review_evidence(api, pr)
+            except Blocked as exc:
+                if str(exc) in {"sync before patch review", "review base changed", "review snapshot changed"}:
+                    return {"status": "sync_required", "number": p["number"]}
+                raise
             try:
                 from .brs_engineering_dispatcher import patch_review
             except ImportError:
@@ -476,6 +481,8 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
         return {"status": "ci_required", "head": head, **failures}
     if not config.enabled:
         return {"status": "ready_dry_run", "head": head}
+    if kind == "repair":
+        verify_ai_review(ai_review, number, head, main, run_id)
     response = api.mutate(f"/pulls/{number}/merge", "PUT", {"sha": head, "merge_method": "merge"})
     if response.get("merged") is not True:
         raise Blocked("native merge rejected")

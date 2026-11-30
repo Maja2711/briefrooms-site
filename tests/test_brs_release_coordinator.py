@@ -243,5 +243,41 @@ class CoordinatorTests(unittest.TestCase):
         self.assertEqual(rc.coordinate(api, 1132, CFG)["status"], "runtime_failed")
 
 
+    def test_automated_review_bound_to_run_and_both_roles(self):
+        def record():
+            return {"status":"PASS","number":1138,"head":HEAD,"base":BASE,
+                    "run_id":"123","human_approval":False,"release_authority":False,
+                    "evidence_sha256":"d"*64,
+                    "roles":[{"role":role,"status":"PASS","head":HEAD,"base":BASE,
+                              "evidence_sha256":"d"*64,"report_sha256":"e"*64}
+                             for role in ("audit","architect")]}
+        self.assertTrue(rc.verify_ai_review(record(),1138,HEAD,BASE,"123"))
+        for field, bad in (("run_id","124"),("head",BASE),("human_approval",True),
+                           ("release_authority",True),("status","FAIL"),("roles",[])):
+            evidence = record()
+            evidence[field] = bad
+            with self.assertRaises(rc.Blocked):
+                rc.verify_ai_review(evidence,1138,HEAD,BASE,"123")
+        evidence = record()
+        evidence["roles"][1]["role"] = "audit"
+        with self.assertRaises(rc.Blocked):
+            rc.verify_ai_review(evidence,1138,HEAD,BASE,"123")
+
+    def test_git_blob_hash_and_size(self):
+        import base64, hashlib
+        data = b"test content"
+        valid = hashlib.sha1(b"blob " + str(len(data)).encode() + bytes([0]) + data).hexdigest()
+        class BlobAPI:
+            def get(self, path):
+                return {"type":"file","encoding":"base64",
+                        "content":base64.b64encode(data).decode(),"sha":valid}
+        self.assertEqual(rc.read_blob(BlobAPI(),"scripts/news_editorial_guard.py",HEAD),"test content")
+        class BadAPI(BlobAPI):
+            def get(self,path):
+                return dict(super().get(path),sha="f"*40)
+        with self.assertRaises(rc.Blocked):
+            rc.read_blob(BadAPI(),"scripts/news_editorial_guard.py",HEAD)
+
+
 if __name__ == "__main__":
     unittest.main()
