@@ -235,6 +235,28 @@ class RecursiveWesBlockerTests(unittest.TestCase):
         self.assertEqual("TRADE_OR_CARRY", result["instruments"]["btcusd"]["status"])
         self.assertEqual(2, result["no_trade_instruments"])
 
+    def test_spx_coverage_samples_actual_open_not_prior_closed_trade(self):
+        w=week()
+        spx=w["instruments"][1]
+        spx.update(entry_price=7300,entry_captured_at=(NOW-timedelta(hours=2)).isoformat(),
+                   exit_price=7310,trade_status="closed",direction="long")
+        first=watcher.evaluate(w,prices(),{},[],now=NOW,spx_coverage_enabled=True)
+        a=first["instruments"]["sp500_futures"]["continuous_coverage"]
+        self.assertEqual("FLAT",a["state"])
+        self.assertEqual(1,a["flat_samples"])
+        self.assertEqual(0,a["open_samples"])
+        repeat=watcher.evaluate(w,prices(),{},[],now=NOW,spx_coverage_enabled=True,previous_report=first)
+        self.assertEqual(1,repeat["instruments"]["sp500_futures"]["continuous_coverage"]["flat_samples"])
+        spx.update(trade_status="open",exit_price=None)
+        next_now=NOW+timedelta(minutes=5)
+        fresh=prices()
+        fresh["prices"]["sp500_futures"]["timestamp"]=next_now.isoformat()
+        result=watcher.evaluate(w,fresh,{},[],now=next_now,spx_coverage_enabled=True,previous_report=repeat)
+        b=result["instruments"]["sp500_futures"]["continuous_coverage"]
+        self.assertEqual("OPEN",b["state"])
+        self.assertEqual(50,b["verified_sample_exposure_pct"])
+        self.assertFalse(b["automatic_trade_authority"])
+
     def test_friday_observation_marks_weekly_zero_trade_audit(self):
         friday = datetime(2026, 11, 13, 20, 0, tzinfo=TZ)
         result = watcher.evaluate(week(), prices(), {}, [], now=friday)

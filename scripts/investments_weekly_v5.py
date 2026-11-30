@@ -183,6 +183,14 @@ def spx_continuous_enabled(policy, iid):
             and guards.get("real_broker_orders") is False)
 
 
+def spx_reentry_cooldown_passed(item,now):
+    if not closed_position(item):
+        return True
+    at=parse_dt(item.get("exit_captured_at"))
+    delay=15 if item.get("exit_reason")=="stop_loss" else 5
+    return at is not None and now>=at+timedelta(minutes=delay)
+
+
 def spx_context_review(now):
     """Read-only research context; never count House View/WES twice."""
     house = read(ROOT / "data/investments/house_view_monthly_current.json", {})
@@ -372,6 +380,9 @@ def refresh_expired_authorization_for_live_decision(
     if expires is not None and now < expires:
         return False
     admission = decision.get("directional_admission") if isinstance(decision.get("directional_admission"), dict) else {}
+    spx_coverage=spx_continuous_enabled(policy,str(item.get("instrument_id") or "")) and admission.get("version")=="SPX_CONTINUOUS_PAPER_V1"
+    if spx_coverage and not spx_reentry_cooldown_passed(item,now):
+        return False
     direction = str(decision.get("direction") or "")
     strategy_id = str(decision.get("strategy_id") or "")
     if direction not in {"long", "short"} or not strategy_id:
@@ -401,7 +412,8 @@ def refresh_expired_authorization_for_live_decision(
             "allowed": True,
             "raw": float((cfg.get("initial_weekly_profile") or {}).get("raw") or 0.0),
             "utility": float((cfg.get("initial_weekly_profile") or {}).get("utility") or 0.0),
-            "confirmations": int(cfg.get("minimum_confirmations") or 2),
+            "confirmations": 0 if spx_coverage else int(cfg.get("minimum_confirmations") or 2),
+            **({"profile":"SPX_CONTINUOUS_PAPER_V1","raw":0.0,"utility":float(decision.get("utility") or 0.0),"delta":0.0} if spx_coverage else {}),
         },
         "source_exit_at": None,
         "source_exit_reason": None,
@@ -1415,6 +1427,11 @@ def epe_verified_entry_point(
             "checked_at": checked_at.isoformat(timespec="seconds"),
             "rule": "Strong-conviction MARKET hits a fresh post-authorization market price; the archived LIMIT target does not gate execution.",
         }
+        if iid=="sp500_futures":
+            verification.update(paper_only=True,
+                price_basis="canonical_market_quote" if point.get("canonical_live_price") is not None else "completed_post_decision_5m_paper_proxy",
+                source=point.get("source"),bar_open_at=point.get("bar_open_at"),
+                rule="SPX paper MARKET uses verified current source evidence after frozen authorization; no old LIMIT gating or broker execution claim.")
         verified = dict(point)
         verified["price"] = float(price)
         verified["execution_price_engine"] = dict(verification)
@@ -1824,6 +1841,10 @@ def ensure_all() -> Dict[str, Any]:
         if not allowed or blocked:
             state["instruments"][iid] = {"validation_gate": item.get("validation_gate"), "reentry_lock": item.get("reentry_lock")}
             report["actions"].append({"instrument_id": iid, "action": "no_trade", "reason": "gate_or_reentry_lock"}); continue
+        if spx_continuous_enabled(policy,iid) and not spx_reentry_cooldown_passed(item,now):
+            state["instruments"][iid]={"next_entry_status":"spx_reentry_cooldown"}
+            report["actions"].append({"instrument_id":iid,"action":"wait","reason":"spx_reentry_cooldown"})
+            continue
         fresh = v2.model_signal(cfg, method, str(week.get("week_id") or ""), now)
         weekly = v3.weekly_candle_signal(cfg, policy); regime = str(weekly.get("regime") or "unknown")
         macro_context = macro.context(iid, now, policy)

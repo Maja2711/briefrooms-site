@@ -78,9 +78,42 @@ def _market_active(iid: str, now: datetime) -> bool:
     return local.weekday() <= 4 and 8 <= local.hour < 23
 
 
+def spx_coverage_snapshot(week, history, quote_fresh, now, prior):
+    """Sampled prospective exposure; no interpolation of missing market slots."""
+    rows=[]
+    for w in [*history,week]:
+        rows.extend(x for x in w.get("instruments",[]) if isinstance(x,dict)
+                    and x.get("instrument_id")=="sp500_futures")
+    def valid_open(row):
+        opened=timestamp(row.get("entry_captured_at"))
+        return (row.get("trade_status")=="open" and row.get("direction") in ("long","short")
+                and row.get("entry_price") is not None and row.get("exit_price") is None
+                and opened is not None and opened<=now)
+    active=[row for row in rows if valid_open(row)]
+    state="DUPLICATE_OPEN" if len(active)>1 else "OPEN" if active else "FLAT"
+    slot=int(now.timestamp())//300
+    old=prior if isinstance(prior,dict) and prior.get("policy")=="SPX_CONTINUOUS_PAPER_V1" else {}
+    counts={k:int(old.get(k) or 0) for k in ("open_samples","flat_samples","unverified_samples")}
+    eligible=_market_active("sp500_futures",now)
+    last=old.get("last_sample_slot")
+    if eligible and (last is None or slot>last):
+        key="unverified_samples" if not quote_fresh or state=="DUPLICATE_OPEN" else "open_samples" if active else "flat_samples"
+        counts[key]+=1
+        last=slot
+    total=counts["open_samples"]+counts["flat_samples"]
+    return {"policy":"SPX_CONTINUOUS_PAPER_V1","mode":"OBSERVE_ONLY",
+            "state":state,"direction":active[0].get("direction") if len(active)==1 else None,
+            "quote_fresh":quote_fresh,"market_sampling_window":eligible,
+            "last_sample_slot":last,**counts,
+            "verified_sample_exposure_pct":round(100*counts["open_samples"]/total,2) if total else None,
+            "coverage_definition":"fraction_of_verified_distinct_5m_observed_slots_not_wall_clock_uptime",
+            "missing_slots_interpolated":False,"automatic_trade_authority":False}
+
+
 def evaluate(
     week: Mapping[str, Any], prices: Mapping[str, Any], exposure: Mapping[str, Any],
-    history: list[dict], *, now: datetime,
+    history: list[dict], *, now: datetime, spx_coverage_enabled: bool=False,
+    previous_report: Mapping[str, Any] | None=None,
 ) -> dict:
     if now.tzinfo is None:
         raise ValueError("aware now required")
@@ -145,7 +178,10 @@ def evaluate(
                 reasons.append("NO_QUALIFIED_DIRECTION")
             if candidate.get("directional_admission", {}).get("passed") is not True:
                 reasons.append("DIRECTIONAL_ADMISSION_NOT_PASSED")
-            if int(candidate.get("confirmations") or 0) < 2:
+            spx_admitted=(iid=="sp500_futures" and spx_coverage_enabled
+                          and candidate.get("directional_admission",{}).get("version")=="SPX_CONTINUOUS_PAPER_V1"
+                          and candidate.get("directional_admission",{}).get("passed") is True)
+            if int(candidate.get("confirmations") or 0) < 2 and not spx_admitted:
                 reasons.append("FEWER_THAN_TWO_INDEPENDENT_CONFIRMATIONS")
             if required.get("allowed") is False:
                 reasons.append("LEGACY_TIME_OF_WEEK_VETO_DETECTED")
@@ -237,6 +273,16 @@ def evaluate(
                 "release_rule": "ONLY_EXPIRED_PROVENANCE_BOUND_TEMPORAL_GUARDS_VIA_GOVERNED_POLICY",
             },
         }
+    if spx_coverage_enabled:
+        previous=((previous_report or {}).get("instruments") or {}).get("sp500_futures") or {}
+        spx=results["sp500_futures"]
+        sample=spx_coverage_snapshot(week,history,spx["quote_fresh"],now_utc,previous.get("continuous_coverage"))
+        spx["continuous_coverage"]=sample
+        if sample["state"]=="DUPLICATE_OPEN":
+            spx["warnings"].append("SPX_DUPLICATE_OPEN_EXPOSURE_REVIEW")
+            recovery.append("sp500_futures:SPX_DUPLICATE_OPEN_EXPOSURE_REVIEW")
+        elif sample["market_sampling_window"] and sample["state"]=="FLAT":
+            spx["warnings"].append("SPX_CONTINUOUS_EXPOSURE_FLAT_REVIEW")
     local = now.astimezone(TZ)
     return {
         "schema_version": "wes-recursive-blocker-review-v1",
@@ -278,6 +324,8 @@ def run(*, now: datetime | None = None, root: Path = ROOT) -> dict:
         load(root / "data/investments/multi_instrument_exposure_state_v5.json"),
         previous,
         now=now,
+        spx_coverage_enabled=(load(root/"data/investments/multi_instrument_exposure_policy.json").get("spx_continuous_paper_exposure") or {}).get("enabled") is True,
+        previous_report=load(root/"data/investments/wes_blocker_learning.json"),
     )
 
 

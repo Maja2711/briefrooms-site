@@ -66,6 +66,33 @@ class SPXContinuousPaperTests(unittest.TestCase):
         self.assertFalse(v5._entry_market_mode({**out,"directional_admission":{"passed":False}},fresh,weekly,policy,plan)[0])
 
 
+    def test_spx_market_price_not_archived_limit_and_no_stale_or_delayed_quote(self):
+        _,now,_,_,_,_=self.fixture()
+        pending={"decision":{"direction":"short"},"entry_price_plan":{
+            "instrument_id":"sp500_futures","direction":"short","execution_mode":"market_now",
+            "target_price":7400,"entry_not_before":(now-timedelta(minutes=2)).isoformat(),
+            "expires_at":(now+timedelta(minutes=20)).isoformat(),
+            "market_entry_diagnostics":{"scoring_model":"spx_continuous_paper_market_preference"}}}
+        live={"prices":{"sp500_futures":{"price":7300,"timestamp":now.isoformat(),"source":"canonical-test","fresh":True}}}
+        with patch.object(v5,"read",return_value=live):
+            point=v5._canonical_live_entry_point(pending,now)
+        self.assertEqual(7300,point["price"])
+        filled,audit=v5.epe_verified_entry_point(pending,point,now)
+        self.assertEqual(7300,filled["price"])
+        self.assertTrue(audit["paper_only"])
+        live["prices"]["sp500_futures"]["source"]="delayed feed"
+        with patch.object(v5,"read",return_value=live):
+            self.assertIsNone(v5._canonical_live_entry_point(pending,now))
+        self.assertIsNone(v5.epe_verified_entry_point(pending,{**point,"timestamp":(now-timedelta(minutes=10)).isoformat()},now)[0])
+
+    def test_spx_cooldown_after_stop(self):
+        _,now,_,_,_,_=self.fixture()
+        row={"instrument_id":"sp500_futures","direction":"long","entry_price":7300,
+             "exit_price":7250,"exit_reason":"stop_loss","exit_captured_at":now.isoformat()}
+        self.assertFalse(v5.spx_reentry_cooldown_passed(row,now+timedelta(minutes=14)))
+        self.assertTrue(v5.spx_reentry_cooldown_passed(row,now+timedelta(minutes=15)))
+
+
 class GovernedWeeklyModelTests(unittest.TestCase):
     def setUp(self):
         self._ledger_tmp = tempfile.TemporaryDirectory()
