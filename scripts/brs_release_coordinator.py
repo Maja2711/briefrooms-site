@@ -52,10 +52,11 @@ INTEGRATION_FILES = REPAIR_FILES | frozenset({
 })
 COMMON_CI = frozenset({
     "Architecture Bootstrap Guard", "Global Provenance Fail-Closed",
-    "News Editorial Guardian Validation", "BRs Self-Healing Runtime",
+    "BRs Self-Healing Runtime",
 })
 INTEGRATION_CI = COMMON_CI | frozenset({
     "Engineering Harness Validation", "News Publication SLA Watchdog",
+    "News Editorial Guardian Validation",
     "Homepage News Policy Validation",
 })
 TERMINAL = {"merged", "deployed", "runtime_observed", "runtime_failed", "closed"}
@@ -236,6 +237,24 @@ def protection_gate(protection):
         raise Blocked("unsafe main protection")
 
 
+def verify_protection(api):
+    # Prefer active rulesets: Metadata:read is sufficient for ordinary
+    # collaborators. The owner must exclude the release identity from every
+    # bypass list (those lists are not visible to non-admin callers).
+    rules = api.all("/rules/branches/main")
+    checks = [r.get("parameters", {}) for r in rules if r.get("type") == "required_status_checks"]
+    reviews = [r.get("parameters", {}) for r in rules if r.get("type") == "pull_request"]
+    types = {r.get("type") for r in rules}
+    if (any(x.get("strict_required_status_checks_policy") is True and x.get("required_status_checks") for x in checks)
+            and any(x.get("required_approving_review_count", 0) >= 2
+                    and x.get("dismiss_stale_reviews_on_push") is True for x in reviews)
+            and {"non_fast_forward", "deletion"} <= types):
+        return
+    # Classic protection may be inaccessible to a non-admin token. Failure
+    # to read it is a blocker, not permission to assume protection.
+    protection_gate(api.get("/branches/main/protection"))
+
+
 def snapshot(pr):
     return (sha(pr["head"]["sha"]), sha(pr["base"]["sha"]))
 
@@ -305,6 +324,13 @@ def coordinate(api, number, config):
     check_files(files, kind, pr.get("changed_files"), pr["head"]["ref"])
     if kind == "repair" and api.get("/pulls/1132").get("merged") is not True:
         return {"status": "waiting_integration", "head": head}
+    actor = login(api.call("/user"))
+    if not actor:
+        raise Blocked("release identity unavailable")
+    perms = api.get(f"/collaborators/{actor}/permission").get("permission")
+    if perms != "write":
+        raise Blocked("release identity must have ordinary write access, not admin")
+    verify_protection(api)
     main = sha(api.get("/git/ref/heads/main")["object"]["sha"])
     if pr.get("mergeable") is None or base != main:
         return {"status": "refresh_snapshot", "head": head}
@@ -318,13 +344,6 @@ def coordinate(api, number, config):
         return {"status": "sync_requested" if config.enabled else "sync_needed", "head": head}
     if compare.get("status") != "ahead" or compare.get("behind_by") != 0:
         raise Blocked("PR ancestry not proved")
-    actor = login(api.call("/user"))
-    if not actor:
-        raise Blocked("release identity unavailable")
-    perms = api.get(f"/collaborators/{actor}/permission").get("permission")
-    if perms != "write":
-        raise Blocked("release identity must have ordinary write access, not admin")
-    protection_gate(api.get("/branches/main/protection"))
     commits = api.all(f"/pulls/{number}/commits", limit=3)
     excluded = authors(pr, commits, actor)
     expected = {config.auditor, config.architect}
@@ -342,6 +361,8 @@ def coordinate(api, number, config):
     query = urlencode({"event": "pull_request", "head_sha": head})
     runs = api.all("/actions/runs?" + query, "workflow_runs")
     required = INTEGRATION_CI if kind == "integration" else COMMON_CI
+    if kind == "repair" and any(f["filename"] in {"scripts/news_editorial_guard.py", "scripts/dedupe_home_brief_stories.py"} for f in files):
+        required = required | {"News Editorial Guardian Validation"}
     failures = check_workflows(runs, head, number, required)
     if failures:
         return {"status": "ci_required", "head": head, **failures}
@@ -356,9 +377,14 @@ def coordinate(api, number, config):
         return {"status": "refresh_snapshot", "head": head}
     if sha(api.get("/git/ref/heads/main")["object"]["sha"]) != main:
         return {"status": "refresh_snapshot", "head": head}
-    protection_gate(api.get("/branches/main/protection"))
+    verify_protection(api)
     if review_status(api.all(f"/pulls/{number}/reviews"), expected, excluded, head):
         return {"status": "review_required", "head": head}
+    # Recheck latest workflow results as a rerun may have started since initial read.
+    failures = check_workflows(api.all("/actions/runs?" + query, "workflow_runs"),
+                               head, number, required)
+    if failures:
+        return {"status": "ci_required", "head": head, **failures}
     if not config.enabled:
         return {"status": "ready_dry_run", "head": head}
     response = api.mutate(f"/pulls/{number}/merge", "PUT", {"sha": head, "merge_method": "merge"})
@@ -377,6 +403,16 @@ def run(api, config):
     report = {"1132": result}
     if result.get("status") != "runtime_observed":
         return report
+    # Retain visibility of the latest merged repair until its post-merge run
+    # is observed. Do not advance the next repair during failed deployment.
+    closed = api.get("/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100")
+    repairs = [p for p in closed if p.get("merged_at") and REPAIR_BRANCH.fullmatch(p.get("head", {}).get("ref", ""))]
+    if repairs:
+        last = max(repairs, key=lambda p: p["merged_at"])
+        deployed = coordinate(api, last["number"], config)
+        report[str(last["number"])] = deployed
+        if deployed.get("status") != "runtime_observed":
+            return report
     prs = api.all("/pulls?state=open&base=main&sort=created&direction=asc")
     for pr in prs:
         if REPAIR_BRANCH.fullmatch(pr.get("head", {}).get("ref", "")):
