@@ -359,7 +359,9 @@ def assess_ma30_structure(position: Mapping[str, Any], bars: Sequence[Any],
         completed=last+timedelta(minutes=1)
         if now-completed>timedelta(seconds=120) or last<opened or last in duplicates:
             return {**base,"reason":"stale_or_pre_entry_mark"}
-        boundary=last.replace(minute=0,second=0,microsecond=0)
+        boundary=now.replace(minute=0,second=0,microsecond=0)
+        if last<boundary:
+            return {**base,"reason":"await_first_completed_minute_of_new_h1"}
         # Reconstruct the 30 H1 reference with unique, complete minute data.
         # Missing older session hours may be skipped, never interpolated.
         history=[b for at,b in rows.items() if at<boundary and at not in duplicates]
