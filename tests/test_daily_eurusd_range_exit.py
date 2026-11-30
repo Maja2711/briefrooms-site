@@ -258,8 +258,9 @@ class MA30StructureLessonTests(unittest.TestCase):
         self.assertIsNone(v14.evaluate_position(p,rows,now))
         # Price later reaches the favorable lower band. Existing profit
         # realization remains allowed without an adverse MA30 crossing.
-        for m in range(31,60):
-            rows.append(bar(rows[0].timestamp+timedelta(hours=32,minutes=m),1.0978))
+        p["entry"]=1.0992
+        for m in range(31,51):
+            rows.append(bar(rows[0].timestamp+timedelta(hours=32,minutes=m),1.09835))
         now=rows[-1].timestamp+timedelta(minutes=1)
         result=v14.evaluate_position(p,rows,now)
         self.assertIsNotNone(result)
