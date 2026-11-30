@@ -310,5 +310,22 @@ class CoordinatorTests(unittest.TestCase):
                 rc.Config.load()
 
 
+    def test_review_rejects_symlink_and_truncated_tree(self):
+        path = "scripts/news_editorial_guard.py"
+        class TreeAPI:
+            def __init__(self, mode="100644", truncated=False):
+                self.mode = mode
+                self.truncated = truncated
+            def get(self, url):
+                if url.startswith("/git/commits/"):
+                    return {"tree":{"sha":"c"*40}}
+                return {"truncated":self.truncated,"tree":[
+                    {"path":path,"mode":self.mode,"type":"blob","sha":"d"*40}]}
+        self.assertEqual(rc.regular_blob_paths(TreeAPI(),HEAD,{path}),{path:"d"*40})
+        for api in (TreeAPI("120000"),TreeAPI("100755"),TreeAPI(truncated=True)):
+            with self.assertRaises(rc.Blocked):
+                rc.regular_blob_paths(api,HEAD,{path})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -349,13 +349,27 @@ def merged_status(api, pr, config):
     return {"status": "merged", "merge_sha": merge_sha, "blocker": "awaiting main runtime"}
 
 
-def read_blob(api, path, ref):
+def regular_blob_paths(api, ref, paths):
+    # Contents API can dereference repository symlinks. Verify actual Git
+    # tree entries at the same immutable ref before fetching any file.
+    commit = api.get("/git/commits/" + sha(ref))
+    tree = api.get("/git/trees/" + sha(commit["tree"]["sha"]) + "?recursive=1")
+    if tree.get("truncated") is not False:
+        raise Blocked("incomplete review tree")
+    entries = {row["path"]: row for row in tree.get("tree", []) if row.get("path") in paths}
+    if set(entries) != set(paths) or any(row.get("type") != "blob"
+            or row.get("mode") != "100644" for row in entries.values()):
+        raise Blocked("review paths must be regular non-executable blobs")
+    return {path: sha(row["sha"]) for path, row in entries.items()}
+
+
+def read_blob(api, path, ref, expected_blob=None):
     row = api.get("/contents/" + quote(path, safe="/") + "?ref=" + sha(ref))
     if row.get("type") != "file" or row.get("encoding") != "base64":
         raise Blocked("review source is not a regular file")
     data = base64.b64decode(row["content"], validate=False)
     git_hash = hashlib.sha1(b"blob " + str(len(data)).encode() + bytes([0]) + data).hexdigest()
-    if git_hash != row.get("sha") or len(data) > 100000:
+    if git_hash != row.get("sha") or (expected_blob is not None and git_hash != expected_blob) or len(data) > 100000:
         raise Blocked("review source hash or size mismatch")
     return data.decode("utf-8")
 
@@ -371,11 +385,13 @@ def review_evidence(api, pr):
         raise Blocked("sync before patch review")
     files = api.all(f"/pulls/{pr['number']}/files", limit=3)
     check_files(files, "repair", pr["changed_files"], pr["head"]["ref"])
+    before_hashes = regular_blob_paths(api, base, {f["filename"] for f in files if f["status"] == "modified"})
+    after_hashes = regular_blob_paths(api, head, {f["filename"] for f in files})
     sources = {}
     for item in sorted(files, key=lambda x: x["filename"]):
         path = item["filename"]
-        sources[path] = {"before": None if item["status"] == "added" else read_blob(api, path, base),
-                         "after": read_blob(api, path, head)}
+        sources[path] = {"before": None if item["status"] == "added" else read_blob(api, path, base, before_hashes[path]),
+                         "after": read_blob(api, path, head, after_hashes[path])}
     if snapshot(api.get(f"/pulls/{pr['number']}")) != (head, base):
         raise Blocked("review snapshot changed")
     return {"head": head, "base": base, "files": sources,

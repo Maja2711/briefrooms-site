@@ -75,7 +75,7 @@ jobs:
 
   coordinate:
     needs: [validate, observe]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.BR_RELEASE_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (vars.BR_RELEASE_ENABLED == 'true' || vars.BR_RELEASE_DRY_RUN == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
