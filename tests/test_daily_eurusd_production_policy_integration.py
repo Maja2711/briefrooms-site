@@ -15,6 +15,7 @@ import daily_eurusd_belief_decision as belief
 import daily_eurusd_decision_record as records
 import daily_eurusd_production_policy as policy
 import daily_eurusd_spot_v19 as runtime
+import daily_eurusd_lifecycle as lifecycle
 from belief_market_data_adapter import Bar
 from tests import test_daily_eurusd_production_policy as fixtures
 
@@ -46,7 +47,7 @@ class ProductionPolicyRuntimeIntegrationTests(unittest.TestCase):
             },
         ).validate()
 
-    def closed_native_loss(self, direction="LONG", exit_reason="DYNAMIC_RISK_EXIT"):
+    def closed_native_loss(self, direction="LONG", exit_reason="DYNAMIC_H1_MA30_STRUCTURE_EXIT"):
         at = datetime(2026, 10, 20, 14, 42, 47, tzinfo=timezone.utc)
         score = 58.43 if direction == "LONG" else 41.57
         candidate = self.candidate(at, score=score, direction=direction, confidence=.3936)
@@ -61,7 +62,30 @@ class ProductionPolicyRuntimeIntegrationTests(unittest.TestCase):
                     else position["entry"] + sign * (.00015 - .4 * risk))
         closed_at = datetime(2026, 10, 20, 14, 50, 28, tzinfo=timezone.utc)
         bars = [Bar(at + timedelta(minutes=1), first_mid), Bar(closed_at, last_mid)]
-        trade = runtime.v18._evaluate_position(position, bars, closed_at)
+        if exit_reason == "DYNAMIC_RISK_EXIT":
+            # Compatibility: construct a historical loss using the canonical
+            # record writer, not a removed production trigger.
+            trade = lifecycle._close_record(position, exit_reason=exit_reason,
+                exit_price=lifecycle.execution_exit_price(position,last_mid),
+                exited_at=closed_at,exit_bar=bars[-1])
+        elif exit_reason == "DYNAMIC_H1_MA30_STRUCTURE_EXIT":
+            # Actual production evaluator with 30 completed H1s and the first
+            # adverse post-entry hourly open. No patched signal or fake fill.
+            boundary=at.replace(minute=0,second=0,microsecond=0)+timedelta(hours=1)
+            start=boundary-timedelta(hours=32)
+            middle=position["entry"]+sign*.00015
+            bars=[]
+            for minute in range(32*60):
+                ts=start+timedelta(minutes=minute)
+                px=middle+sign*(.0001 if minute//60%2 else -.0001)
+                if ts>=at:
+                    px=first_mid
+                bars.append(Bar(timestamp=ts,open=px,high=px,low=px,close=px))
+            bars.append(Bar(timestamp=boundary,open=last_mid,high=last_mid,low=last_mid,close=last_mid))
+            closed_at=boundary+timedelta(minutes=1)
+            trade=runtime.v18._evaluate_position(position,bars,closed_at)
+        else:
+            trade=runtime.v18._evaluate_position(position,bars,closed_at)
         self.assertIsNotNone(trade)
         self.assertEqual(trade["exit_reason"], exit_reason)
         records.validate_trade_binding(trade)
@@ -82,7 +106,7 @@ class ProductionPolicyRuntimeIntegrationTests(unittest.TestCase):
 
     def test_reentry_compares_latest_native_loss_when_legacy_loss_exists(self):
         for direction in ("LONG", "SHORT"):
-            for exit_reason in ("DYNAMIC_RISK_EXIT", "STOP_LOSS"):
+            for exit_reason in ("DYNAMIC_RISK_EXIT", "DYNAMIC_H1_MA30_STRUCTURE_EXIT", "STOP_LOSS"):
                 with self.subTest(direction=direction, exit_reason=exit_reason):
                     trade, legacy, closed_at = self.closed_native_loss(direction, exit_reason)
                     candidate = self.candidate(closed_at + timedelta(seconds=62),
