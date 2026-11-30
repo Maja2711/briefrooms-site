@@ -367,7 +367,7 @@ def coordinate(api, number, config):
     if failures:
         return {"status": "ci_required", "head": head, **failures}
     if not config.credentials_present:
-        raise Blocked("Gemini and self-heal token presence required before release")
+        raise Blocked("runtime secret presence required: GEMINI_API_KEY and BR_SELF_HEAL_TOKEN")
     if pr.get("mergeable_state") != "clean":
         return {"status": "native_gate_pending", "head": head}
     # Re-read live head, base, approval state and protection immediately before
