@@ -429,50 +429,37 @@ def evaluate_position(
             {"policy": "H1_RANGE_AWARE_V1", **range_signal},
         )
 
+    # Owner lesson 2026-11-30: do not confuse a short-term pullback
+    # inside the favorable H1 half-band with directional invalidation.
+    # Hard risk and proven outer-band profit realization above are unchanged.
+    structure = range_exit.assess_ma30_structure(position, bars, observed_at)
+    if structure.get("confirmed") is True:
+        mark_at = _parse(structure.get("mark_bar_open"))
+        closed_at = _parse(structure.get("mark_completed_at"))
+        matches = [bar for bar in relevant if bar.timestamp == mark_at]
+        if len(matches) == 1 and closed_at is not None and opened < closed_at <= observed_at:
+            bar = matches[0]
+            trade = lifecycle._close_record(
+                position, exit_reason="DYNAMIC_H1_MA30_STRUCTURE_EXIT",
+                exit_price=lifecycle.execution_exit_price(position, float(bar.close)),
+                exited_at=closed_at, exit_bar=bar,
+            )
+            trade["monitor"]["dynamic_exit"] = structure
+            return trade
+
+    # No R_PACE-only exit before a verified structural break, including
+    # the old loss containment and giveback triggers. Incomplete evidence
+    # is not confirmation. The independent 24h/27h time and macro/event
+    # policies retain their existing priority and authority.
     diagnostics = dynamic_exit_diagnostics(position, relevant, observed_at)
     if diagnostics is None:
         return None
-
-    age = float(diagnostics["age_hours"])
+    diagnostics["h1_ma30_structure"] = structure
     current_r = float(diagnostics["current_r"])
-    giveback = float(diagnostics["giveback_r"])
     v1 = float(diagnostics["velocity_1h_rph"])
     v3 = float(diagnostics["velocity_3h_rph"])
     feasibility = float(diagnostics["tp_feasibility_ratio"])
     hold_score = float(diagnostics["hold_score"])
-
-    # Dynamic risk management has no minimum position age. A high-impact macro
-    # shock can invalidate a trade minutes after entry; waiting four hours is not
-    # a valid risk-control assumption.
-    if current_r >= PROFIT_PROTECT_MIN_R and (
-        (giveback >= PROFIT_GIVEBACK_R and v1 <= 0.0)
-        or (age >= 8.0 and hold_score <= -0.15)
-    ):
-        return _dynamic_close(position, relevant, "DYNAMIC_PROFIT_EXIT", diagnostics)
-
-    # Edge-giveback circuit breaker: once a trade has achieved meaningful MFE,
-    # do not require it to remain profitable before protection can trigger.
-    # This specifically closes the gap where +0.5R/+0.8R can reverse through
-    # breakeven during a macro shock before the next cycle.
-    if (
-        float(diagnostics["mfe_r"]) >= EDGE_GIVEBACK_MIN_MFE_R
-        and giveback >= EDGE_GIVEBACK_R
-        and current_r <= EDGE_GIVEBACK_MAX_CURRENT_R
-        and v1 <= 0.0
-    ):
-        return _dynamic_close(position, relevant, "DYNAMIC_EDGE_GIVEBACK_EXIT", diagnostics)
-
-    # Do not wait mechanically for -1R when both current P&L and recent
-    # directional pace have deteriorated. This is intentionally age-independent.
-    if current_r <= LOSS_CONTAINMENT_R and v1 < 0.0 and v3 <= 0.0 and hold_score <= -0.10:
-        if (_range_edge_whipsaw_grace(position, relevant, observed_at, current_r)
-                or _mtf_strong_trend_noise_grace(position, relevant, observed_at, current_r)):
-            return None  # independent macro/event closure remains active in v18
-        return _dynamic_close(position, relevant, "DYNAMIC_RISK_EXIT", diagnostics)
-
-    # Late losing/stalled trades get an additional feasibility-based exit.
-    if age >= 12.0 and current_r <= LATE_LOSS_R and feasibility < 0.35 and v1 <= 0.0 and hold_score < 0.0:
-        return _dynamic_close(position, relevant, "DYNAMIC_RISK_EXIT", diagnostics)
 
     # 24h is now a soft decision point, not an automatic exit. Extension to 27h
     # is granted only if the position still has positive hold economics.
