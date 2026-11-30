@@ -17,3 +17,7 @@ One integration PR: #1132. Source snapshots: #1128 `27af8ea388d9cf7837576fb9af73
 4. Observe actual scheduled/manual main runs, then one prospective newsroom incident from detection through repaired PR, independent evidence, merge and production health. CI alone is not proof of activation. Do not auto-enable the release writer until all gates are satisfied.
 
 Rollback: disable new workflows or revoke dedicated credentials; revert code by normal reviewed PR. No data or trading state migration. Keep existing publisher, trading, risk and promotion authority intact.
+
+## Executable automated review bridge
+
+The existing dispatcher and SQLite DAG now execute two separate Gemini review calls for the exact allowlisted newsroom repair PR snapshot (full before/after files, Git blob hash verified), without builder transcripts or executing candidate code. The read-only main-owned Release Coordinator observation job runs even without release credentials and uploads sanitized same-run evidence. The writer rechecks both roles, exact head/base, PR and run ID; stale/missing evidence blocks repair merges. The queue is local to this runner invocation; no cross-run persistent database is claimed for this Actions adapter. Gemini checks are technical evidence, not independent human approvals or proof of distinct model providers. The original human/native protection gates remain; solo-owner auto-release is not enabled. The bootstrap cannot approve itself. Live Gemini invocation and production runs remain unverified before merge.

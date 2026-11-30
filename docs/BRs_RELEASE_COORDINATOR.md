@@ -95,3 +95,7 @@ coordinator. GitHub authentication uses the fixed api.github.com origin only.
 Set BR_RELEASE_ENABLED=false or disable the workflow, revoke the dedicated
 token if necessary. No data migration or trading state writes. Revert a
 released code change through the ordinary reviewed PR process.
+
+## Executable automated review bridge
+
+The existing dispatcher and SQLite DAG now execute two separate Gemini review calls for the exact allowlisted newsroom repair PR snapshot (full before/after files, Git blob hash verified), without builder transcripts or executing candidate code. The read-only main-owned Release Coordinator observation job runs even without release credentials and uploads sanitized same-run evidence. The writer rechecks both roles, exact head/base, PR and run ID; stale/missing evidence blocks repair merges. The queue is local to this runner invocation; no cross-run persistent database is claimed for this Actions adapter. Gemini checks are technical evidence, not independent human approvals or proof of distinct model providers. The original human/native protection gates remain; solo-owner auto-release is not enabled. The bootstrap cannot approve itself. Live Gemini invocation and production runs remain unverified before merge.

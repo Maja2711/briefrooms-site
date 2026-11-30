@@ -14,8 +14,11 @@ import os
 from pathlib import Path
 import re
 from urllib.error import HTTPError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.parse import urlencode, quote
+import base64
+import hashlib
+import tempfile
+from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 REPO = "Maja2711/briefrooms-site"
 PREFIX = "/repos/" + REPO
@@ -66,6 +69,11 @@ class Blocked(RuntimeError):
     """Explicit fail-closed condition."""
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class API:
     def __init__(self, token):
         if not token:
@@ -83,7 +91,7 @@ class API:
                                "Content-Type": "application/json",
                                "User-Agent": "BRsReleaseCoordinator/1"})
         try:
-            with urlopen(req, timeout=30) as res:
+            with build_opener(NoRedirect()).open(req, timeout=30) as res:
                 raw = res.read(16_000_001)
                 if len(raw) > 16_000_000:
                     raise Blocked("API response too large")
@@ -310,7 +318,86 @@ def merged_status(api, pr, config):
     return {"status": "merged", "merge_sha": merge_sha, "blocker": "awaiting main runtime"}
 
 
-def coordinate(api, number, config):
+def read_blob(api, path, ref):
+    row = api.get("/contents/" + quote(path, safe="/") + "?ref=" + sha(ref))
+    if row.get("type") != "file" or row.get("encoding") != "base64":
+        raise Blocked("review source is not a regular file")
+    data = base64.b64decode(row["content"], validate=False)
+    git_hash = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+    if git_hash != row.get("sha") or len(data) > 100000:
+        raise Blocked("review source hash or size mismatch")
+    return data.decode("utf-8")
+
+
+def review_evidence(api, pr):
+    if candidate_kind(pr) != "repair" or pr.get("state") != "open" or pr.get("draft") is not False:
+        raise Blocked("AI release review supports open newsroom repairs only")
+    head, base = snapshot(pr)
+    if sha(api.get("/git/ref/heads/main")["object"]["sha"]) != base:
+        raise Blocked("review base changed")
+    comparison = api.get(f"/compare/{base}...{head}")
+    if comparison.get("status") != "ahead" or comparison.get("behind_by") != 0:
+        raise Blocked("sync before patch review")
+    files = api.all(f"/pulls/{pr['number']}/files", limit=3)
+    check_files(files, "repair", pr["changed_files"], pr["head"]["ref"])
+    sources = {}
+    for item in sorted(files, key=lambda x: x["filename"]):
+        path = item["filename"]
+        sources[path] = {"before": None if item["status"] == "added" else read_blob(api, path, base),
+                         "after": read_blob(api, path, head)}
+    if snapshot(api.get(f"/pulls/{pr['number']}")) != (head, base):
+        raise Blocked("review snapshot changed")
+    return {"head": head, "base": base, "files": sources,
+            "contract": "CT-01 / IN-01: one real event per card, preserve freshness, provenance, language, "
+                        "distinct events, source/date, existing tests and no trading or runtime authority."}
+
+
+def observe(api, run_id):
+    """No release token, no mutation, independently invoke reviewer roles."""
+    bootstrap = api.get("/pulls/1132")
+    if bootstrap.get("merged") is not True:
+        return {"status": "bootstrap_pending", "human_approval": False}
+    prs = api.all("/pulls?state=open&base=main&sort=created&direction=asc")
+    for p in prs:
+        if REPAIR_BRANCH.fullmatch(p.get("head", {}).get("ref", "")):
+            pr = api.get(f"/pulls/{p['number']}")
+            if pr.get("mergeable") is not True or pr.get("draft") is not False:
+                return {"status": "sync_or_conflict_pending", "number": p["number"]}
+            evidence = review_evidence(api, pr)
+            try:
+                from .brs_engineering_dispatcher import patch_review
+            except ImportError:
+                from brs_engineering_dispatcher import patch_review
+            with tempfile.TemporaryDirectory(prefix="brs-review-") as tmp:
+                report = patch_review(Path(tmp) / "jobs.db", run_id, p["number"], evidence)
+            report["run_id"] = run_id
+            return report
+    return {"status": "no_candidate", "human_approval": False}
+
+
+def verify_ai_review(report, number, head, base, run_id):
+    if (not isinstance(report, dict) or report.get("status") != "PASS"
+            or report.get("number") != number or report.get("head") != head
+            or report.get("base") != base or report.get("run_id") != run_id
+            or report.get("human_approval") is not False
+            or report.get("release_authority") is not False):
+        raise Blocked("missing, failed or stale automated review")
+    digest = report.get("evidence_sha256")
+    roles = report.get("roles")
+    if (not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)
+            or not isinstance(roles, list) or len(roles) != 2
+            or any(not isinstance(x, dict) for x in roles)
+            or {x.get("role") for x in roles} != {"audit", "architect"}):
+        raise Blocked("incomplete automated review")
+    for x in roles:
+        if (x.get("status") != "PASS" or x.get("head") != head or x.get("base") != base
+                or x.get("evidence_sha256") != digest
+                or not re.fullmatch(r"[0-9a-f]{64}", str(x.get("report_sha256", "")))):
+            raise Blocked("invalid automated review role")
+    return True
+
+
+def coordinate(api, number, config, ai_review=None, run_id=None):
     pr = api.get(f"/pulls/{number}")
     kind = candidate_kind(pr)
     if pr.get("merged") is True:
@@ -344,6 +431,8 @@ def coordinate(api, number, config):
         return {"status": "sync_requested" if config.enabled else "sync_needed", "head": head}
     if compare.get("status") != "ahead" or compare.get("behind_by") != 0:
         raise Blocked("PR ancestry not proved")
+    if kind == "repair":
+        verify_ai_review(ai_review, number, head, base, run_id)
     commits = api.all(f"/pulls/{number}/commits", limit=3)
     excluded = authors(pr, commits, actor)
     expected = {config.auditor, config.architect}
@@ -396,7 +485,7 @@ def coordinate(api, number, config):
     return merged_status(api, confirmed, config)
 
 
-def run(api, config):
+def run(api, config, ai_review=None, run_id=None):
     # #1132 is the only explicitly authorized integration. #1128/#1129 are
     # dependencies, never separate merge targets. One mutation lane at a time.
     result = coordinate(api, 1132, config)
@@ -416,7 +505,7 @@ def run(api, config):
     prs = api.all("/pulls?state=open&base=main&sort=created&direction=asc")
     for pr in prs:
         if REPAIR_BRANCH.fullmatch(pr.get("head", {}).get("ref", "")):
-            report[str(pr["number"])] = coordinate(api, pr["number"], config)
+            report[str(pr["number"])] = coordinate(api, pr["number"], config, ai_review, run_id)
             break
     return report
 
@@ -424,11 +513,20 @@ def run(api, config):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
+    parser.add_argument("--observe", action="store_true")
+    parser.add_argument("--ai-review", type=Path)
     args = parser.parse_args()
     if os.environ.get("GITHUB_REPOSITORY") != REPO or os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise SystemExit("release coordinator must run on main")
     try:
-        report = run(API(os.environ.get("BR_RELEASE_TOKEN")), Config.load())
+        run_id = os.environ.get("GITHUB_RUN_ID", "")
+        if not re.fullmatch(r"[0-9]{1,24}", run_id):
+            raise Blocked("missing trusted workflow run ID")
+        if args.observe:
+            report = observe(API(os.environ.get("GH_TOKEN")), run_id)
+        else:
+            ai_review = json.loads(args.ai_review.read_text()) if args.ai_review else None
+            report = run(API(os.environ.get("BR_RELEASE_TOKEN")), Config.load(), ai_review, run_id)
         code = 0
     except Blocked as exc:
         report = {"status": "blocked", "reason": str(exc)}

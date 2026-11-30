@@ -85,5 +85,23 @@ class OrchestratorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_candidate(output/"pilot",rows["candidate"]["result"])
 
+    def test_patch_review_separate_invocations_and_no_human_approval(self):
+        from brs_engineering_dispatcher import patch_review
+        evidence = {"head": SHA, "base": "b"*40, "files": {"x": {"before": "a", "after": "b"}}}
+        calls = []
+        def invoke(role, payload):
+            calls.append((role, payload["files"]["x"]["after"]))
+            payload["files"]["x"]["after"] = "tamper"
+            return {"verdict": "PASS", "findings": [], "justification": "checked"}
+        with tempfile.TemporaryDirectory() as tmp:
+            report = patch_review(Path(tmp)/"jobs.db", "1", 1138, evidence, invoke)
+            self.assertEqual(report["status"], "PASS")
+            self.assertEqual(calls, [("architect", "b"), ("audit", "b")])
+            self.assertFalse(report["human_approval"])
+            self.assertFalse(report["release_authority"])
+            fail = patch_review(Path(tmp)/"jobs.db", "2", 1138, evidence,
+                 lambda role, payload: {"verdict": "PASS", "findings": ["bug"], "justification": "checked"})
+            self.assertEqual(fail["status"], "FAIL")
+
 if __name__=="__main__":
     unittest.main()

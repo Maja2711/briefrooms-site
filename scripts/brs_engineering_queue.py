@@ -7,7 +7,7 @@ from contextlib import contextmanager, closing
 from brs_engineering_checkpoint import connect
 from brs_engineering_graph import Job, execute
 
-ACTIONS = ("github", "search", "grep", "architect", "repair_profiles", "audit", "tester")
+ACTIONS = ("github", "search", "grep", "architect", "repair_profiles", "audit", "tester", "review_patch_audit", "review_patch_architect")
 PLAN = (
     Job("observe", "github"),
     Job("search", "search", ("observe",)),

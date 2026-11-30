@@ -418,6 +418,8 @@ Every publicly visible news card — section pages `/pl/aktualnosci` / `/en/news
 
 **CT-01 / IN-01 — Engineering Harness Self-Healing Runtime (pilot):** `scripts/brs_self_healing.py` extends `brs_engineering_loop.py` with an executable DETECT → DIAGNOSE → REPAIR → VERIFY → LEARN cycle. The main-owned hourly `brs-self-healing.yml` examines regressions and marker-matched Guardian findings; the existing Gemini adapter proposes bounded edits in only four deduplication modules plus one new test. An isolated container requires an assertion failure before repair and a passing suite after repair; a separate writer checks scope, base and exact verified commit SHA, creating only a repair PR or deduplicated escalation after at most two attempts. No automatic promotion, deployment, data, trading or main write authority. Requires PR #1128/#1129, secret configuration and independent review; see `docs/BRs_SELF_HEALING_RUNTIME.md`.
 
+**BAES — executable review bridge:** the existing Dispatcher and SQLite DAG invoke separate Gemini Audit/Architect checks for the exact scoped newsroom repair PR SHA. The main-owned read-only Release Coordinator job emits head/base and current-run-bound evidence; the writer rejects missing/stale evidence. No human approval is implied, native GitHub gates remain. Runtime is unverified until a production run.
+
 ### State boundaries
 
 1. **Public repository state** — data intended for versioning/public projection only.

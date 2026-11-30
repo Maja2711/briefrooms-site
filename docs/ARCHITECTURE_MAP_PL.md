@@ -418,6 +418,8 @@ Każda karta wiadomości widoczna publicznie — zarówno w sekcjach `/pl/aktual
 
 **CT-01 / IN-01 — Engineering Harness Self-Healing Runtime (pilotaż):** `scripts/brs_self_healing.py` rozszerza `brs_engineering_loop.py` o wykonawczy cykl DETECT → DIAGNOSE → REPAIR → VERIFY → LEARN. Workflow `brs-self-healing.yml` na main co godzinę bada regresje i zgodne z markerem znaleziska Guardian; istniejący adapter Gemini proponuje ograniczone zmiany tylko w czterech modułach deduplikacji i nowy test. Izolowany kontener wymaga nieudanej asercji przed poprawką oraz PASS zestawu po poprawce; osobny writer sprawdza zakres, bazę i dokładny zweryfikowany SHA commita, tworzy wyłącznie PR naprawczy lub deduplikowane zgłoszenie po maks. dwóch próbach. Brak automatycznej promocji, deploymentu, uprawnień do danych, tradingu i main. Wymaga PR #1128/#1129, konfiguracji sekretów i niezależnej recenzji; szczegóły `docs/BRs_SELF_HEALING_RUNTIME.md`.
 
+**BAES — most recenzji wykonawczej:** istniejący Dispatcher i DAG SQLite wykonują osobne wywołania Gemini Audit/Architect dla dokładnego SHA ograniczonego PR newsroomu. Read-only job Release Coordinator na main dostarcza raport związany z head/base i ID bieżącego uruchomienia; writer odrzuca brak/stare dowody. Nie jest to zatwierdzenie ludzkie, a bramki native GitHub pozostają. Bez produkcyjnego uruchomienia nie ma dowodu działania.
+
 ### State boundaries
 
 1. **Public repo state** — tylko dane przeznaczone do wersjonowania/publicznej projekcji.
