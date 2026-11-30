@@ -131,7 +131,7 @@ class ProfitProtectionUnitTests(unittest.TestCase):
         bars,now=structure_bars(loss=True)
         for changed,clock in (
             (bars[:-1]+[replace(bars[-1],open=None)],now),
-            (bars[:-1]+[replace(bars[-1],low=1.09,close=1.09)],now),
+            (bars[:-1]+[replace(bars[-1],low=1.099,close=1.099)],now),
             (bars,now+timedelta(minutes=7)),
             (bars+[bars[-1]],now),
             (bars[:-2]+bars[-1:],now),
