@@ -420,6 +420,8 @@ Every publicly visible news card — section pages `/pl/aktualnosci` / `/en/news
 
 **BAES — executable review bridge:** the existing Dispatcher and SQLite DAG invoke separate Gemini Audit/Architect checks for the exact scoped newsroom repair PR SHA. The main-owned read-only Release Coordinator job emits head/base and current-run-bound evidence; the writer rejects missing/stale evidence. No human approval is implied, native GitHub gates remain. Runtime is unverified until a production run.
 
+**solo-ai-v1 policy (disabled by default):** bounded newsroom repair PRs only after independently reviewed bootstrap; separate AI calls, exact SHA, CI and active native PR/status-check protection. No bypass of existing required approvals. Requires explicit owner configuration and code protection that preserves current data writers.
+
 ### State boundaries
 
 1. **Public repository state** — data intended for versioning/public projection only.

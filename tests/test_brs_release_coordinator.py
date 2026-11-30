@@ -279,5 +279,36 @@ class CoordinatorTests(unittest.TestCase):
             rc.read_blob(BadAPI(),"scripts/news_editorial_guard.py",HEAD)
 
 
+    def test_solo_policy_does_not_self_release_bootstrap(self):
+        api = FakeAPI()
+        self.assertEqual(rc.coordinate(api,1132,rc.Config("","",True,True,"solo-ai-v1"))["status"],
+                         "bootstrap_requires_independent_review")
+        self.assertEqual(api.mutations,[])
+
+    def test_solo_policy_native_checks_required(self):
+        api = FakeAPI()
+        with self.assertRaises(rc.Blocked):
+            rc.verify_protection(api,"solo-ai-v1")
+        api.rules[0]["parameters"]["required_status_checks"] = [
+            {"context":"validate-controller"},{"context":"validate-bootstrap"}]
+        api.rules[1]["parameters"]["required_approving_review_count"] = 0
+        rc.verify_protection(api,"solo-ai-v1")
+        with self.assertRaises(rc.Blocked):
+            rc.verify_protection(api,"human-v1")
+        api.rules = [r for r in api.rules if r["type"] != "pull_request"]
+        with self.assertRaises(rc.Blocked):
+            rc.verify_protection(api,"solo-ai-v1")
+
+    def test_solo_policy_explicit_opt_in(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ",{"BR_RELEASE_POLICY":"solo-ai-v1"},clear=True):
+            config = rc.Config.load()
+            self.assertEqual(config.policy,"solo-ai-v1")
+            self.assertFalse(config.enabled)
+        with patch.dict("os.environ",{"BR_RELEASE_POLICY":"solo-ai-v1","BR_RELEASE_AUDITOR":"auditor"},clear=True):
+            with self.assertRaises(rc.Blocked):
+                rc.Config.load()
+
+
 if __name__ == "__main__":
     unittest.main()

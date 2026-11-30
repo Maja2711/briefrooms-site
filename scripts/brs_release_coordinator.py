@@ -126,15 +126,21 @@ class Config:
     architect: str
     enabled: bool
     credentials_present: bool
+    policy: str = "human-v1"
 
     @classmethod
     def load(cls):
         names = [os.environ.get(k, "").strip().lower()
                  for k in ("BR_RELEASE_AUDITOR", "BR_RELEASE_ARCHITECT")]
-        if any(not LOGIN.fullmatch(x) for x in names) or len(set(names)) != 2:
+        policy = os.environ.get("BR_RELEASE_POLICY", "human-v1") or "human-v1"
+        if policy not in {"human-v1", "solo-ai-v1"}:
+            raise Blocked("unknown release policy")
+        if policy == "human-v1" and (any(not LOGIN.fullmatch(x) for x in names) or len(set(names)) != 2):
             raise Blocked("configure two distinct independent GitHub reviewers")
+        if policy == "solo-ai-v1" and any(names):
+            raise Blocked("do not mix solo AI and human review policy configuration")
         return cls(*names, os.environ.get("BR_RELEASE_ENABLED") == "true",
-                   os.environ.get("BR_RELEASE_RUNTIME_SECRETS_PRESENT") == "true")
+                   os.environ.get("BR_RELEASE_RUNTIME_SECRETS_PRESENT") == "true", policy)
 
 
 def login(user):
@@ -232,10 +238,28 @@ def check_workflows(runs, head, number, required):
     return {}
 
 
-def protection_gate(protection):
+def solo_checks(checks):
+    # The repair validator and architecture guard must actually be mandatory.
+    # Require explicit status contexts, not just a nonempty arbitrary list.
+    names = {x.get("context") for x in checks if isinstance(x, dict)}
+    names = {n for n in names if isinstance(n, str)}
+    return all(any(n == short or n == full for n in names) for short, full in (
+        ("validate-controller", "BRs Self-Healing Runtime / validate-controller"),
+        ("validate-bootstrap", "Architecture Bootstrap Guard / validate-bootstrap"),
+    ))
+
+
+def protection_gate(protection, policy="human-v1"):
     checks = protection.get("required_status_checks") or {}
     reviews = protection.get("required_pull_request_reviews") or {}
-    if (checks.get("strict") is not True or not (checks.get("checks") or checks.get("contexts"))
+    if policy == "solo-ai-v1":
+        if (checks.get("strict") is not True or not solo_checks(checks.get("checks") or [])
+                or not isinstance(protection.get("required_pull_request_reviews"), dict)
+                or protection.get("enforce_admins", {}).get("enabled") is not True
+                or (reviews.get("required_approving_review_count", 0) > 0
+                    and reviews.get("dismiss_stale_reviews") is not True)):
+            raise Blocked("solo policy requires enforced PR-only main and strict mandatory repair/architecture checks")
+    elif (checks.get("strict") is not True or not (checks.get("checks") or checks.get("contexts"))
             or reviews.get("dismiss_stale_reviews") is not True
             or reviews.get("required_approving_review_count", 0) < 2
             or protection.get("enforce_admins", {}).get("enabled") is not True):
@@ -245,7 +269,7 @@ def protection_gate(protection):
         raise Blocked("unsafe main protection")
 
 
-def verify_protection(api):
+def verify_protection(api, policy="human-v1"):
     # Prefer active rulesets: Metadata:read is sufficient for ordinary
     # collaborators. The owner must exclude the release identity from every
     # bypass list (those lists are not visible to non-admin callers).
@@ -253,14 +277,21 @@ def verify_protection(api):
     checks = [r.get("parameters", {}) for r in rules if r.get("type") == "required_status_checks"]
     reviews = [r.get("parameters", {}) for r in rules if r.get("type") == "pull_request"]
     types = {r.get("type") for r in rules}
-    if (any(x.get("strict_required_status_checks_policy") is True and x.get("required_status_checks") for x in checks)
+    if policy == "solo-ai-v1":
+        if (any(x.get("strict_required_status_checks_policy") is True
+                and solo_checks(x.get("required_status_checks") or []) for x in checks)
+                and any(x.get("required_approving_review_count", 0) == 0
+                        or x.get("dismiss_stale_reviews_on_push") is True for x in reviews)
+                and {"non_fast_forward", "deletion"} <= types):
+            return
+    elif (any(x.get("strict_required_status_checks_policy") is True and x.get("required_status_checks") for x in checks)
             and any(x.get("required_approving_review_count", 0) >= 2
                     and x.get("dismiss_stale_reviews_on_push") is True for x in reviews)
             and {"non_fast_forward", "deletion"} <= types):
         return
     # Classic protection may be inaccessible to a non-admin token. Failure
     # to read it is a blocker, not permission to assume protection.
-    protection_gate(api.get("/branches/main/protection"))
+    protection_gate(api.get("/branches/main/protection"), policy)
 
 
 def snapshot(pr):
@@ -412,6 +443,10 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
     if pr.get("draft") is not False:
         return {"status": "draft"}
     head, base = snapshot(pr)
+    # The integrated bootstrap changes the coordinator itself. No automated
+    # policy may grant this code authority to release its own bootstrap.
+    if kind == "integration" and config.policy == "solo-ai-v1":
+        return {"status": "bootstrap_requires_independent_review", "head": head}
     files = api.all(f"/pulls/{number}/files", limit=3)
     check_files(files, kind, pr.get("changed_files"), pr["head"]["ref"])
     if kind == "repair" and api.get("/pulls/1132").get("merged") is not True:
@@ -422,7 +457,7 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
     perms = api.get(f"/collaborators/{actor}/permission").get("permission")
     if perms != "write":
         raise Blocked("release identity must have ordinary write access, not admin")
-    verify_protection(api)
+    verify_protection(api, config.policy)
     main = sha(api.get("/git/ref/heads/main")["object"]["sha"])
     if pr.get("mergeable") is None or base != main:
         return {"status": "refresh_snapshot", "head": head}
@@ -440,7 +475,7 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
         verify_ai_review(ai_review, number, head, base, run_id)
     commits = api.all(f"/pulls/{number}/commits", limit=3)
     excluded = authors(pr, commits, actor)
-    expected = {config.auditor, config.architect}
+    expected = {config.auditor, config.architect} if config.policy == "human-v1" else set()
     for reviewer in expected:
         if api.get(f"/collaborators/{reviewer}/permission").get("permission") not in {"write", "maintain", "admin"}:
             raise Blocked("reviewer lacks repository review authority")
@@ -471,7 +506,7 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
         return {"status": "refresh_snapshot", "head": head}
     if sha(api.get("/git/ref/heads/main")["object"]["sha"]) != main:
         return {"status": "refresh_snapshot", "head": head}
-    verify_protection(api)
+    verify_protection(api, config.policy)
     if review_status(api.all(f"/pulls/{number}/reviews"), expected, excluded, head):
         return {"status": "review_required", "head": head}
     # Recheck latest workflow results as a rerun may have started since initial read.
@@ -483,6 +518,8 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
         return {"status": "ready_dry_run", "head": head}
     if kind == "repair":
         verify_ai_review(ai_review, number, head, main, run_id)
+    # GitHub's native gate remains authoritative: a repository that still
+    # requires human approvals will reject a solo-AI merge until they exist.
     response = api.mutate(f"/pulls/{number}/merge", "PUT", {"sha": head, "merge_method": "merge"})
     if response.get("merged") is not True:
         raise Blocked("native merge rejected")

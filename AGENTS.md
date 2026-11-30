@@ -52,7 +52,7 @@ For the CT-01 / IN-01 newsroom pilot, follow `docs/BRs_RELEASE_COORDINATOR.md`. 
 
 ## BAES integration
 
-The integrated bootstrap is PR #1132 (includes #1128, #1129, #1133 and #1137). See `docs/BRs_BAES_INTEGRATION.md`. The coordinator must not authorize or merge its own bootstrap. The dispatcher profile-repair pilot is not a production release verifier. Do not confuse advisory Codex reports with authenticated approval. One release lane; do not independently merge the dependency branches. Existing production publishers and trading authorities remain unchanged.
+The integrated bootstrap is PR #1132 (includes #1128, #1129, #1133 and #1137). See `docs/BRs_BAES_INTEGRATION.md`. The coordinator must not authorize or merge its own bootstrap. Explicit solo-ai-v1 policy may consume separate authenticated main-owned automated review evidence only for bounded newsroom repair PRs after the bootstrap, without bypassing native checks or any required human approval. The dispatcher profile-repair pilot is not a production release verifier. Do not confuse advisory Codex reports with authenticated approval. One release lane; do not independently merge the dependency branches. Existing production publishers and trading authorities remain unchanged.
 
 ## Frontend design: Taste Skill (advisory only)
 

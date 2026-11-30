@@ -420,6 +420,8 @@ Każda karta wiadomości widoczna publicznie — zarówno w sekcjach `/pl/aktual
 
 **BAES — most recenzji wykonawczej:** istniejący Dispatcher i DAG SQLite wykonują osobne wywołania Gemini Audit/Architect dla dokładnego SHA ograniczonego PR newsroomu. Read-only job Release Coordinator na main dostarcza raport związany z head/base i ID bieżącego uruchomienia; writer odrzuca brak/stare dowody. Nie jest to zatwierdzenie ludzkie, a bramki native GitHub pozostają. Bez produkcyjnego uruchomienia nie ma dowodu działania.
 
+**Tryb solo-ai-v1 (domyślnie wyłączony):** wyłącznie ograniczone PR naprawcze newsroomu po niezależnie sprawdzonym bootstrapie; dwa odrębne wywołania recenzji AI, dokładny SHA, CI i aktywne natywne reguły PR/status checks. Brak prawa do obejścia istniejących wymaganych zatwierdzeń. Wymaga jawnej konfiguracji właściciela i bezpiecznej ochrony kodu z zachowaniem bieżących writerów danych.
+
 ### State boundaries
 
 1. **Public repo state** — tylko dane przeznaczone do wersjonowania/publicznej projekcji.
