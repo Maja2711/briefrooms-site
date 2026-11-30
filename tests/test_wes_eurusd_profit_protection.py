@@ -126,12 +126,11 @@ class ProfitProtectionUnitTests(unittest.TestCase):
             self.assertEqual(bars[-1].close,out["exit_price"])
             self.assertTrue(out["d1_structure_context"]["available"])
 
-    def test_missing_open_recross_stale_or_preentry_boundary_holds(self):
+    def test_missing_open_stale_or_preentry_boundary_holds(self):
         from dataclasses import replace
         bars,now=structure_bars(loss=True)
         for changed,clock in (
             (bars[:-1]+[replace(bars[-1],open=None)],now),
-            (bars[:-1]+[replace(bars[-1],low=1.099,close=1.099)],now),
             (bars,now+timedelta(minutes=7)),
             (bars+[bars[-1]],now),
             (bars[:-2]+bars[-1:],now),
@@ -141,6 +140,28 @@ class ProfitProtectionUnitTests(unittest.TestCase):
         p=position()
         p["entry_captured_at"]=(now-timedelta(minutes=2)).isoformat()
         self.assertFalse(guard.assess(p,bars,[],now,round_trip_cost_pips=1.5)["close"])
+
+    def test_open_signals_before_m5_close_and_recross_does_not_veto(self):
+        from dataclasses import replace
+        for side in ("short","long"):
+            p=position()
+            p["direction"]=side
+            if side=="long":
+                p["risk_plan"].update(stop_loss_price=2*ENTRY-1.10602325,
+                                      take_profit_price=2*ENTRY-1.08191835)
+            bars,now=structure_bars(side=side,loss=True)
+            early=bars[-1].ts+timedelta(seconds=30)
+            evidence=guard.assess_h1_structure(bars,OPENED,early,side)
+            self.assertTrue(evidence["confirmed"],evidence)
+            self.assertFalse(evidence["execution_ready"])
+            self.assertFalse(guard.assess(p,bars,[],early,round_trip_cost_pips=1.5)["close"])
+            op=bars[-1].open
+            close=1.099 if side=="short" else 2*ENTRY-1.099
+            bars[-1]=replace(bars[-1],close=close,low=min(op,close),high=max(op,close))
+            out=guard.assess(p,bars,[],now,round_trip_cost_pips=1.5)
+            self.assertTrue(out["close"],out)
+            self.assertEqual("wes_eurusd_h1_ma30_structure_exit",out["exit_reason"])
+            self.assertEqual(close,out["exit_price"])
 
     def test_lower_d1_band_touch_can_take_profit_without_waiting_to_give_back(self):
         p=position()

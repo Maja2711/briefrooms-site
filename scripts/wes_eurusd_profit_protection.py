@@ -134,7 +134,7 @@ def assess_h1_structure(bars: Sequence[Any], opened: datetime, now: datetime,
         if at is None or at.tzinfo is None:
             continue
         at = at.astimezone(timezone.utc)
-        if at.minute % 5 or at.second or at.microsecond or at + timedelta(minutes=5) > now:
+        if at.minute % 5 or at.second or at.microsecond or at > now:
             continue
         h, l, c = (_float(getattr(b, k, None)) for k in ("high", "low", "close"))
         if any(v is None or v <= 0 for v in (h, l, c)) or not l <= c <= h:
@@ -144,12 +144,14 @@ def assess_h1_structure(bars: Sequence[Any], opened: datetime, now: datetime,
         rows[at] = b
     if not rows:
         return {**base, "reason": "no_completed_5m"}
-    last = max(rows)
     previous = boundary - timedelta(minutes=5)
-    completed = last + timedelta(minutes=5)
-    if (last < boundary or now-completed > timedelta(minutes=MAX_EXTREME_MARK_AGE_MINUTES)
-            or any(t not in rows or t in duplicates for t in (previous, boundary, last))):
-        return {**base, "reason": "missing_or_stale_boundary_evidence"}
+    if any(t not in rows or t in duplicates for t in (previous, boundary)):
+        return {**base, "reason": "missing_boundary_evidence"}
+    completed_rows = [t for t in rows if t+timedelta(minutes=5)<=now]
+    last = max(completed_rows) if completed_rows else None
+    completed = last+timedelta(minutes=5) if last is not None else None
+    ready = bool(last is not None and completed is not None and last>=boundary
+                 and last not in duplicates and now-completed<=timedelta(minutes=MAX_EXTREME_MARK_AGE_MINUTES))
     # Require the full previous hour and exclude duplicate historical buckets.
     history = [b for t,b in rows.items() if t < boundary and t not in duplicates]
     reference = extension.completed_h1_band(history, boundary, minutes=5, timestamp_field="ts")
@@ -161,15 +163,18 @@ def assess_h1_structure(bars: Sequence[Any], opened: datetime, now: datetime,
         return {**base, "reason": "missing_verified_h1_open"}
     mid = float(reference["middle"])
     prev = float(rows[previous].close)
-    mark = float(rows[last].close)
     adverse = lambda price: price > mid if side == "short" else price < mid
-    confirmed = adverse(prev) and adverse(new_open) and adverse(mark)
+    # The genuine first 5m OPEN establishes the H1 opening price even
+    # before the 5m closes. A later recross cannot veto the signal.
+    confirmed = adverse(new_open)
     return {**base, "available": True, "confirmed": confirmed,
-            "reason": "confirmed_adverse_h1_close_and_next_open" if confirmed else "hold_until_h1_structure_break",
+            "execution_ready": bool(confirmed and ready),
+            "reason": "confirmed_adverse_h1_open" if confirmed else "hold_until_h1_structure_break",
             "middle": mid, "lower": reference["lower"], "upper": reference["upper"],
             "prior_h1_close": prev, "next_h1_open": new_open,
-            "next_h1_open_at": boundary.isoformat(), "mark_price": mark,
-            "mark_bar_open": last.isoformat(), "mark_completed_at": completed.isoformat()}
+            "next_h1_open_at": boundary.isoformat(), "mark_price": float(rows[last].close) if ready else None,
+            "mark_bar_open": last.isoformat() if ready else None,
+            "mark_completed_at": completed.isoformat() if ready else None}
 
 
 def assess(
@@ -200,6 +205,7 @@ def assess(
         return _no("missing_frozen_entry_risk_or_cost")
     if not (stop > entry > tp if side == "short" else stop < entry < tp):
         return _no("invalid_frozen_risk_geometry")
+    structure = assess_h1_structure(bars, opened, now, side)
     rows = sorted((b for b in bars
                    if getattr(b, "ts", None) is not None
                    and b.ts.tzinfo is not None
@@ -207,7 +213,7 @@ def assess(
                    and b.ts + timedelta(minutes=5) <= now),
                   key=lambda b:b.ts)
     if len(rows) < 2:
-        return _no("insufficient_completed_post_entry_5m")
+        return _no("insufficient_completed_post_entry_5m", h1_ma30_structure=structure)
     if any(b.ts <= a.ts for a,b in zip(rows, rows[1:])):
         return _no("duplicate_post_entry_5m")
     last = rows[-1]
@@ -218,7 +224,7 @@ def assess(
     completed_at = last.ts + timedelta(minutes=5)
     age = (now - completed_at).total_seconds()/60
     if age < 0 or age > MAX_MARK_AGE_MINUTES:
-        return _no("stale_completed_5m", mark_age_minutes=round(age, 2))
+        return _no("stale_completed_5m", mark_age_minutes=round(age, 2), h1_ma30_structure=structure)
 
     # All history here is MFE EVIDENCE available now, not an earlier eligible
     # execution price. A missed historical giveback NEVER causes backfilled P/L.
@@ -239,8 +245,7 @@ def assess(
     current_net = current_gross-cost
     giveback = peak_gross-current_gross
     daily = daily_band_from_completed_closes(completed_daily, now)
-    structure = assess_h1_structure(bars, opened, now, side)
-    structural_exit = bool(structure.get("confirmed") and structure.get("mark_bar_open") == last.ts.isoformat())
+    structural_exit = bool(structure.get("execution_ready") and structure.get("mark_bar_open") == last.ts.isoformat())
     daily_context = {**daily, "direction_authority": False, "execution_authority": False}
     if daily.get("available"):
         middle = daily["middle"]
@@ -322,13 +327,14 @@ def assess(
     }
     if not extreme_take and not dynamics_take and not band_take and not structural_exit:
         return _no("structural_hold" if legacy_lock else "profit_protection_not_triggered", **evidence)
-    reason = ("FAVORABLE_EXTREME_PROFIT_TAKE" if extreme_take
+    reason = ("CONFIRMED_H1_MA30_STRUCTURE_BREAK" if structural_exit
+              else "FAVORABLE_EXTREME_PROFIT_TAKE" if extreme_take
               else "POST_EXPANSION_COMPRESSION_PROFIT_TAKE" if dynamics_take
-              else "D1_OUTER_BAND_PROFIT_TAKE" if band_take else "CONFIRMED_H1_MA30_STRUCTURE_BREAK")
-    exit_reason = ("wes_eurusd_outer_band_extreme_profit_take" if extreme_take
+              else "D1_OUTER_BAND_PROFIT_TAKE")
+    exit_reason = ("wes_eurusd_h1_ma30_structure_exit" if structural_exit
+                   else "wes_eurusd_outer_band_extreme_profit_take" if extreme_take
                    else "wes_eurusd_bollinger_compression_profit_exit" if dynamics_take
-                   else "wes_eurusd_daily_band_profit_take" if band_take
-                   else "wes_eurusd_h1_ma30_structure_exit")
+                   else "wes_eurusd_daily_band_profit_take")
     return {
         **evidence, "close": True, "execution_authority": False,
         "exit_reason": exit_reason, "exit_price": price,
@@ -338,6 +344,6 @@ def assess(
             "requested_reduction_fraction": 1.0,
             "partial_execution_supported": False,
             "trend_reversal_required": False,
-            "signal": extreme_signal if extreme_take else structure if structural_exit and not (dynamics_take or band_take) else None,
+            "signal": structure if structural_exit else extreme_signal if extreme_take else None,
         },
     }
