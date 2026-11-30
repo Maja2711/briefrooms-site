@@ -46,6 +46,10 @@ For Stock Trading v2, branch authority is explicit:
 
 `scripts/validate_architecture_bootstrap.py` and the `Architecture Bootstrap Guard` workflow protect this bootstrap from silent removal or PL/EN map-version drift. They do not replace architectural review.
 
+## Release Coordinator (bounded release authority)
+
+For the CT-01 / IN-01 newsroom pilot, follow `docs/BRs_RELEASE_COORDINATOR.md`. Builder and Self-Healing never merge or deploy under engineering authority. A separate main-owned Release Coordinator may perform a normal GitHub PR merge only for the explicitly authorized integrated candidate #1132 and allowlisted newsroom repair PRs, after authenticated independent exact-SHA review, current required CI and native branch protection. Never bypass gates, directly update main, force push, change trading/policy/state or approve your own work. Bootstrap and changes to the coordinator itself require ordinary independent review.
+
 ## Frontend design: Taste Skill (advisory only)
 
 For tasks that explicitly design, audit, or revise the BriefRooms public UI or dashboards, read `docs/TASTE_SKILL_BRIEFROOMS.md` and then `.agents/skills/design-taste-frontend/SKILL.md` before proposing frontend changes.

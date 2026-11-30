@@ -1,6 +1,6 @@
 # Kanoniczna mapa architektury BriefRooms — PL
 
-**Wersja mapy:** 1.52
+**Wersja mapy:** 1.53
 
 **Stan na:** 2026-11-11
 
@@ -388,6 +388,8 @@ Warstwa publikacyjna **nie może stać się ukrytym źródłem authority dla sil
 Każda karta wiadomości widoczna publicznie — zarówno w sekcjach `/pl/aktualnosci` / `/en/news`, jak i na homepage oraz w rezerwie homepage — podlega jednemu współdzielonemu zegarowi ekspozycji. Maksymalny czas publicznego wyświetlania wynosi **24 godziny**. Dodatkowo źródłowy `published_at` nie może być starszy niż 24 godziny. Kanoniczne pola to `news_first_seen_at` oraz `news_expires_at`; starsze pola homepage pozostają wyłącznie kompatybilnością. Po przekroczeniu limitu materiał jest usuwany, a nie utrzymywany w celu zachowania liczby kart. **Freshness > fullness**: underfill sekcji/homepage jest dozwolony, stale backfill jest zabroniony. Guard działa serwerowo przed statycznym renderem oraz ponownie w `news-live.js`, aby awaria kolejnego odświeżenia nie utrzymywała przeterminowanej wiadomości w przeglądarce.
 
 ## 9. Runtime / automation layer
+
+**BRs Release Coordinator (pilotaż CT-01 / IN-01, narzędzie Engineering Harness):** `scripts/brs_release_coordinator.py`, `.github/workflows/brs-release-coordinator.yml`. Jedyna wydzielona ścieżka automatycznego scalenia zmian newsroomu po autoryzacji właściciela: synchronizacja PR #1132 z `main`, niezależne recenzje audytora i architekta związane z aktualnym SHA, wymagane CI oraz aktywne natywne bramki GitHub. Następnie kontrola rzeczywistego workflow na `main` i dopiero po potwierdzeniu runtime obsługa ograniczonych PR naprawczych. Konflikty kierowane do Engineering Harness, bez force push, obejścia recenzji, bezpośredniego zapisu na main, danych, policy/trading i uprawnień do promocji. Konfiguracja i ograniczenia: `docs/BRs_RELEASE_COORDINATOR.md`.
 
 `GitHub Actions` jest istotną częścią runtime BriefRooms. Workflowy obejmują m.in.:
 
