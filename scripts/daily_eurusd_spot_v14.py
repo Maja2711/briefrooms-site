@@ -363,6 +363,24 @@ def evaluate_position(
     )
     if not relevant:
         return None
+    # Owner lesson 2026-11-30: do not confuse a short-term pullback
+    # inside the favorable H1 half-band with directional invalidation.
+    # Hard risk remains first; the confirmed adverse open has priority.
+    structure = range_exit.assess_ma30_structure(position, bars, observed_at)
+    if structure.get("execution_ready") is True:
+        mark_at = _parse(structure.get("mark_bar_open"))
+        closed_at = _parse(structure.get("mark_completed_at"))
+        matches = [bar for bar in relevant if bar.timestamp == mark_at]
+        if len(matches) == 1 and closed_at is not None and opened < closed_at <= observed_at:
+            bar = matches[0]
+            trade = lifecycle._close_record(
+                position, exit_reason="DYNAMIC_H1_MA30_STRUCTURE_EXIT",
+                exit_price=lifecycle.execution_exit_price(position, float(bar.close)),
+                exited_at=closed_at, exit_bar=bar,
+            )
+            trade["monitor"]["dynamic_exit"] = structure
+            return trade
+
     # A favorable extreme is a reduction of existing exposure, not a
     # prediction of reversal. The earlier completed H1 is the reference;
     # the current completed minute can trigger immediately, before a bounce.
@@ -429,24 +447,6 @@ def evaluate_position(
             position, relevant, "DYNAMIC_RANGE_PROFIT_EXIT",
             {"policy": "H1_RANGE_AWARE_V1", **range_signal},
         )
-
-    # Owner lesson 2026-11-30: do not confuse a short-term pullback
-    # inside the favorable H1 half-band with directional invalidation.
-    # Hard risk and proven outer-band profit realization above are unchanged.
-    structure = range_exit.assess_ma30_structure(position, bars, observed_at)
-    if structure.get("confirmed") is True:
-        mark_at = _parse(structure.get("mark_bar_open"))
-        closed_at = _parse(structure.get("mark_completed_at"))
-        matches = [bar for bar in relevant if bar.timestamp == mark_at]
-        if len(matches) == 1 and closed_at is not None and opened < closed_at <= observed_at:
-            bar = matches[0]
-            trade = lifecycle._close_record(
-                position, exit_reason="DYNAMIC_H1_MA30_STRUCTURE_EXIT",
-                exit_price=lifecycle.execution_exit_price(position, float(bar.close)),
-                exited_at=closed_at, exit_bar=bar,
-            )
-            trade["monitor"]["dynamic_exit"] = structure
-            return trade
 
     # No R_PACE-only exit before a verified structural break, including
     # the old loss containment and giveback triggers. Incomplete evidence

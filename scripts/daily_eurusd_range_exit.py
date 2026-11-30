@@ -320,12 +320,12 @@ def assess_extreme_profit(
 
 def assess_ma30_structure(position: Mapping[str, Any], bars: Sequence[Any],
                           observed_at: datetime) -> dict[str, Any]:
-    """Directional invalidation only after H1 close AND next H1 open.
+    """Adverse first post-entry H1 OPEN is the structural exit signal.
 
-    Freeze SMA30 from completed H1s at the new hour's open. The first
-    completed M1 supplies the new H1 open; the latest completed M1 is the
-    prospective mark. Never use a wick or an unfinished minute as proof.
-    A missing reference is not permission for an early discretionary loss.
+    Freeze SMA30 from completed H1s at the new hour's open. The genuine
+    first M1 open is known before that minute completes. Its unfinished
+    close is not an execution price. A fresh completed post-signal M1
+    supplies execution, regardless of whether price has since recrossed.
     """
     base = {"policy": "H1_MA30_STRUCTURAL_HOLD_V1", "available": False,
             "confirmed": False, "direction_authority": False,
@@ -345,7 +345,7 @@ def assess_ma30_structure(position: Mapping[str, Any], bars: Sequence[Any],
             if at.tzinfo is None:
                 continue
             at = at.astimezone(timezone.utc)
-            if at.second or at.microsecond or at+timedelta(minutes=1)>now:
+            if at.second or at.microsecond or at>now:
                 continue
             o,h,l,c = (float(getattr(b,k)) for k in ("open","high","low","close"))
             if not all(isfinite(x) and x>0 for x in (o,h,l,c)) or not l<=min(o,c)<=max(o,c)<=h:
@@ -355,13 +355,15 @@ def assess_ma30_structure(position: Mapping[str, Any], bars: Sequence[Any],
             rows[at]=b
         if not rows:
             return {**base,"reason":"no_completed_minute"}
-        last=max(rows)
-        completed=last+timedelta(minutes=1)
-        if now-completed>timedelta(seconds=120) or last<opened or last in duplicates:
-            return {**base,"reason":"stale_or_pre_entry_mark"}
         boundary=now.replace(minute=0,second=0,microsecond=0)
-        if last<boundary:
-            return {**base,"reason":"await_first_completed_minute_of_new_h1"}
+        if boundary not in rows or boundary in duplicates:
+            return {**base,"reason":"await_verified_h1_open"}
+        completed_rows=[t for t in rows if t+timedelta(minutes=1)<=now]
+        last=max(completed_rows) if completed_rows else None
+        completed=last+timedelta(minutes=1) if last is not None else None
+        ready=bool(last is not None and completed is not None and last>=boundary
+                   and last>=opened and last not in duplicates
+                   and now-completed<=timedelta(seconds=120))
         # Reconstruct the 30 H1 reference with unique, complete minute data.
         # Missing older session hours may be skipped, never interpolated.
         history=[b for at,b in rows.items() if at<boundary and at not in duplicates]
@@ -374,15 +376,18 @@ def assess_ma30_structure(position: Mapping[str, Any], bars: Sequence[Any],
         mid=float(band["middle"])
         prev=float(rows[previous_at].close)
         new_open=float(rows[boundary].open)
-        mark=float(rows[last].close)
-        # The crossing must be evidenced after entry. A position opened
-        # during this hour cannot be invalidated by its earlier opening.
+        # The open itself is decisive (including a gap across SMA30).
+        # A later recross cannot veto the signal in this H1. No historic
+        # open is claimed as a fill; the writer needs a fresh post-signal mark.
         adverse=lambda p: p>mid if side=="SHORT" else p<mid
-        confirmed=bool(boundary>opened and adverse(prev) and adverse(new_open) and adverse(mark))
+        confirmed=bool(boundary>opened and adverse(new_open))
         return {**base,"available":True,"confirmed":confirmed,
-                "reason":"confirmed_adverse_h1_close_and_next_open" if confirmed else "hold_until_h1_structure_break",
+                "execution_ready":bool(confirmed and ready),
+                "reason":"confirmed_adverse_h1_open" if confirmed else "hold_until_h1_structure_break",
                 "direction":side,"middle":mid,"lower":band["lower"],"upper":band["upper"],
                 "prior_h1_close":prev,"next_h1_open":new_open,"next_h1_open_at":boundary.isoformat(),
-                "mark_price":mark,"mark_bar_open":last.isoformat(),"mark_completed_at":completed.isoformat()}
+                "mark_price":float(rows[last].close) if ready else None,
+                "mark_bar_open":last.isoformat() if ready else None,
+                "mark_completed_at":completed.isoformat() if ready else None}
     except (ValueError,TypeError,KeyError,AttributeError,ArithmeticError):
         return {**base,"reason":"invalid_ma30_evidence"}

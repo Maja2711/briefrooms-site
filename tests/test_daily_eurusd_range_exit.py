@@ -14,8 +14,8 @@ START = datetime(2026, 10, 22, 0, tzinfo=UTC)
 OPENED = START + timedelta(hours=24)
 
 
-def bar(stamp, close, *, low=None, high=None):
-    return Bar(timestamp=stamp, open=close, close=close,
+def bar(stamp, close, *, low=None, high=None, opened=None):
+    return Bar(timestamp=stamp, open=close if opened is None else opened, close=close,
                high=close if high is None else high,
                low=close if low is None else low)
 
@@ -242,11 +242,29 @@ class MA30StructureLessonTests(unittest.TestCase):
         self.assertFalse(range_exit.assess_ma30_structure(p,rows,now)["confirmed"])
         self.assertIsNone(v14.evaluate_position(p,rows,now))
 
-    def test_missing_or_unfinished_open_cannot_confirm(self):
+    def test_open_confirms_immediately_but_unfinished_mark_cannot_execute(self):
         p,rows,now=self.fixture(current=1.1002,close_h1=1.1002,next_open=1.1003)
-        self.assertFalse(range_exit.assess_ma30_structure(p,rows,now-timedelta(seconds=1))["confirmed"])
+        evidence=range_exit.assess_ma30_structure(p,rows,now-timedelta(seconds=1))
+        self.assertTrue(evidence["confirmed"],evidence)
+        self.assertFalse(evidence["execution_ready"])
         self.assertFalse(range_exit.assess_ma30_structure(p,rows[:-1],now)["confirmed"])
-        self.assertFalse(range_exit.assess_ma30_structure(p,rows,now+timedelta(minutes=3))["confirmed"])
+        stale=range_exit.assess_ma30_structure(p,rows,now+timedelta(minutes=3))
+        self.assertTrue(stale["confirmed"])
+        self.assertFalse(stale["execution_ready"])
+
+    def test_adverse_open_is_decisive_even_after_gap_and_recross(self):
+        for side in ("SHORT","LONG"):
+            p,rows,now=self.fixture(side=side,current=1.0998,
+                close_h1=1.0998,next_open=1.1003)
+            op=rows[-1].open
+            close=1.0998 if side=="SHORT" else 1.1002
+            rows[-1]=bar(rows[-1].timestamp,close,opened=op,
+                         low=min(op,close),high=max(op,close))
+            evidence=range_exit.assess_ma30_structure(p,rows,now)
+            self.assertTrue(evidence["execution_ready"],evidence)
+            trade=v14.evaluate_position(p,rows,now)
+            self.assertEqual("DYNAMIC_H1_MA30_STRUCTURE_EXIT",trade["exit_reason"])
+            self.assertAlmostEqual(close,trade["exit_price"],places=5)
 
     def test_hard_stop_remains_first_even_with_confirmed_break(self):
         p,rows,now=self.fixture(current=1.1002,close_h1=1.1002,next_open=1.1003)
