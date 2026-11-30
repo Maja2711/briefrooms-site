@@ -115,15 +115,15 @@ class RangeAwareProductionExitTests(unittest.TestCase):
         signal = self.assess(position(), rows, now)
         self.assertFalse(signal["close"])
 
-    def test_existing_dynamic_exit_remains_for_sparse_history(self):
+    def test_sparse_history_cannot_authorize_discretionary_loss(self):
         rows = [
             bar(OPENED, 1.1000),
             bar(OPENED + timedelta(minutes=20), 1.0970),
             bar(OPENED + timedelta(minutes=30), 1.0969),
         ]
-        trade = v14.evaluate_position(position(), rows, rows[-1].timestamp)
-        self.assertIsNotNone(trade)
-        self.assertIn(trade["exit_reason"], {"DYNAMIC_RISK_EXIT", "STOP_LOSS"})
+        self.assertIsNone(v14.evaluate_position(position(), rows, rows[-1].timestamp))
+        rows.append(bar(OPENED+timedelta(minutes=31),1.0960))
+        self.assertEqual("STOP_LOSS", v14.evaluate_position(position(),rows,rows[-1].timestamp)["exit_reason"])
 
 
     def test_live_h1_range_outer_band_allows_only_belief_aligned_bounce(self):
@@ -182,6 +182,90 @@ class RangeAwareProductionExitTests(unittest.TestCase):
         minutes = [bar(now - timedelta(minutes=3-i), 1.1030) for i in range(3)]
         self.assertFalse(v14._range_edge_whipsaw_grace(pos, minutes, now, -.40))
 
+
+
+class MA30StructureLessonTests(unittest.TestCase):
+    def fixture(self, *, side="SHORT", current=1.0998, close_h1=None, next_open=None):
+        # Owner lesson: price moves adversely within the favorable half band.
+        # All timestamps are minute opens. No future OHLC is needed.
+        anchor=START+timedelta(hours=32)
+        rows=[]
+        for h in range(32):
+            px=1.1+(.0008 if h%2 else -.0008)
+            for m in range(60):
+                rows.append(bar(START+timedelta(hours=h,minutes=m),px))
+        transform=lambda p: p if side=="SHORT" else 2.2-p
+        opened=anchor+timedelta(minutes=10)
+        pos=position(side,entry=transform(1.0990))
+        pos.update(opened_at=opened.isoformat(),
+                   stop=transform(1.1010),target=transform(1.0950))
+        n=60 if next_open is not None else 31
+        for m in range(n):
+            px=1.0990+(current-1.0990)*max(0,m-10)/max(1,n-11)
+            if m==59 and close_h1 is not None:
+                px=close_h1
+            rows.append(bar(anchor+timedelta(minutes=m),px))
+        if next_open is not None:
+            rows.append(bar(anchor+timedelta(hours=1),next_open))
+        if side=="LONG":
+            rows=[bar(b.timestamp,transform(b.close),
+                      low=transform(b.high),high=transform(b.low)) for b in rows]
+        return pos,rows,rows[-1].timestamp+timedelta(minutes=1)
+
+    def test_short_and_long_hold_inside_favorable_half_despite_negative_rpace(self):
+        for side in ("SHORT","LONG"):
+            with self.subTest(side=side):
+                p,rows,now=self.fixture(side=side)
+                evidence=range_exit.assess_ma30_structure(p,rows,now)
+                self.assertTrue(evidence["available"],evidence)
+                self.assertFalse(evidence["confirmed"],evidence)
+                self.assertIsNone(v14.evaluate_position(p,rows,now))
+
+    def test_completed_close_and_next_h1_open_confirm_invalidation_both_sides(self):
+        for side in ("SHORT","LONG"):
+            with self.subTest(side=side):
+                p,rows,now=self.fixture(side=side,current=1.1002,
+                    close_h1=1.1002,next_open=1.1003)
+                evidence=range_exit.assess_ma30_structure(p,rows,now)
+                self.assertTrue(evidence["confirmed"],evidence)
+                trade=v14.evaluate_position(p,rows,now)
+                self.assertEqual("DYNAMIC_H1_MA30_STRUCTURE_EXIT",trade["exit_reason"])
+                self.assertEqual(now,datetime.fromisoformat(trade["closed_at"].replace("Z","+00:00")))
+                self.assertAlmostEqual(rows[-1].close,trade["exit_price"],places=5)
+                self.assertFalse(trade["monitor"]["dynamic_exit"]["execution_authority"])
+
+    def test_crossing_alone_and_reopening_back_inside_do_not_close(self):
+        p,rows,now=self.fixture(current=1.1002)
+        self.assertFalse(range_exit.assess_ma30_structure(p,rows,now)["confirmed"])
+        self.assertIsNone(v14.evaluate_position(p,rows,now))
+        p,rows,now=self.fixture(current=1.1002,close_h1=1.1002,next_open=1.0998)
+        self.assertFalse(range_exit.assess_ma30_structure(p,rows,now)["confirmed"])
+        self.assertIsNone(v14.evaluate_position(p,rows,now))
+
+    def test_missing_or_unfinished_open_cannot_confirm(self):
+        p,rows,now=self.fixture(current=1.1002,close_h1=1.1002,next_open=1.1003)
+        self.assertFalse(range_exit.assess_ma30_structure(p,rows,now-timedelta(seconds=1))["confirmed"])
+        self.assertFalse(range_exit.assess_ma30_structure(p,rows[:-1],now)["confirmed"])
+        self.assertFalse(range_exit.assess_ma30_structure(p,rows,now+timedelta(minutes=3))["confirmed"])
+
+    def test_hard_stop_remains_first_even_with_confirmed_break(self):
+        p,rows,now=self.fixture(current=1.1002,close_h1=1.1002,next_open=1.1003)
+        rows[-1]=bar(rows[-1].timestamp,rows[-1].close,high=p["stop"]+.0001)
+        self.assertEqual("STOP_LOSS",v14.evaluate_position(p,rows,now)["exit_reason"])
+
+    def test_favorable_outer_band_profit_still_available_after_holding(self):
+        p,rows,now=self.fixture(current=1.0998)
+        self.assertIsNone(v14.evaluate_position(p,rows,now))
+        # Price later reaches the favorable lower band. Existing profit
+        # realization remains allowed without an adverse MA30 crossing.
+        for m in range(31,60):
+            rows.append(bar(rows[0].timestamp+timedelta(hours=32,minutes=m),1.0978))
+        now=rows[-1].timestamp+timedelta(minutes=1)
+        result=v14.evaluate_position(p,rows,now)
+        self.assertIsNotNone(result)
+        self.assertGreater(result["r_multiple"],0)
+        self.assertIn(result["exit_reason"],{"DYNAMIC_RANGE_PROFIT_EXIT",
+                     "DYNAMIC_H1_BOLLINGER_EXTREME_PROFIT_EXIT"})
 
 
 if __name__ == "__main__":
