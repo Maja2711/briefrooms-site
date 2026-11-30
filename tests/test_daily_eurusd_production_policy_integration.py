@@ -68,6 +68,8 @@ class ProductionPolicyRuntimeIntegrationTests(unittest.TestCase):
             trade = lifecycle._close_record(position, exit_reason=exit_reason,
                 exit_price=lifecycle.execution_exit_price(position,last_mid),
                 exited_at=closed_at,exit_bar=bars[-1])
+            trade["entry_thesis"]=copy.deepcopy(position["entry_thesis"])
+            trade["post_trade_review"]=runtime.v16._post_trade_review(trade)
         elif exit_reason == "DYNAMIC_H1_MA30_STRUCTURE_EXIT":
             # Actual production evaluator with 30 completed H1s and the first
             # adverse post-entry hourly open. No patched signal or fake fill.
