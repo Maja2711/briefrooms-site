@@ -49,6 +49,7 @@ class PriceBar:
     low: float
     source: str
     close: Optional[float] = None  # optional for legacy SL/TP callers
+    open: Optional[float] = None  # genuine source open; EURUSD structural review only
 
 
 @dataclass(frozen=True)
@@ -154,6 +155,7 @@ def fetch_yahoo_bars(symbol: str, start: datetime, end: datetime) -> list[PriceB
     highs = quote.get("high") or []
     lows = quote.get("low") or []
     closes = quote.get("close") or []
+    opens = quote.get("open") or []
     source = f"Yahoo Finance:{symbol}:chart:5m"
     bars: list[PriceBar] = []
     for k, (raw_ts, raw_high, raw_low) in enumerate(zip(stamps, highs, lows)):
@@ -164,6 +166,10 @@ def fetch_yahoo_bars(symbol: str, start: datetime, end: datetime) -> list[PriceB
         bar = _valid_bar(ts, raw_high, raw_low, source,
                          closes[k] if k < len(closes) else None)
         if bar and start - BAR <= bar.ts <= end + BAR:
+            if symbol == "EURUSD=X" and k < len(opens):
+                op = sf(opens[k])
+                if op is not None and bar.low <= op <= bar.high:
+                    bar = PriceBar(bar.ts, bar.high, bar.low, bar.source, bar.close, op)
             bars.append(bar)
     bars.sort(key=lambda row: row.ts)
     return bars
@@ -225,6 +231,7 @@ def apply_eurusd_profit_exit(item: dict[str, Any], review: dict[str, Any],
         raise ValueError("profit_exit_missing_post_entry_evidence")
     if item.get("exit_price") is not None:
         raise ValueError("profit_exit_position_not_open")
+    structural = review.get("exit_reason") == "wes_eurusd_h1_ma30_structure_exit"
     item.update(
         exit_price=price,
         exit_captured_at=close_at.astimezone(WARSAW).isoformat(timespec="seconds"),
@@ -232,9 +239,9 @@ def apply_eurusd_profit_exit(item: dict[str, Any], review: dict[str, Any],
         exit_reason=review["exit_reason"],
         exit_execution_model="prospective_completed_5m_close_mid_proxy_cost_reported",
         close_quality_status="verified_current_5m_not_historical_peak",
-        trade_status="closed", risk_status="closed_by_wes_eurusd_profit_protection",
+        trade_status="closed", risk_status=("closed_by_wes_eurusd_h1_structure" if structural else "closed_by_wes_eurusd_profit_protection"),
         continuous_exposure_active=False,
-        continuous_exposure_status="closed_by_profit_exit",
+        continuous_exposure_status=("closed_by_structural_exit" if structural else "closed_by_profit_exit"),
         pending_entry_decision=None, next_entry_status="closed",
         risk_exit_detected_at=detected_at.astimezone(WARSAW).isoformat(timespec="seconds"),
         profit_exit_evidence=review,
@@ -574,7 +581,7 @@ def audit(
                     # source, obtain its full 5m history here too; otherwise
                     # reuse the exact same 5m observations checked above.
                     five_min = (eurusd_bars if eurusd_bars is not None
-                                else fetch_yahoo_bars(symbol, active_after, checked_at))
+                                else fetch_yahoo_bars(symbol, min(active_after, checked_at - timedelta(days=7)), checked_at))
                     # Never profit-close a leg whose original hard SL/TP was
                     # already touched in the source OHLC history.
                     missed = first_hit(five_min, side, sl, tp, active_after)
@@ -591,7 +598,7 @@ def audit(
                         daily = fetch_yahoo_completed_daily_closes(symbol, checked_at)
                     except (OSError, RuntimeError, ValueError, TypeError):
                         # Missing optional D1 context must not disable the
-                        # independently proven 5m MFE-giveback risk guard.
+                        # independently verified H1 structure rule.
                         daily = []
                     cost = _eurusd_policy_cost()
                     review = eurusd_profit.assess(
@@ -607,6 +614,11 @@ def audit(
                         "daily_band_touch_now": review.get("daily_band_touch_now"),
                         "bollinger_dynamics": review.get("bollinger_dynamics"),
                         "dynamics_review": review.get("dynamics_review"),
+                        "h1_ma30_structure": review.get("h1_ma30_structure"),
+                        "d1_structure_context": review.get("d1_structure_context"),
+                        "legacy_giveback_would_close": review.get("legacy_giveback_would_close"),
+                        "current_net_proxy_pips": review.get("current_net_proxy_pips"),
+                        "discretionary_exit_policy": review.get("discretionary_exit_policy"),
                     })
                     if review.get("close") is True:
                         apply_eurusd_profit_exit(item, review, checked_at)

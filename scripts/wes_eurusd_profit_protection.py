@@ -30,6 +30,7 @@ MAX_D1_AGE_DAYS = 6
 MIN_EXTREME_NET_PIPS = 20.0
 MIN_EXTREME_NET_R = 0.50
 MAX_EXTREME_MARK_AGE_MINUTES = 6
+STRUCTURAL_POLICY = "WES_EURUSD_H1_MA30_STRUCTURAL_HOLD_V1"
 
 
 def _float(value: Any) -> float | None:
@@ -113,6 +114,64 @@ def h1_ma30_from_completed_5m(bars: Sequence[Any], now: datetime) -> float | Non
     return round(sum(p for _,p in candles[-30:])/30,8)
 
 
+def assess_h1_structure(bars: Sequence[Any], opened: datetime, now: datetime,
+                        side: str) -> dict[str, Any]:
+    """Frozen H1 SMA30 at the current hour boundary; actual Yahoo 5m OPEN.
+    
+    No look-ahead, imputed opens, wick-only confirmation or historical fill.
+    The D1 review is separate context, not a second execution gate.
+    """
+    base = {"policy": STRUCTURAL_POLICY, "available": False,
+            "confirmed": False, "direction_authority": False,
+            "execution_authority": False}
+    boundary = now.replace(minute=0, second=0, microsecond=0)
+    if side not in {"long", "short"} or boundary <= opened:
+        return {**base, "reason": "await_post_entry_h1"}
+    rows = {}
+    duplicates = set()
+    for b in bars:
+        at = getattr(b, "ts", None)
+        if at is None or at.tzinfo is None:
+            continue
+        at = at.astimezone(timezone.utc)
+        if at.minute % 5 or at.second or at.microsecond or at + timedelta(minutes=5) > now:
+            continue
+        h, l, c = (_float(getattr(b, k, None)) for k in ("high", "low", "close"))
+        if any(v is None or v <= 0 for v in (h, l, c)) or not l <= c <= h:
+            continue
+        if at in rows:
+            duplicates.add(at)
+        rows[at] = b
+    if not rows:
+        return {**base, "reason": "no_completed_5m"}
+    last = max(rows)
+    previous = boundary - timedelta(minutes=5)
+    completed = last + timedelta(minutes=5)
+    if (last < boundary or now-completed > timedelta(minutes=MAX_EXTREME_MARK_AGE_MINUTES)
+            or any(t not in rows or t in duplicates for t in (previous, boundary, last))):
+        return {**base, "reason": "missing_or_stale_boundary_evidence"}
+    # Require the full previous hour and exclude duplicate historical buckets.
+    history = [b for t,b in rows.items() if t < boundary and t not in duplicates]
+    reference = extension.completed_h1_band(history, boundary, minutes=5, timestamp_field="ts")
+    if not reference.get("available") or reference.get("asof") != boundary.isoformat():
+        return {**base, "reason": "missing_exact_completed_h1_reference"}
+    first = rows[boundary]
+    new_open = _float(getattr(first, "open", None))
+    if new_open is None or new_open <= 0 or not first.low <= new_open <= first.high:
+        return {**base, "reason": "missing_verified_h1_open"}
+    mid = float(reference["middle"])
+    prev = float(rows[previous].close)
+    mark = float(rows[last].close)
+    adverse = lambda price: price > mid if side == "short" else price < mid
+    confirmed = adverse(prev) and adverse(new_open) and adverse(mark)
+    return {**base, "available": True, "confirmed": confirmed,
+            "reason": "confirmed_adverse_h1_close_and_next_open" if confirmed else "hold_until_h1_structure_break",
+            "middle": mid, "lower": reference["lower"], "upper": reference["upper"],
+            "prior_h1_close": prev, "next_h1_open": new_open,
+            "next_h1_open_at": boundary.isoformat(), "mark_price": mark,
+            "mark_bar_open": last.isoformat(), "mark_completed_at": completed.isoformat()}
+
+
 def assess(
     item: Mapping[str, Any],
     bars: Sequence[Any],
@@ -180,6 +239,15 @@ def assess(
     current_net = current_gross-cost
     giveback = peak_gross-current_gross
     daily = daily_band_from_completed_closes(completed_daily, now)
+    structure = assess_h1_structure(bars, opened, now, side)
+    structural_exit = bool(structure.get("confirmed") and structure.get("mark_bar_open") == last.ts.isoformat())
+    daily_context = {**daily, "direction_authority": False, "execution_authority": False}
+    if daily.get("available"):
+        middle = daily["middle"]
+        last_daily = max(completed_daily, key=lambda row: row[0])[1]
+        daily_context.update(last_completed_close=last_daily,
+                             completed_close_side="ABOVE" if last_daily > middle else "BELOW" if last_daily < middle else "AT",
+                             current_mark_side="ABOVE" if price > middle else "BELOW" if price < middle else "AT")
     # The extension mark is the completed 5m CLOSE, not its wick. Freeze
     # the indicator as of the start of that candle so it cannot absorb its
     # own extreme. This signal is independent of MFE giveback or reentry.
@@ -203,14 +271,6 @@ def assess(
         dynamics, side, opened, price, completed_at, profit_pips=current_net,
         risk_pips=risk_pips, minimum_pips=20.0)
     dynamics_take = bool(dynamics_review.get("close") and age <= MAX_EXTREME_MARK_AGE_MINUTES)
-    if not extreme_take and not dynamics_take and peak_net < MIN_PEAK_NET_PIPS:
-        return _no("peak_below_profit_protection_threshold",
-                   peak_net_pips=round(peak_net,2),
-                   current_net_pips=round(current_net,2),
-                   outer_band_extensions={"D1": daily_ext, "H1": hourly_ext},
-                   extreme_min_net_pips=round(required_net,2),
-                   bollinger_dynamics=dynamics, dynamics_review=dynamics_review)
-
     h1_ma30 = hourly.get("middle") if hourly.get("available") else h1_ma30_from_completed_5m(rows,now)
     band_near = False
     if daily.get("available"):
@@ -224,12 +284,12 @@ def assess(
                  else max(b.high for b in recent) >= outer - BAND_TOUCH_BUFFER_PIPS*PIP)
         proximity = abs(price-outer)/PIP <= MIN_D1_BAND_PROXIMITY_PIPS
         band_near = bool(touch and proximity)
-    band_take = band_near and current_net >= MIN_BAND_EXIT_NET_PIPS
+    band_take = band_near and current_net >= MIN_BAND_EXIT_NET_PIPS and peak_net >= MIN_PEAK_NET_PIPS
     giveback_limit = min(MAX_GIVEBACK_TRIGGER_PIPS,
                          max(MIN_GIVEBACK_ABSOLUTE_PIPS,
                              GIVEBACK_PEAK_FRACTION*peak_gross))
-    lock = (giveback >= giveback_limit
-            and current_net >= MIN_PROFIT_AT_GIVEBACK_NET_PIPS)
+    legacy_lock = (peak_net >= MIN_PEAK_NET_PIPS and giveback >= giveback_limit
+                   and current_net >= MIN_PROFIT_AT_GIVEBACK_NET_PIPS)
     evidence = {
         "policy": "WES_EURUSD_PROFIT_LOCK_5M_V2",
         "outer_band_extensions": {"D1": daily_ext, "H1": hourly_ext},
@@ -248,6 +308,10 @@ def assess(
         "giveback_trigger_pips": round(giveback_limit,2),
         "cost_assumption_pips": round(cost,2),
         "daily_bollinger": daily,
+        "d1_structure_context": daily_context,
+        "h1_ma30_structure": structure,
+        "legacy_giveback_would_close": legacy_lock,
+        "discretionary_exit_policy": STRUCTURAL_POLICY,
         "daily_band_touch_now": band_near,
         "h1_ma30_completed": h1_ma30,
         "closed_5m_at": completed_at.isoformat(),
@@ -256,15 +320,15 @@ def assess(
         "historical_fill_inference": False,
         "frozen_sl_tp_mutated": False,
     }
-    if not extreme_take and not dynamics_take and not band_take and not lock:
-        return _no("profit_protection_not_triggered",**evidence)
+    if not extreme_take and not dynamics_take and not band_take and not structural_exit:
+        return _no("structural_hold" if legacy_lock else "profit_protection_not_triggered", **evidence)
     reason = ("FAVORABLE_EXTREME_PROFIT_TAKE" if extreme_take
               else "POST_EXPANSION_COMPRESSION_PROFIT_TAKE" if dynamics_take
-              else "D1_OUTER_BAND_PROFIT_TAKE" if band_take else "VERIFIED_MFE_GIVEBACK")
+              else "D1_OUTER_BAND_PROFIT_TAKE" if band_take else "CONFIRMED_H1_MA30_STRUCTURE_BREAK")
     exit_reason = ("wes_eurusd_outer_band_extreme_profit_take" if extreme_take
                    else "wes_eurusd_bollinger_compression_profit_exit" if dynamics_take
                    else "wes_eurusd_daily_band_profit_take" if band_take
-                   else "wes_eurusd_peak_profit_giveback_exit")
+                   else "wes_eurusd_h1_ma30_structure_exit")
     return {
         **evidence, "close": True, "execution_authority": False,
         "exit_reason": exit_reason, "exit_price": price,
@@ -274,6 +338,6 @@ def assess(
             "requested_reduction_fraction": 1.0,
             "partial_execution_supported": False,
             "trend_reversal_required": False,
-            "signal": extreme_signal if extreme_take else None,
+            "signal": extreme_signal if extreme_take else structure if structural_exit and not (dynamics_take or band_take) else None,
         },
     }
