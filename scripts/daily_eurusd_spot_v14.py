@@ -75,6 +75,7 @@ def normalize_position(position: Mapping[str, Any] | None) -> dict[str, Any] | N
     result["soft_expires_at"] = _iso(opened + timedelta(hours=SOFT_HORIZON_HOURS))
     result["expires_at"] = _iso(opened + timedelta(hours=HARD_HORIZON_HOURS))
     result["dynamic_exit_policy"] = "R_PACE_V1"
+    result["discretionary_exit_policy"] = "H1_MA30_STRUCTURAL_HOLD_V1"
     result["soft_horizon_hours"] = SOFT_HORIZON_HOURS
     result["hard_horizon_hours"] = HARD_HORIZON_HOURS
     return result
@@ -484,12 +485,15 @@ def _with_dynamic_metadata(metadata: Mapping[str, Any]) -> dict[str, Any]:
         "soft_horizon_hours": SOFT_HORIZON_HOURS,
         "hard_horizon_hours": HARD_HORIZON_HOURS,
         "dynamic_exit_policy": "R_PACE_V1",
+        "discretionary_exit_policy": "H1_MA30_STRUCTURAL_HOLD_V1",
         "dynamic_monitor_cycle": "5m workflow / 1m OHLC path",
     })
     result["risk"] = risk
     result["dynamic_exit"] = {
         "enabled": True,
         "policy": "R_PACE_V1",
+        "rpace_authority": "SOFT_HORIZON_ONLY",
+        "discretionary_exit_policy": "H1_MA30_STRUCTURAL_HOLD_V1",
         "soft_horizon_hours": SOFT_HORIZON_HOURS,
         "hard_horizon_hours": HARD_HORIZON_HOURS,
         "calibrated_probability_claim": False,
