@@ -16,6 +16,56 @@ import audit_intraday_risk_exits as risk_market
 import investments_weekly_v5_finalize as finalize
 
 
+class SPXContinuousPaperTests(unittest.TestCase):
+    def fixture(self):
+        policy={"spx_continuous_paper_exposure":{"enabled":True},
+                "learning_guardrails":{"paper_trading_only":True,"real_broker_orders":False}}
+        now=datetime(2026,11,30,14,tzinfo=v5.legacy.TZ)
+        fresh={"data_quality":"passed","score":-8,"source_observed_date":"2026-11-30",
+               "signals":{"last_close":7300,"atr14":50},
+               "risk_distance":{"stop_price_distance":60,"take_price_distance":100}}
+        weekly={"data_quality":"passed","score":20,"source_observed_date":"2026-11-30"}
+        decision={"instrument_id":"sp500_futures","direction":"neutral",
+                  "candidates":{"weekly_trend":{"strategy_id":"weekly_trend","direction":"long",
+                    "raw_score":20,"utility":2.0,"execution_eligible":True,"execution_authority":"champion_execution"},
+                   "inverse_v2":{"strategy_id":"inverse_v2","direction":"long","raw_score":99,
+                    "utility":99,"execution_eligible":False,"execution_authority":"challenger_shadow"}}}
+        context={"spx_continuous_evaluated_at":now.isoformat()}
+        return policy,now,fresh,weekly,decision,context
+
+    def test_weak_valid_direction_and_no_challenger_or_fake_confirmation(self):
+        policy,now,fresh,weekly,decision,context=self.fixture()
+        out=v5.no_trade(decision,fresh,weekly,policy,context)
+        self.assertEqual("long",out["direction"])
+        self.assertEqual("weekly_trend",out["strategy_id"])
+        self.assertTrue(out["directional_admission"]["passed"])
+        self.assertEqual(1,out["directional_admission"]["confirmations"])
+
+    def test_stale_missing_zero_and_nonpaper_fail_closed(self):
+        policy,now,fresh,weekly,decision,context=self.fixture()
+        for d,w in (({**fresh,"source_observed_date":"2026-11-20"},weekly),
+                    (fresh,{**weekly,"data_quality":"failed"}),
+                    ({**fresh,"score":0},{**weekly,"score":0}),
+                    ({**fresh,"signals":{}},weekly)):
+            self.assertEqual("neutral",v5.no_trade(decision,d,w,policy,context)["direction"])
+        self.assertEqual("neutral",v5.no_trade({**decision,"instrument_id":"btcusd"},fresh,weekly,policy,context)["direction"])
+        policy["learning_guardrails"]["real_broker_orders"]=True
+        self.assertEqual("neutral",v5.no_trade(decision,fresh,weekly,policy,context)["direction"])
+
+    def test_market_preference_requires_authority_and_keeps_cooldown(self):
+        policy,now,fresh,weekly,decision,context=self.fixture()
+        policy["entry_price_engine"]={"market_entry":{"enabled":True}}
+        out=v5.no_trade(decision,fresh,weekly,policy,context)
+        plan={"instrument_id":"sp500_futures","entry_not_before":(now+timedelta(minutes=15)).isoformat(),
+              "expires_at":(now+timedelta(minutes=60)).isoformat(),"target_price":7290}
+        allowed,diag=v5._entry_market_mode(out,fresh,weekly,policy,plan)
+        self.assertTrue(allowed,diag)
+        market=v5._promote_plan_to_market_now(plan,diag,now,policy)
+        self.assertEqual(plan["entry_not_before"],market["entry_not_before"])
+        self.assertEqual("market_now",market["execution_mode"])
+        self.assertFalse(v5._entry_market_mode({**out,"directional_admission":{"passed":False}},fresh,weekly,policy,plan)[0])
+
+
 class GovernedWeeklyModelTests(unittest.TestCase):
     def setUp(self):
         self._ledger_tmp = tempfile.TemporaryDirectory()

@@ -93,6 +93,16 @@ def preflight():
         penalty = wes.learning_threshold_penalty(stats, learning_class)
         profile = {**profile, "raw": float(profile["raw"]) + penalty, "learning_threshold_adjustment": penalty}
         raw = abs(float(decision.get("raw_score") or 0.0)); utility = float(decision.get("utility") or 0.0)
+        spx_coverage=(wes.v5.spx_continuous_enabled(policy,iid)
+                      and (decision.get("spx_continuous_paper_exposure") or {}).get("policy")=="SPX_CONTINUOUS_PAPER_V1")
+        if spx_coverage:
+            profile={**profile,"raw":0.0,"utility":utility,"confirmations":0,"delta":0.0,
+                     "profile":"SPX_CONTINUOUS_PAPER_V1","learning_threshold_adjustment":0.0}
+            if early_reentry:
+                exit_at=wes.parse_dt(item.get("exit_captured_at"))
+                delay=15 if item.get("exit_reason")=="stop_loss" else 5
+                if exit_at is None or now<exit_at+timedelta(minutes=delay):
+                    profile["allowed"]=False
 
         if early_reentry or initial_plan:
             baseline = 0.0
@@ -170,6 +180,7 @@ def preflight():
             "entry_class": cls,
             "execution_authority": decision.get("execution_authority"),
             "directional_admission": admission_meta,
+            **({"spx_continuous_paper_exposure":decision["spx_continuous_paper_exposure"]} if spx_coverage else {}),
             "delta_gate": {
                 "delta": round(delta, 4),
                 "required_delta": round(float(profile["delta"]), 4),

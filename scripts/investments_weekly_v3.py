@@ -102,6 +102,8 @@ def _weekly_frame(symbol: str) -> Any:
         if frame.empty:
             return None
         weekly = frame.resample("W-FRI").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"}).dropna()
+        if symbol=="ES=F":
+            weekly.attrs["source_observed_date"]=str(frame.index[-1].date())
         return weekly
     except Exception:
         return None
@@ -192,6 +194,7 @@ def weekly_candle_signal(cfg: Dict[str, Any], policy_cfg: Dict[str, Any]) -> Dic
     regime = f"{trend_regime}:{volatility_regime}"
     return {
         "data_quality": "passed",
+        **({"source_observed_date":weekly.attrs.get("source_observed_date")} if str(cfg.get("id"))=="sp500_futures" else {}),
         "score": score,
         "regime": regime,
         "last_week_close": round(closes[-1], 8),
