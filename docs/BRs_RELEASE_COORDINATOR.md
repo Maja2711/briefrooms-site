@@ -1,0 +1,97 @@
+# BRs Release Coordinator — controlled production release v1
+
+## Purpose and authority
+
+A main-owned engineering **release** lane, separate from repair authority.
+Pilot scope: CT-01 / IN-01 and the integrated Engineering Harness + Guardian +
+Self-Healing PR #1132. It is not an investment engine, publisher, policy
+promoter, or replacement for GitHub branch protection.
+
+The user authorizes repair and release **after** gates. Builder and
+Self-Healing still never merge, approve, deploy, alter policy or trading state.
+Only the trusted Release Coordinator may request a normal GitHub PR merge
+under the explicit scope below. It never pushes directly to main or uses a
+bypass. Bootstrap this coordinator through a normally reviewed PR; it cannot
+approve or merge its own bootstrap.
+
+## One release lane
+
+- Target #1132 first. #1128 and #1129 are dependency branches, not independent
+  release targets. Do not close or overwrite them; reconcile subsequent
+  dependency changes with the integrated candidate.
+- Once #1132 has a successful main-owned runtime observation, admit only
+  same-repository `brs/self-heal/news-<16 hex>` branches, with one matching
+  new regression and changes restricted to the four permitted dedupe modules.
+- No rename/deletion, unapproved path, foreign repository, production data,
+  trading engine, policy, secrets, or release-coordinator self-modification.
+  A change outside the allowlist requires a reviewed scope revision.
+- Synchronize using GitHub update-branch with expected head SHA, never force
+  push. Nontrivial conflicts create a deduplicated handoff issue to Engineering
+  Harness; the coordinator does not guess which side of a conflict is correct.
+- Request actual GitHub reviews from two owner-designated independent
+  collaborators (audit, architect). They must be different from the PR author,
+  candidate commit authors/committers and release identity. Approval must
+  reference the exact current head SHA; unresolved changes requested block.
+  An AI text review, self-review or structural evidence record is not approval.
+- Require named CI workflows from the trusted main policy plus every observed
+  PR workflow at the head SHA to succeed. Independently require GitHub native
+  merge state clean and strict up-to-date required status checks, stale review
+  dismissal and at least two approvals. New head invalidates evidence.
+- Before native merge, refresh head/base, main ref, review, protection and CI.
+  Submit a normal merge with expected head SHA; confirm returned commit
+  via GitHub. No admin override or direct ref update. Native strict protection
+  must reject a concurrent incompatible base change. A repo that continuously
+  writes main may require a coordinated release window or a separately reviewed
+  native merge-queue integration; this v1 does not bypass strict freshness.
+- After merge, verify ancestry on main and real scheduled/manual
+  `brs-self-healing.yml` runs after merge. CI is never deployment evidence.
+  A successful validator and propose job mean runtime observed; a skipped
+  writer does not prove Gemini or write credentials work. The next repair is
+  held if the latest observed release has not completed a main runtime.
+  No automatic rollback or repeated workflow dispatch.
+
+## Operational setup (owner)
+
+This is not active until merged, configured, and observed. The main workflow
+runs approximately every 15 minutes (GitHub cron is best effort).
+PR validation is read-only and has no release secret. Start in dry-run mode.
+
+1. Create a dedicated **non-admin ordinary write collaborator** identity for
+   releases, distinct from builders/reviewers. Configure a repository-scoped
+   expiring fine-grained token as Actions secret `BR_RELEASE_TOKEN`:
+   Metadata read, Contents read/write, Pull requests read/write,
+   Actions read, Issues read/write. Do not grant admin write or bypass rights.
+   A workflow-file-changing PR may require additional GitHub permissions;
+   if GitHub rejects the merge, stop and review permissions with the owner.
+   Never use the owner/admin token as a workaround.
+2. Set Actions variables `BR_RELEASE_AUDITOR` and
+   `BR_RELEASE_ARCHITECT` to two actual independent GitHub collaborators with
+   review authority. Do not use fabricated accounts or builder identities.
+3. Confirm existing `GEMINI_API_KEY` and `BR_SELF_HEAL_TOKEN` presence.
+   Only a boolean is passed to the coordinator, not their values. Presence
+   does not establish validity or a successful repair write.
+4. Audit existing main rules and production-owned writer workflows before
+   changing protection. Require strict status checks, at least two approving
+   reviews, dismissal of stale approvals, no force pushes/deletions. Classic
+   protection must enforce admins; active rulesets can be read by Metadata
+   permission. Exclude the release identity from every bypass list. A
+   non-admin token cannot inspect all bypass actors, so the owner must verify
+   that condition. Preserve separately authorized publisher/trading writer
+   contracts; do not change those workflows to make this pilot pass.
+5. Run the workflow on main in dry-run with `BR_RELEASE_ENABLED=false`.
+   Inspect the artifact. After independent review of the bootstrap and
+   confirmation that the actor cannot bypass protection, set
+   `BR_RELEASE_ENABLED=true`. In dry-run no API mutation is performed.
+
+The workflow writes a sanitized per-run artifact, retained 30 days. GitHub
+PR reviews, CI, merge commit, and runtime IDs remain the durable evidence.
+HTTP errors, unavailable protection evidence, missing reviewers, conflicts,
+unattributed commits, or incomplete API pagination fail closed. A green unit
+test is not a real API integration test. No model service is invoked by this
+coordinator. GitHub authentication uses the fixed api.github.com origin only.
+
+## Rollback
+
+Set BR_RELEASE_ENABLED=false or disable the workflow, revoke the dedicated
+token if necessary. No data migration or trading state writes. Revert a
+released code change through the ordinary reviewed PR process.

@@ -1,6 +1,6 @@
 # BriefRooms Canonical Architecture Map — EN
 
-**Map version:** 1.52
+**Map version:** 1.53
 
 **Snapshot date:** 2026-11-11
 
@@ -388,6 +388,8 @@ The publication layer **must not become a hidden authority source for a decision
 Every publicly visible news card — section pages `/pl/aktualnosci` / `/en/news`, homepage, and homepage reserve — shares one exposure clock. Maximum public display time is **24 hours**. The source `published_at` must also be no older than 24 hours. Canonical fields are `news_first_seen_at` and `news_expires_at`; legacy homepage fields remain compatibility aliases only. After expiry a story is removed rather than retained to preserve card counts. **Freshness > fullness**: section/homepage underfill is allowed, stale backfill is forbidden. The guard runs server-side before static rendering and again in `news-live.js` so a failed subsequent refresh cannot keep an expired story visible in the browser.
 
 ## 9. Runtime / automation layer
+
+**BRs Release Coordinator (CT-01 / IN-01 pilot, Engineering Harness tooling):** `scripts/brs_release_coordinator.py`, `.github/workflows/brs-release-coordinator.yml`. The sole dedicated automatic merge lane for owner-authorized newsroom changes: sync PR #1132 to `main`, independent auditor/architect reviews bound to current SHA, required CI and active native GitHub gates. Then observe actual main-owned workflow execution and only after runtime observation handle bounded repair PRs. Conflicts are handed to Engineering Harness, no force push, review bypass, direct main writes, data, policy/trading or promotion authority. Configuration and limitations: `docs/BRs_RELEASE_COORDINATOR.md`.
 
 `GitHub Actions` is a material part of BriefRooms runtime. Workflow families cover, among others:
 
