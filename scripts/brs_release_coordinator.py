@@ -1,0 +1,406 @@
+#!/usr/bin/env python3
+"""Main-owned, fail-closed release coordinator for the BRs newsroom pilot.
+
+No execution of candidate code, self-approval, force-push, admin bypass,
+direct push to main, or investment/policy mutation. GitHub owns the merge gate.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import re
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+REPO = "Maja2711/briefrooms-site"
+PREFIX = "/repos/" + REPO
+SHA = re.compile(r"[0-9a-f]{40}")
+LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
+PR_BRANCH = "feature/brs-self-healing-runtime"
+REPAIR_BRANCH = re.compile(r"brs/self-heal/news-[0-9a-f]{16}")
+REPAIR_TEST = re.compile(r"tests/test_brs_heal_[0-9a-f]{16}\.py")
+REPAIR_FILES = frozenset({
+    "scripts/news_editorial_guard.py", "scripts/news_semantic_event.py",
+    "scripts/news_story_dedupe.py", "scripts/dedupe_home_brief_stories.py",
+})
+INTEGRATION_FILES = REPAIR_FILES | frozenset({
+    ".codex/agents/architect.toml", ".codex/agents/audit.toml",
+    ".codex/agents/builder.toml", ".codex/agents/grep.toml",
+    ".codex/agents/search.toml", ".codex/agents/tester.toml",
+    ".codex/agents/news_editorial_guard.toml", "AGENTS.md",
+    ".github/workflows/automation-health-audit.yml",
+    ".github/workflows/brs-engineering-harness-validation.yml",
+    ".github/workflows/brs-self-healing.yml",
+    ".github/workflows/news-editorial-guardian-validation.yml",
+    ".github/workflows/publish-news.yml",
+    "docs/ARCHITECTURE_MAP_EN.md", "docs/ARCHITECTURE_MAP_PL.md",
+    "docs/BRs_ENGINEERING_EXECUTOR.md", "docs/BRs_ENGINEERING_LOOP.md",
+    "docs/BRs_SELF_HEALING_RUNTIME.md", "docs/NEWS_EDITORIAL_GUARDIAN.md",
+    "scripts/brs_engineering_checkpoint.py", "scripts/brs_engineering_executor.py",
+    "scripts/brs_engineering_gate.py", "scripts/brs_engineering_graph.py",
+    "scripts/brs_engineering_loop.py", "scripts/brs_self_healing.py",
+    "scripts/publish_source_expansion_v3.py", "scripts/validate_architecture_reconciliation.py",
+    "scripts/validate_live_news_health.py", "tests/test_brs_engineering_executor.py",
+    "tests/test_brs_engineering_gate.py", "tests/test_brs_engineering_loop.py",
+    "tests/test_brs_self_healing.py", "tests/test_news_editorial_guard.py",
+    "tests/test_validate_live_news_health.py",
+})
+COMMON_CI = frozenset({
+    "Architecture Bootstrap Guard", "Global Provenance Fail-Closed",
+    "News Editorial Guardian Validation", "BRs Self-Healing Runtime",
+})
+INTEGRATION_CI = COMMON_CI | frozenset({
+    "Engineering Harness Validation", "News Publication SLA Watchdog",
+    "Homepage News Policy Validation",
+})
+TERMINAL = {"merged", "deployed", "runtime_observed", "runtime_failed", "closed"}
+
+
+class Blocked(RuntimeError):
+    """Explicit fail-closed condition."""
+
+
+class API:
+    def __init__(self, token):
+        if not token:
+            raise Blocked("BR_RELEASE_TOKEN missing")
+        self.token = token
+
+    def call(self, path, method="GET", body=None):
+        if not (path.startswith(PREFIX + "/") or path == "/user"):
+            raise Blocked("API path outside release scope")
+        req = Request("https://api.github.com" + path, method=method,
+                      data=None if body is None else json.dumps(body).encode(),
+                      headers={"Authorization": "Bearer " + self.token,
+                               "Accept": "application/vnd.github+json",
+                               "X-GitHub-Api-Version": "2022-11-28",
+                               "Content-Type": "application/json",
+                               "User-Agent": "BRsReleaseCoordinator/1"})
+        try:
+            with urlopen(req, timeout=30) as res:
+                raw = res.read(16_000_001)
+                if len(raw) > 16_000_000:
+                    raise Blocked("API response too large")
+                return json.loads(raw) if raw else {}
+        except HTTPError as exc:
+            # Never echo provider bodies or credentials.
+            raise Blocked(f"GitHub {method} returned HTTP {exc.code}") from None
+
+    def get(self, path):
+        return self.call(PREFIX + path)
+
+    def mutate(self, path, method, body):
+        return self.call(PREFIX + path, method, body)
+
+    def all(self, path, key=None, limit=10):
+        out = []
+        for page in range(1, limit + 1):
+            url = path + ("&" if "?" in path else "?") + f"per_page=100&page={page}"
+            response = self.get(url)
+            rows = response[key] if key else response
+            if not isinstance(rows, list):
+                raise Blocked("unexpected API collection")
+            out.extend(rows)
+            if len(rows) < 100:
+                return out
+        raise Blocked("API pagination exceeds verification bound")
+
+
+@dataclass(frozen=True)
+class Config:
+    auditor: str
+    architect: str
+    enabled: bool
+    credentials_present: bool
+
+    @classmethod
+    def load(cls):
+        names = [os.environ.get(k, "").strip().lower()
+                 for k in ("BR_RELEASE_AUDITOR", "BR_RELEASE_ARCHITECT")]
+        if any(not LOGIN.fullmatch(x) for x in names) or len(set(names)) != 2:
+            raise Blocked("configure two distinct independent GitHub reviewers")
+        return cls(*names, os.environ.get("BR_RELEASE_ENABLED") == "true",
+                   os.environ.get("BR_RELEASE_RUNTIME_SECRETS_PRESENT") == "true")
+
+
+def login(user):
+    return str((user or {}).get("login") or "").lower()
+
+
+def sha(value):
+    if not isinstance(value, str) or not SHA.fullmatch(value):
+        raise Blocked("invalid Git SHA")
+    return value
+
+
+def candidate_kind(pr):
+    if (pr.get("base", {}).get("ref") != "main"
+            or pr.get("base", {}).get("repo", {}).get("full_name") != REPO
+            or (pr.get("head", {}).get("repo") or {}).get("full_name") != REPO):
+        raise Blocked("foreign repository or base")
+    branch = pr["head"]["ref"]
+    if pr["number"] == 1132 and branch == PR_BRANCH:
+        return "integration"
+    if REPAIR_BRANCH.fullmatch(branch):
+        return "repair"
+    raise Blocked("PR outside approved release scope")
+
+
+def check_files(files, kind, count, branch):
+    if not files or len(files) != count:
+        raise Blocked("incomplete PR file list")
+    paths = set()
+    for row in files:
+        path = row.get("filename")
+        if row.get("status") not in {"added", "modified"} or path in paths:
+            raise Blocked("unsupported rename, deletion or duplicate path")
+        paths.add(path)
+        if kind == "integration":
+            if path not in INTEGRATION_FILES:
+                raise Blocked("integration scope violation")
+        elif path not in REPAIR_FILES:
+            expected = "tests/test_brs_heal_" + branch.rsplit("-", 1)[-1] + ".py"
+            if path != expected or not REPAIR_TEST.fullmatch(path) or row["status"] != "added":
+                raise Blocked("repair scope violation")
+    if kind == "repair" and (not paths.intersection(REPAIR_FILES)
+                             or sum(bool(REPAIR_TEST.fullmatch(p)) for p in paths) != 1):
+        raise Blocked("repair missing implementation or new regression")
+
+
+def authors(pr, commits, actor):
+    names = {login(pr.get("user")), actor}
+    if not commits or len(commits) != pr.get("commits"):
+        raise Blocked("incomplete commit provenance")
+    for c in commits:
+        # Unattributed commits are not evidence of reviewer independence.
+        for role in ("author", "committer"):
+            who = login(c.get(role))
+            if not who:
+                raise Blocked("unattributed commit author or committer")
+            names.add(who)
+    return names
+
+
+def review_status(reviews, expected, excluded, head):
+    latest = {}
+    for row in sorted(reviews, key=lambda x: (x.get("submitted_at") or "", x.get("id") or 0)):
+        who = login(row.get("user"))
+        state = row.get("state")
+        if state in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}:
+            latest[who] = row
+    if set(expected) & excluded:
+        raise Blocked("reviewer is builder, author, committer or release actor")
+    if any(r["state"] == "CHANGES_REQUESTED" for r in latest.values()):
+        raise Blocked("unresolved changes requested")
+    approved = {who for who in expected
+                if latest.get(who, {}).get("state") == "APPROVED"
+                and latest[who].get("commit_id") == head
+                and latest[who].get("author_association") in {"OWNER", "MEMBER", "COLLABORATOR"}}
+    return set(expected) - approved
+
+
+def check_workflows(runs, head, number, required):
+    latest = {}
+    for run in runs:
+        if run.get("head_sha") != head or run.get("event") != "pull_request":
+            continue
+        if not any(p.get("number") == number for p in run.get("pull_requests", [])):
+            continue
+        name = run.get("name")
+        order = (run.get("run_number", 0), run.get("run_attempt", 0), run.get("id", 0))
+        if name not in latest or order > latest[name][0]:
+            latest[name] = (order, run)
+    missing = required - set(latest)
+    failed = sorted(name for name, (_, r) in latest.items()
+                    if r.get("status") != "completed" or r.get("conclusion") != "success")
+    if missing or failed:
+        return {"missing": sorted(missing), "not_successful": failed}
+    return {}
+
+
+def protection_gate(protection):
+    checks = protection.get("required_status_checks") or {}
+    reviews = protection.get("required_pull_request_reviews") or {}
+    if (checks.get("strict") is not True or not (checks.get("checks") or checks.get("contexts"))
+            or reviews.get("dismiss_stale_reviews") is not True
+            or reviews.get("required_approving_review_count", 0) < 2
+            or protection.get("enforce_admins", {}).get("enabled") is not True):
+        raise Blocked("main requires strict checks, two approvals, stale dismissal and admin enforcement")
+    if (protection.get("allow_force_pushes", {}).get("enabled")
+            or protection.get("allow_deletions", {}).get("enabled")):
+        raise Blocked("unsafe main protection")
+
+
+def snapshot(pr):
+    return (sha(pr["head"]["sha"]), sha(pr["base"]["sha"]))
+
+
+def incident(api, number, head, reason, enabled):
+    """Deduplicate durable handoff; do not edit conflicting candidate files."""
+    if not enabled:
+        return
+    title = f"BRs release handoff #{number} {head[:12]}"
+    rows = api.all("/issues?state=all")
+    if any(x.get("title") == title for x in rows):
+        return
+    api.mutate("/issues", "POST", {"title": title,
+        "body": f"Release coordinator blocked for PR #{number} at {head}.\n"
+                f"Reason: {reason}\n"
+                "Engineering Harness must repair root cause on its own branch, "
+                "preserve main changes, and obtain fresh CI and review. No release override."})
+
+
+def merged_status(api, pr, config):
+    merge_sha = sha(pr["merge_commit_sha"])
+    main = sha(api.get("/git/ref/heads/main")["object"]["sha"])
+    relation = api.get(f"/compare/{merge_sha}...{main}").get("status")
+    if relation not in {"ahead", "identical"}:
+        raise Blocked("merge commit not reachable from main")
+    if not config.credentials_present:
+        return {"status": "merged", "merge_sha": merge_sha,
+                "blocker": "runtime secret presence not confirmed"}
+    # A successful PR job is never deployment evidence. Only main-owned runs
+    # of the actual runtime after the merge qualify.
+    runs = api.all("/actions/workflows/brs-self-healing.yml/runs?branch=main", "workflow_runs")
+    for run in sorted(runs, key=lambda x: x.get("id", 0), reverse=True):
+        if (run.get("event") not in {"schedule", "workflow_dispatch"}
+                or run.get("head_branch") != "main"
+                or run.get("created_at", "") < pr.get("merged_at", "")):
+            continue
+        runtime_sha = sha(run.get("head_sha"))
+        if api.get(f"/compare/{merge_sha}...{runtime_sha}").get("status") not in {"ahead", "identical"}:
+            continue
+        if run.get("status") != "completed":
+            return {"status": "runtime_pending", "merge_sha": merge_sha, "run_id": run["id"]}
+        if run.get("conclusion") != "success":
+            return {"status": "runtime_failed", "merge_sha": merge_sha, "run_id": run["id"]}
+        jobs = api.all(f"/actions/runs/{run['id']}/jobs?filter=latest", "jobs")
+        by_name = {j.get("name"): j.get("conclusion") for j in jobs}
+        if by_name.get("propose") == "success" and by_name.get("validate-controller") == "success":
+            # Clean runs do not exercise Gemini or the write credential.
+            return {"status": "runtime_observed", "merge_sha": merge_sha,
+                    "run_id": run["id"], "runtime_sha": runtime_sha,
+                    "writer_exercised": by_name.get("publish-candidate") == "success"}
+        return {"status": "runtime_failed", "merge_sha": merge_sha, "run_id": run["id"]}
+    # Schedule is the existing production authority. No repeated dispatches.
+    return {"status": "merged", "merge_sha": merge_sha, "blocker": "awaiting main runtime"}
+
+
+def coordinate(api, number, config):
+    pr = api.get(f"/pulls/{number}")
+    kind = candidate_kind(pr)
+    if pr.get("merged") is True:
+        return merged_status(api, pr, config)
+    if pr.get("state") != "open":
+        return {"status": "closed"}
+    if pr.get("draft") is not False:
+        return {"status": "draft"}
+    head, base = snapshot(pr)
+    files = api.all(f"/pulls/{number}/files", limit=3)
+    check_files(files, kind, pr.get("changed_files"), pr["head"]["ref"])
+    if kind == "repair" and api.get("/pulls/1132").get("merged") is not True:
+        return {"status": "waiting_integration", "head": head}
+    main = sha(api.get("/git/ref/heads/main")["object"]["sha"])
+    if pr.get("mergeable") is None or base != main:
+        return {"status": "refresh_snapshot", "head": head}
+    compare = api.get(f"/compare/{main}...{head}")
+    if pr.get("mergeable") is False or pr.get("mergeable_state") == "dirty":
+        incident(api, number, head, "merge conflict; preserve both sides", config.enabled)
+        return {"status": "conflict", "head": head}
+    if compare.get("behind_by", 0) > 0:
+        if config.enabled:
+            api.mutate(f"/pulls/{number}/update-branch", "PUT", {"expected_head_sha": head})
+        return {"status": "sync_requested" if config.enabled else "sync_needed", "head": head}
+    if compare.get("status") != "ahead" or compare.get("behind_by") != 0:
+        raise Blocked("PR ancestry not proved")
+    actor = login(api.call("/user"))
+    if not actor:
+        raise Blocked("release identity unavailable")
+    perms = api.get(f"/collaborators/{actor}/permission").get("permission")
+    if perms != "write":
+        raise Blocked("release identity must have ordinary write access, not admin")
+    protection_gate(api.get("/branches/main/protection"))
+    commits = api.all(f"/pulls/{number}/commits", limit=3)
+    excluded = authors(pr, commits, actor)
+    expected = {config.auditor, config.architect}
+    for reviewer in expected:
+        if api.get(f"/collaborators/{reviewer}/permission").get("permission") not in {"write", "maintain", "admin"}:
+            raise Blocked("reviewer lacks repository review authority")
+    reviews = api.all(f"/pulls/{number}/reviews")
+    missing = review_status(reviews, expected, excluded, head)
+    requested = {login(x) for x in pr.get("requested_reviewers", [])}
+    if missing:
+        to_request = sorted(missing - requested)
+        if config.enabled and to_request:
+            api.mutate(f"/pulls/{number}/requested_reviewers", "POST", {"reviewers": to_request})
+        return {"status": "review_required", "head": head, "missing": sorted(missing)}
+    query = urlencode({"event": "pull_request", "head_sha": head})
+    runs = api.all("/actions/runs?" + query, "workflow_runs")
+    required = INTEGRATION_CI if kind == "integration" else COMMON_CI
+    failures = check_workflows(runs, head, number, required)
+    if failures:
+        return {"status": "ci_required", "head": head, **failures}
+    if not config.credentials_present:
+        raise Blocked("Gemini and self-heal token presence required before release")
+    if pr.get("mergeable_state") != "clean":
+        return {"status": "native_gate_pending", "head": head}
+    # Re-read live head, base, approval state and protection immediately before
+    # merge; native strict rules prevent a concurrent main change from bypassing CI.
+    fresh = api.get(f"/pulls/{number}")
+    if snapshot(fresh) != (head, main) or fresh.get("mergeable_state") != "clean":
+        return {"status": "refresh_snapshot", "head": head}
+    if sha(api.get("/git/ref/heads/main")["object"]["sha"]) != main:
+        return {"status": "refresh_snapshot", "head": head}
+    protection_gate(api.get("/branches/main/protection"))
+    if review_status(api.all(f"/pulls/{number}/reviews"), expected, excluded, head):
+        return {"status": "review_required", "head": head}
+    if not config.enabled:
+        return {"status": "ready_dry_run", "head": head}
+    response = api.mutate(f"/pulls/{number}/merge", "PUT", {"sha": head, "merge_method": "merge"})
+    if response.get("merged") is not True:
+        raise Blocked("native merge rejected")
+    confirmed = api.get(f"/pulls/{number}")
+    if confirmed.get("merged") is not True or confirmed.get("merge_commit_sha") != response.get("sha"):
+        raise Blocked("merge result not confirmed")
+    return merged_status(api, confirmed, config)
+
+
+def run(api, config):
+    # #1132 is the only explicitly authorized integration. #1128/#1129 are
+    # dependencies, never separate merge targets. One mutation lane at a time.
+    result = coordinate(api, 1132, config)
+    report = {"1132": result}
+    if result.get("status") != "runtime_observed":
+        return report
+    prs = api.all("/pulls?state=open&base=main&sort=created&direction=asc")
+    for pr in prs:
+        if REPAIR_BRANCH.fullmatch(pr.get("head", {}).get("ref", "")):
+            report[str(pr["number"])] = coordinate(api, pr["number"], config)
+            break
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("report", type=Path)
+    args = parser.parse_args()
+    if os.environ.get("GITHUB_REPOSITORY") != REPO or os.environ.get("GITHUB_REF") != "refs/heads/main":
+        raise SystemExit("release coordinator must run on main")
+    try:
+        report = run(API(os.environ.get("BR_RELEASE_TOKEN")), Config.load())
+        code = 0
+    except Blocked as exc:
+        report = {"status": "blocked", "reason": str(exc)}
+        code = 1
+    args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report, indent=2))
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
