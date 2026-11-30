@@ -467,33 +467,33 @@
           "validation_n": 84
         },
         "prospective": {
-          "brier_relative_improvement": 0.022521,
+          "brier_relative_improvement": 0.022412,
           "challenger": {
-            "accuracy": 0.614333,
-            "brier": 0.245008,
-            "ece": 0.093742,
-            "log_loss": 0.688881,
-            "n": 4242
+            "accuracy": 0.614043,
+            "brier": 0.245046,
+            "ece": 0.093429,
+            "log_loss": 0.688956,
+            "n": 4244
           },
           "control": {
-            "accuracy": 0.558463,
-            "brier": 0.250653,
-            "ece": 0.122731,
-            "log_loss": 0.700711,
-            "n": 4242
+            "accuracy": 0.5582,
+            "brier": 0.250664,
+            "ece": 0.122426,
+            "log_loss": 0.700731,
+            "n": 4244
           },
-          "n": 4242,
+          "n": 4244,
           "pass": false,
           "stability": {
             "blocks": 4,
             "improved": 3,
             "relative_improvements": [
-              -0.010503,
-              0.010746,
-              0.053885,
-              0.035808
+              -0.010577,
+              0.010588,
+              0.054288,
+              0.035176
             ],
-            "worst_relative_degradation": 0.010503
+            "worst_relative_degradation": 0.010577
           }
         }
       },
@@ -1095,6 +1095,83 @@
       "source_module": "EP-07",
       "source_ref": "belief-closed-loop://btc.trend.bullish/2026-10-02T18:26:30.254234Z",
       "source_sha256": "b82c00cc54e2c56e166c8e6aca59e8cda141e4f2dba7cc1e000f777ac5ce85df",
+      "status": "OOS_RUNNING",
+      "target_module": "EP-05",
+      "trade_execution_authority": false
+    },
+    "evo-belief-ca9fb0c6bbc7d2d33c4ccd01": {
+      "activation_boundary": "2026-11-30T23:49:37.230087Z",
+      "automatic_promotion_allowed": true,
+      "baseline_version": "belief-core-v2-raw",
+      "candidate_id": "evo-belief-ca9fb0c6bbc7d2d33c4ccd01",
+      "candidate_type": "probability_calibration",
+      "challenger_version": "cal:d9ed73b6c99e",
+      "component_id": "belief_probability:spx.liquidity.supportive",
+      "created_at": "2026-11-30T23:49:37.230087Z",
+      "evaluator_profile": "belief_calibration_v1",
+      "metadata": {
+        "trigger_reasons": [
+          "negative_skill_vs_base_rate"
+        ]
+      },
+      "metrics": {
+        "discovery": {
+          "discovery_n": 98,
+          "validation_brier_relative_improvement": 0.084827,
+          "validation_challenger": {
+            "accuracy": 0.5,
+            "brier": 0.261443,
+            "ece": 0.087537,
+            "log_loss": 0.71861,
+            "n": 42
+          },
+          "validation_control": {
+            "accuracy": 0.52381,
+            "brier": 0.285676,
+            "ece": 0.171704,
+            "log_loss": 0.780554,
+            "n": 42
+          },
+          "validation_n": 42
+        },
+        "prospective": {
+          "brier_relative_improvement": null,
+          "challenger": {
+            "accuracy": null,
+            "brier": null,
+            "ece": null,
+            "log_loss": null,
+            "n": 0
+          },
+          "control": {
+            "accuracy": null,
+            "brier": null,
+            "ece": null,
+            "log_loss": null,
+            "n": 0
+          },
+          "n": 0,
+          "pass": false,
+          "stability": {
+            "blocks": 0,
+            "improved": 0,
+            "worst_relative_degradation": null
+          }
+        }
+      },
+      "promotion_route": "belief_core_probability_overlay",
+      "proposed_change": {
+        "scope": "spx.liquidity.supportive",
+        "transform": {
+          "intercept": -0.2,
+          "slope": 0.5,
+          "type": "logit_affine_v1"
+        }
+      },
+      "protected_slices": [],
+      "source_module": "EP-07",
+      "source_ref": "belief-closed-loop://spx.liquidity.supportive/2026-11-30T23:49:37.230087Z",
+      "source_sha256": "ca9fb0c6bbc7d2d33c4ccd011093903fe618644a396c34b140b3daeb3c1d908d",
       "status": "OOS_RUNNING",
       "target_module": "EP-05",
       "trade_execution_authority": false
@@ -1879,7 +1956,7 @@
     },
     "hyp-exp-9687970fbe42092765890e9c": {
       "claim": "gpw LONG decisions in regime unknown show recurring adverse outcomes and warrant a bounded challenger",
-      "created_at": "2026-11-30T22:59:06.288044Z",
+      "created_at": "2026-11-30T23:54:10.594154Z",
       "evidence": {
         "action": "LONG",
         "engine": "gpw",
@@ -2182,7 +2259,7 @@
         "protected_slice_max_brier_degradation": 0.1,
         "stability": "3_of_4"
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "belief_calibration_v1",
       "gate_id": "evo-gate-1940534220fd6aaebb4c39e4",
       "metrics": {
@@ -2259,7 +2336,7 @@
         "protected_slice_max_brier_degradation": 0.1,
         "stability": "3_of_4"
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "belief_calibration_v1",
       "gate_id": "evo-gate-1e96214ca052f2d39a2164fe",
       "metrics": {
@@ -2356,7 +2433,7 @@
         "protected_slice_max_brier_degradation": 0.1,
         "stability": "3_of_4"
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "belief_calibration_v1",
       "gate_id": "evo-gate-2406896f6a30ed877a458aa4",
       "metrics": {
@@ -2442,7 +2519,7 @@
         "protected_slice_max_brier_degradation": 0.1,
         "stability": "3_of_4"
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "belief_calibration_v1",
       "gate_id": "evo-gate-b3cb77a9d61ecdda9be793f5",
       "metrics": {
@@ -2521,7 +2598,7 @@
         "protected_slice_max_brier_degradation": 0.1,
         "stability": "3_of_4"
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "belief_calibration_v1",
       "gate_id": "evo-gate-e902cd46b80457513f772e3f",
       "metrics": {
@@ -2600,39 +2677,39 @@
         "protected_slice_max_brier_degradation": 0.1,
         "stability": "3_of_4"
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "belief_calibration_v1",
-      "gate_id": "evo-gate-777000359c5160d75a6b135f",
+      "gate_id": "evo-gate-d5c0a875f9307cc6154a8cdb",
       "metrics": {
-        "brier_relative_improvement": 0.022521,
+        "brier_relative_improvement": 0.022412,
         "challenger": {
-          "accuracy": 0.614333,
-          "brier": 0.245008,
-          "ece": 0.093742,
-          "log_loss": 0.688881,
-          "n": 4242
+          "accuracy": 0.614043,
+          "brier": 0.245046,
+          "ece": 0.093429,
+          "log_loss": 0.688956,
+          "n": 4244
         },
         "control": {
-          "accuracy": 0.558463,
-          "brier": 0.250653,
-          "ece": 0.122731,
-          "log_loss": 0.700711,
-          "n": 4242
+          "accuracy": 0.5582,
+          "brier": 0.250664,
+          "ece": 0.122426,
+          "log_loss": 0.700731,
+          "n": 4244
         },
         "stability": {
           "blocks": 4,
           "improved": 3,
           "relative_improvements": [
-            -0.010503,
-            0.010746,
-            0.053885,
-            0.035808
+            -0.010577,
+            0.010588,
+            0.054288,
+            0.035176
           ],
-          "worst_relative_degradation": 0.010503
+          "worst_relative_degradation": 0.010577
         }
       },
       "minimum_sample": 50,
-      "observed_sample": 4242,
+      "observed_sample": 4244,
       "prospective_only": true,
       "segment_checks": [
         {
@@ -2699,7 +2776,7 @@
           "segment": "instrument:SPX"
         }
       ],
-      "source_sha256": "1520e91efbb8992ae8cbb8d0328ee4fba521ce89c4cd4968eea95b465f8e5e17",
+      "source_sha256": "01bd9cb5a8629368d3e3ddfdafcf2794ccf0017065dc381ea7e6b0bea7ba7ea6",
       "status": "FAIL"
     },
     "evo-belief-8afbd5b7308a27b2ff0006af": {
@@ -2878,7 +2955,7 @@
         "protected_slice_max_brier_degradation": 0.1,
         "stability": "3_of_4"
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "belief_calibration_v1",
       "gate_id": "evo-gate-41bba3bfffcb2775dfbedc0b",
       "metrics": {
@@ -2976,7 +3053,7 @@
         "protected_slice_max_brier_degradation": 0.1,
         "stability": "3_of_4"
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "belief_calibration_v1",
       "gate_id": "evo-gate-3d3498fba4fbd54c96eeeef0",
       "metrics": {
@@ -3073,7 +3150,7 @@
         "protected_slice_max_brier_degradation": 0.1,
         "stability": "3_of_4"
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "belief_calibration_v1",
       "gate_id": "evo-gate-267c053e37b1045cdd7732d8",
       "metrics": {
@@ -3148,7 +3225,7 @@
         "protected_slice_max_brier_degradation": 0.1,
         "stability": "3_of_4"
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "belief_calibration_v1",
       "gate_id": "evo-gate-a8ecbcca8d51bd89d8cb2380",
       "metrics": {
@@ -3250,7 +3327,7 @@
         "protected_slice_max_brier_degradation": 0.1,
         "stability": "3_of_4"
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "belief_calibration_v1",
       "gate_id": "evo-gate-dba5e2590a003add4d91c688",
       "metrics": {
@@ -3324,6 +3401,51 @@
       ],
       "source_sha256": "476d6d1e3eec25d6f4ab3dba650796e2f133f555bd14d700d6ba2d1439d933db",
       "status": "FAIL"
+    },
+    "evo-belief-ca9fb0c6bbc7d2d33c4ccd01": {
+      "blockers": [
+        "minimum_prospective_sample"
+      ],
+      "candidate_id": "evo-belief-ca9fb0c6bbc7d2d33c4ccd01",
+      "criteria": {
+        "brier_relative_improvement_min": 0.05,
+        "log_loss_must_improve": true,
+        "max_accuracy_degradation": 0.03,
+        "max_ece_degradation": 0.01,
+        "protected_slice_max_brier_degradation": 0.1,
+        "stability": "3_of_4"
+      },
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
+      "evaluator_profile": "belief_calibration_v1",
+      "gate_id": "evo-gate-1bda156b66256499d01d73fc",
+      "metrics": {
+        "brier_relative_improvement": null,
+        "challenger": {
+          "accuracy": null,
+          "brier": null,
+          "ece": null,
+          "log_loss": null,
+          "n": 0
+        },
+        "control": {
+          "accuracy": null,
+          "brier": null,
+          "ece": null,
+          "log_loss": null,
+          "n": 0
+        },
+        "stability": {
+          "blocks": 0,
+          "improved": 0,
+          "worst_relative_degradation": null
+        }
+      },
+      "minimum_sample": 50,
+      "observed_sample": 0,
+      "prospective_only": true,
+      "segment_checks": [],
+      "source_sha256": "0335b7091113bc5c234ccb6fd24b5afa8f4f11bd180348e67451f08764ae4e6c",
+      "status": "COLLECTING"
     },
     "evo-belief-eb90fd9090a03d55f5558669": {
       "blockers": [
@@ -3426,7 +3548,7 @@
         "min_positive_chronological_blocks": 3,
         "min_target_dates": 20
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "hypothesis_shadow_oos_gate_v1",
       "gate_id": "hgate-21cb676b9ef33e7e99f48365",
       "metrics": {
@@ -3505,7 +3627,7 @@
           "brier_relative_improvement": 0.704663
         }
       ],
-      "source_sha256": "8626fdeddd92f74f9cf3687f59849f1337db17d1d10a6fc8b6cf9754bdfe51d9",
+      "source_sha256": "686f5fa1e3040fb0351e55c625b8dd58a572493ec15cbd62c813062535ab365b",
       "status": "PASS"
     },
     "hch-345db399dc31f1b6cbb847b6": {
@@ -3525,7 +3647,7 @@
         "min_positive_chronological_blocks": 3,
         "min_target_dates": 20
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "hypothesis_shadow_oos_gate_v1",
       "gate_id": "hgate-c35db7bc80b584f5f8f47171",
       "metrics": {
@@ -3558,7 +3680,7 @@
       "observed_sample": 26,
       "prospective_only": true,
       "segment_checks": [],
-      "source_sha256": "26bc69f2349814dd77445fe8bdeec6427ab31790dc0be4f9789b3b83a19de141",
+      "source_sha256": "dcf71f079e32b13079cc07d6ed91920f05f6d124bf34df9d30fd3a4d9d3b143c",
       "status": "COLLECTING"
     },
     "hch-7f1e97d5c373f298140f8c30": {
@@ -3579,7 +3701,7 @@
         "min_positive_chronological_blocks": 3,
         "min_target_dates": 20
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "hypothesis_shadow_oos_gate_v1",
       "gate_id": "hgate-815ad38d1f42dbb0ac07d664",
       "metrics": {
@@ -3634,7 +3756,7 @@
           "brier_relative_improvement": -0.096751
         }
       ],
-      "source_sha256": "001a660128283d50e7a545a0a88800c8ff23028b75d15e570d9556c60b7af747",
+      "source_sha256": "80ce183b9a73ff869853e1d86d801ddfafdf08f83aa00136b1a4c20eb9b6cf99",
       "status": "FAIL"
     },
     "hch-a26038a449bce120ddc5506f": {
@@ -3650,7 +3772,7 @@
         "min_positive_chronological_blocks": 3,
         "min_target_dates": 20
       },
-      "evaluated_at": "2026-11-30T22:59:06.288044Z",
+      "evaluated_at": "2026-11-30T23:54:10.594154Z",
       "evaluator_profile": "hypothesis_shadow_oos_gate_v1",
       "gate_id": "hgate-d9316e449b8761cd0a3d7409",
       "metrics": {
@@ -3735,7 +3857,7 @@
           "brier_relative_improvement": 0.128122
         }
       ],
-      "source_sha256": "8a6a59122681d6d4ca35403f7a417a960f361fb41ea6a616384ae768865cc69d",
+      "source_sha256": "1200ffddfa14586e6bb5fa562c8fb20a08e036f0532af5683b38caa8f7ba2394",
       "status": "PASS"
     }
   },
@@ -3790,7 +3912,7 @@
       "scan_status": {
         "__GLOBAL__": {
           "last_discovery_n": null,
-          "prospective_n": 4242,
+          "prospective_n": 4244,
           "rediscovery_after_n": null,
           "status": "prospective_shadow",
           "trigger_reasons": [
@@ -3885,12 +4007,11 @@
         },
         "spx.liquidity.supportive": {
           "last_discovery_n": null,
-          "prospective_n": 90,
+          "prospective_n": 0,
           "rediscovery_after_n": null,
-          "status": "ready_for_evolution_controller",
+          "status": "prospective_shadow",
           "trigger_reasons": [
-            "negative_skill_vs_base_rate",
-            "material_calibration_bias"
+            "negative_skill_vs_base_rate"
           ]
         },
         "spx.trend.bullish": {
@@ -3913,7 +4034,7 @@
           ]
         }
       },
-      "source_generated_at": "2026-11-30T21:17:43.681212Z"
+      "source_generated_at": "2026-11-30T23:49:37.230087Z"
     },
     "belief_v3": {
       "available": true,
@@ -3940,16 +4061,16 @@
   },
   "summary": {
     "active_production_versions": 5,
-    "candidates_total": 20,
+    "candidates_total": 21,
     "delegated_actions": 2,
     "gate_pass": 7,
     "hypotheses": 16,
-    "oos_running": 13,
+    "oos_running": 14,
     "promoted": 0,
     "promotion_eligible": 4,
     "retired_or_rolled_back": 2,
     "retirement_actions": 1,
     "rollback_events": 1
   },
-  "updated_at": "2026-11-30T22:59:06.288044Z"
+  "updated_at": "2026-11-30T23:54:10.594154Z"
 }
