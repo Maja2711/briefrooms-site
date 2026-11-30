@@ -75,13 +75,30 @@ def major_version(value: Any) -> int:
 def quarantine_index(data: Dict[str, Any]) -> Dict[tuple[str, str], Dict[str, Any]]:
     result: Dict[tuple[str, str], Dict[str, Any]] = {}
     for row in data.get("records", []) if isinstance(data, dict) else []:
-        if not isinstance(row, dict) or row.get("public_status") != "withheld":
+        if not isinstance(row, dict) or row.get("public_status") not in {"withheld", "no_trade_invalid_settlement"}:
             continue
         week_id = str(row.get("week_id") or "")
         instrument_id = str(row.get("instrument_id") or "")
         if week_id and instrument_id:
             result[(week_id, instrument_id)] = row
     return result
+
+
+def quarantine_matches(row: Dict[str, Any], issues: list[Dict[str, Any]]) -> bool:
+    """Recognize the already governed publication correction without hiding new errors."""
+    if row.get("public_status") == "withheld":
+        return True  # Preserve existing legacy quarantine contract.
+    if (row.get("public_status") != "no_trade_invalid_settlement"
+            or row.get("reason_code") != "exit_before_entry"
+            or row.get("resolution") != "publication_no_trade_only_immutable_history_retained"
+            or len(issues) != 1):
+        return False
+    issue = issues[0]
+    entry, exit_at = parse(row.get("recorded_entry_at")), parse(row.get("invalid_exit_at"))
+    return (issue.get("error") == "exit_before_entry"
+            and entry is not None and exit_at is not None and exit_at < entry
+            and issue.get("entry_captured_at") == row.get("recorded_entry_at")
+            and issue.get("exit_captured_at") == row.get("invalid_exit_at"))
 
 
 def expected_metrics(item: Dict[str, Any], method_version: Optional[str] = None) -> Optional[Dict[str, float]]:
@@ -351,7 +368,7 @@ def audit_paths(paths: Iterable[Path]) -> Dict[str, Any]:
                 continue
             key = (week_id, instrument_id)
             base = {"week": week_id, "instrument": instrument_id, "violations": issues}
-            if key in quarantine:
+            if key in quarantine and quarantine_matches(quarantine[key], issues):
                 seen_quarantine.add(key)
                 quarantined.append({**base, "quarantine": quarantine[key]})
             elif governed:
