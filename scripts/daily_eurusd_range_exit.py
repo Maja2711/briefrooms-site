@@ -316,3 +316,71 @@ def assess_extreme_profit(
                     "trend_reversal_required": False}}
     except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError):
         return {**base, "reason": "invalid_extension_input"}
+
+
+def assess_ma30_structure(position: Mapping[str, Any], bars: Sequence[Any],
+                          observed_at: datetime) -> dict[str, Any]:
+    """Directional invalidation only after H1 close AND next H1 open.
+
+    Freeze SMA30 from completed H1s at the new hour's open. The first
+    completed M1 supplies the new H1 open; the latest completed M1 is the
+    prospective mark. Never use a wick or an unfinished minute as proof.
+    A missing reference is not permission for an early discretionary loss.
+    """
+    base = {"policy": "H1_MA30_STRUCTURAL_HOLD_V1", "available": False,
+            "confirmed": False, "direction_authority": False,
+            "execution_authority": False}
+    try:
+        if observed_at.tzinfo is None:
+            return {**base, "reason": "unaware_clock"}
+        now = observed_at.astimezone(timezone.utc)
+        side = str(position.get("direction", "")).upper()
+        opened = datetime.fromisoformat(str(position["opened_at"]).replace("Z", "+00:00"))
+        if side not in {"LONG", "SHORT"} or opened.tzinfo is None or opened >= now:
+            return {**base, "reason": "invalid_position"}
+        rows = {}
+        duplicates = set()
+        for b in bars:
+            at = b.timestamp
+            if at.tzinfo is None:
+                continue
+            at = at.astimezone(timezone.utc)
+            if at.second or at.microsecond or at+timedelta(minutes=1)>now:
+                continue
+            o,h,l,c = (float(getattr(b,k)) for k in ("open","high","low","close"))
+            if not all(isfinite(x) and x>0 for x in (o,h,l,c)) or not l<=min(o,c)<=max(o,c)<=h:
+                continue
+            if at in rows:
+                duplicates.add(at)
+            rows[at]=b
+        if not rows:
+            return {**base,"reason":"no_completed_minute"}
+        last=max(rows)
+        completed=last+timedelta(minutes=1)
+        if now-completed>timedelta(seconds=120) or last<opened or last in duplicates:
+            return {**base,"reason":"stale_or_pre_entry_mark"}
+        boundary=last.replace(minute=0,second=0,microsecond=0)
+        # Reconstruct the 30 H1 reference with unique, complete minute data.
+        # Missing older session hours may be skipped, never interpolated.
+        history=[b for at,b in rows.items() if at<boundary and at not in duplicates]
+        band=snapback.completed_h1_band(history,boundary,minutes=1,timestamp_field="timestamp")
+        if not band.get("available") or band.get("asof")!=boundary.isoformat():
+            return {**base,"reason":"missing_exact_completed_h1_reference"}
+        previous_at=boundary-timedelta(minutes=1)
+        if previous_at not in rows or boundary not in rows or boundary in duplicates:
+            return {**base,"reason":"missing_verified_next_h1_open"}
+        mid=float(band["middle"])
+        prev=float(rows[previous_at].close)
+        new_open=float(rows[boundary].open)
+        mark=float(rows[last].close)
+        # The crossing must be evidenced after entry. A position opened
+        # during this hour cannot be invalidated by its earlier opening.
+        adverse=lambda p: p>mid if side=="SHORT" else p<mid
+        confirmed=bool(boundary>opened and adverse(prev) and adverse(new_open) and adverse(mark))
+        return {**base,"available":True,"confirmed":confirmed,
+                "reason":"confirmed_adverse_h1_close_and_next_open" if confirmed else "hold_until_h1_structure_break",
+                "direction":side,"middle":mid,"lower":band["lower"],"upper":band["upper"],
+                "prior_h1_close":prev,"next_h1_open":new_open,"next_h1_open_at":boundary.isoformat(),
+                "mark_price":mark,"mark_bar_open":last.isoformat(),"mark_completed_at":completed.isoformat()}
+    except (ValueError,TypeError,KeyError,AttributeError,ArithmeticError):
+        return {**base,"reason":"invalid_ma30_evidence"}
