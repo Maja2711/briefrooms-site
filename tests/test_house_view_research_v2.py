@@ -233,6 +233,35 @@ class HouseViewIntelligenceV2Tests(unittest.TestCase):
         self.assertNotIn("structural_caution", " ".join(s["pl"] for s in updated))
         self.assertEqual(path.read_bytes(), old_raw, "never retroactively rewrite a frozen archive")
 
+    def test_december_cash_index_correction_is_verified_and_original_archive_immutable(self):
+        from math import isclose
+        data = m.ROOT / "data/investments"
+        frozen_path = data / "house_view_monthly_archive/2026-12.json"
+        revised_path = data / "house_view_monthly_corrections/2026-12-r1.json"
+        original = json.loads(frozen_path.read_text(encoding="utf-8"))
+        corrected = json.loads(revised_path.read_text(encoding="utf-8"))
+        self.assertEqual(original["inputs"]["spx_futures_20d_return_pct"], -5.75)
+        self.assertNotIn("spx_index_20d_return_pct", original["inputs"])
+        self.assertEqual(corrected["correction"]["revision"], "2026-12-r1")
+        self.assertEqual(corrected["correction"]["superseded_archive_git_blob_sha"], "109d196e99f2a6ad9b1f3a4230adeb14aa6e845a")
+        self.assertEqual(corrected["inputs"]["spx_index_20d_return_pct"], -3.1)
+        self.assertIsNone(corrected["inputs"]["spx_futures_20d_return_pct"])
+        spot = corrected["spx_index_20d_observation"]
+        self.assertEqual((spot["start_date"],spot["end_date"]), ("2026-10-30","2026-11-30"))
+        self.assertEqual((spot["start_close"],spot["end_close"]), (7580.07,7344.73))
+        self.assertTrue(isclose(100*(spot["end_close"]/spot["start_close"]-1), -3.1, abs_tol=.01))
+        self.assertEqual(corrected["weekly_market_observation"]["ret20_pct"], -5.75)
+        self.assertEqual([corrected["views"][h]["bias"] for h in ("1M","6M","12M")],
+                         ["defensive","neutral","neutral"])
+        self.assertTrue(all(x["source_id"]=="SP500" for x in corrected["research"]["thesis_change_gates"]
+                            if x["id"]=="momentum"))
+        self.assertIn("Indeks S&P 500 stracił 3,10%", next(x["pl"] for x in corrected["research"]["sections"]
+                                                         if x["id"]=="tactical_and_models"))
+        v2.validate_research(corrected)
+        current = json.loads((data / "house_view_monthly_current.json").read_text(encoding="utf-8"))
+        if current["month"] == "2026-12":
+            self.assertEqual(current, corrected)
+
     def test_missing_fundamentals_has_explicit_investment_implication(self):
         with tempfile.TemporaryDirectory() as td:
             doc = self.enrich(Path(td))
