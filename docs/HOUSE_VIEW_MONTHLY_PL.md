@@ -6,14 +6,15 @@ TR-08 (Long View / BRACE-SPX) i CT-05 (publiczna projekcja) publikują co miesi�
 v2 jest deterministyczną, źródłowo ograniczoną syntezą, **nie** redaktorem LLM, zwalidowaną prognozą, rekomendacją inwestycyjną ani modelem wycen. Brak źródła pozostaje jawnym brakiem, nigdy domniemanym konsensusem.
 
 ## Implementacja
-- Workflow: .github/workflows/house-view-monthly.yml, 8., 10., 12. dzień miesiąca, 09:17 UTC i workflow_dispatch.
+- Workflow: `.github/workflows/house-view-monthly.yml`, **1. dzień każdego miesiąca o 09:17 UTC** (10:17 zimą / 11:17 latem w Polsce), plus ręczne `workflow_dispatch`.
 - Makro: scripts/publish_monthly_house_view.py zachowuje stały v1 bilans ryzyka 1M/6M/12M. Obowiązkowe FRED GDPC1 (max 200 dni), PCEPI/PCEPILFE (100), DGS10 (15), DCOILBRENTEU (22). Headline i core PCE muszą mieć ten sam miesiąc. Brak, wartość nieprawdopodobna, zbyt stara lub przyszła => NO PUBLICATION.
 - Synteza: scripts/house_view_research_v2.py odczytuje publiczne, istniejące projekcje GSE (3 dni), FSE (7 dni), BRACE-SPX (14 dni) i opcjonalny zamrożony WES SPX (14 dni). Odczyt bez kwalifikowanego źródła/czasu nie jest uznawany za aktualny.
 - Widok: scripts/house-view-monthly.js oraz assets/house-view-monthly.css. Cały nowy artykuł jest generowany w istniejącej stylistyce; dawna analiza z października 2026 jest w rozwijanym archiwum, otwartym, gdy brak aktualnego zweryfikowanego reportu.
 - Zamrożony zapis: data/investments/house_view_monthly_archive/YYYY-MM.json oraz wskaźnik house_view_monthly_current.json. Nie przepisujemy miesiąca ani świadomego ręcznego rollbacku; wcześniej zamrożony schemat v1 pozostaje historią.
 
 ## Rola silników BRs
-- **WES**: wyłącznie zamrożone, zweryfikowane momentum futures SPX ret20_pct. To jedyny wkład do bazowej punktacji 1M. Forecast freeze nie jest czasem ticku; price_tick_at=null.
+- **Indeks S&P 500 — nowy punkt odniesienia 1M:** obowiązkowe zamknięcia indeksu kasowego z FRED `SP500`. Co najmniej 21 zweryfikowanych zamknięć, tj. **20 ukończonych sesji**; podajemy daty i ceny obu końców. Ostatnie zamknięcie może mieć maks. 5 dni kalendarzowych. Data zamrożenia WES nie zastępuje daty rynkowej.
+- **WES:** wyłącznie odrębny, historycznie zamrożony kontekst ES futures (`ret20_pct`, `price_tick_at=null`). Nie wpływa na główną punktację 1M ani na bieżący 20-sesyjny kurs indeksu.
 - **GSE**: snapshot SPX/720h z co najmniej 10 efektywnymi klastrami, research_only=true, decision_influence=false i świeżym forecast_at. DOWN i raportowany odczyt co najmniej 0,60 to wyłącznie **flaga ryzyka geopolitycznego**, nie samodzielne ani skalibrowane prawdopodobieństwo spadku indeksu.
 - **FSE**: SPX risk_score i reżim; ostrożność przy ryzyku >=0,65 lub TURBULENT. ABSTAIN = brak kierunku. Cena SPY nie jest publikowana jako cena indeksu.
 - **BRACE-SPX**: status badawczy, bramka promotora i stan challengera; brak uprawnionego jednego kierunku bez single_champion_authorized. Status challengera nie tworzy głosu w House View.
@@ -53,3 +54,13 @@ Nie zapisujemy kolejnego JSON, nie kopiujemy ręcznie daty lub tekstu archiwalne
 Bramka: odrzucenie niepoprawnej schemy, przyszłej daty, niezgodności `month`/`as_of`, braku któregoś horyzontu lub kluczowej obserwacji; nie wolno w takim przypadku wracać do starego opisu październikowego. Po 45 dniach karta pokazuje jednoznacznie **ARCHIWUM** bez kierunkowych metryk. To nie jest nowy model prognozy, nie nadaje dodatkowych uprawnień GSE/FSE/WES/BRACE. Interpretacja w karcie jest zwięzłym streszczeniem danych, nie niezależną prognozą.
 
 Na `pl/index.html` i `en/index.html` działa tylko jedno wejście `home-lab.js`. Usunięto równoległy skrypt `home-lab-v5.js`, który mógł nadpisywać nowsze dane starszym snapshotem. `scripts/sync_home_lab.py` utrzymuje nowy kontrakt, `tests/test_house_view_home_card.cjs` sprawdza istniejący listopad 2026, zmianę miesiąca, PL/EN, fail-closed i unikalny renderer. Te testy są podpięte do walidacji PR oraz miesięcznego workflow publikacyjnego.
+
+## Harmonogram od grudnia 2026
+Publikacja automatyczna jest planowana **wyłącznie 1. dnia miesiąca**; terminy 8., 10. i 12. zostały wyłączone. Jednorazowe uruchomienie przy wdrożeniu zmiany do `main` dnia 1 grudnia (zdarzenie `push` obejmujące plik workflow) pozwala nadrobić poranną godzinę. Zdarzenia `push` w inne dni nie mają prawa publikować. `workflow_dispatch` pozostaje opcją ręcznego odzyskania pominiętej próby. Każdy automatyczny przebieg przyjmuje datę `--as-of` według `Europe/Warsaw`, a nie przypadkowy dzień UTC przy granicy doby. Archiwum miesięczne pozostaje niezmienne; brak świeżych danych FRED lub niedostępność źródeł blokuje publikację bez przepisywania poprzedniego miesiąca. Data 1. dnia miesiąca **nie oznacza**, że najnowsza oficjalna publikacja makro dotyczy już tego samego miesiąca — raport pokazuje rzeczywiste daty obserwacji.
+
+## Korekta grudnia 2026 — wersja r1 (01.12.2026)
+Błąd: grudniowy raport używał zamrożonej 29.11.2026 obserwacji WES futures `-5,75%` i opisywał ją jako aktualne ostatnie 20 sesji. Na dzień publikacji ostatnią ukończoną sesją indeksu kasowego S&P 500 był **30.11.2026**; zamknięcie **7 344,73 pkt**, wobec **7 580,07 pkt** z 30.10.2026. Wynik `(7344,73 / 7580,07 - 1) × 100 = -3,10%` za 20 ukończonych sesji. Zamknięcia uzgodniono z FRED SP500 i niezależnym Yahoo Finance (30 października – 30 listopada). Futures ES=F za ten sam okres: 7 614,00 → 7 351,00, tj. około -3,45%, nie -5,75%.
+
+**Governance:** oryginalny `house_view_monthly_archive/2026-12.json` pozostaje **nietknięty**. Dokument `house_view_monthly_corrections/2026-12-r1.json` przechowuje pełny skorygowany raport, oznaczenie źródła, daty i referencję do Git blob oryginału; `house_view_monthly_current.json` wskazuje tę jawnie oznaczoną korektę. Ocena 1M defensywna, 6M/12M neutralna — bez zmiany. UI PL/EN i karta homepage pobierają bieżący pointer; na stronie Long View wyświetla się komunikat o korekcie i odsyłacz do obu wersji. Brak jakiejkolwiek retroaktywnej zmiany sygnałów WES, modelu, pozycji czy tradingu.
+
+Od stycznia 2027 generator wymaga świeżej serii FRED `SP500` i liczy stopę zwrotu z 20 zakończonych sesji, zamiast kopiować historyczne WES. Brak źródła lub potwierdzenia dat/cen => blokada publikacji (fail-closed). Kontrakt `SP500` obejmuje indeks kasowy, a nie futures i nie prognozę jego wartości.

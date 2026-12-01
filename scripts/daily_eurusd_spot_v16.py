@@ -375,6 +375,7 @@ def _latest_opposite_recent_exit(
         exit_reason = str(trade.get("exit_reason") or "").upper()
         if exit_reason not in {
             "DYNAMIC_RISK_EXIT",
+            "DYNAMIC_H1_MA30_STRUCTURE_EXIT",
             "STOP_LOSS",
             "MACRO_EVENT_THESIS_INVALIDATION",
         }:

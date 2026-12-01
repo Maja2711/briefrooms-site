@@ -62,7 +62,10 @@ class HouseViewIntelligenceV2Tests(unittest.TestCase):
         data = root / "data/investments"
         weekly = m.weekly_spx_market_observation(TODAY, data)
         self.assertIsNotNone(weekly)
-        baseline = m.build_snapshot(sources(), TODAY, weekly)
+        observations = sources()
+        # Positive 20-session CASH index return; WES remains independent.
+        observations["SP500"] = [(d, 1000 + 2.5*i) for i, (d, _) in enumerate(observations["SP500"])]
+        baseline = m.build_snapshot(observations, TODAY, weekly)
         return v2.enrich_monthly_snapshot(baseline, TODAY, data, None)
 
     def test_full_bilingual_analysis_uses_engines_but_never_votes_or_trades(self):
@@ -185,7 +188,7 @@ class HouseViewIntelligenceV2Tests(unittest.TestCase):
                 html = (m.ROOT / path).read_text(encoding="utf-8")
                 self.assertEqual(html.count("data-house-view-legacy"), 1)
                 self.assertEqual(html.count("<details class=\"hvm-legacy\""), 1)
-                self.assertIn("house-view-monthly.js?v=20261112-1", html)
+                self.assertIn("house-view-monthly.js?v=20261201-spot1", html)
         script = (m.ROOT / "scripts/house-view-monthly.js").read_text(encoding="utf-8")
         self.assertIn("renderV2", script)
         self.assertNotIn("innerHTML", script)
@@ -199,8 +202,8 @@ class HouseViewIntelligenceV2Tests(unittest.TestCase):
             self.assertIn("P/E S&P 500", sections["rates_and_energy"]["pl"])
             self.assertIn("Dla S&P 500", sections["growth_and_inflation"]["pl"])
             self.assertIn("nie zakładamy", sections["earnings_and_valuation"]["pl"])
-            self.assertIn("S&P 500 futures wzrosły", sections["tactical_and_models"]["pl"])
-            self.assertIn("S&P 500 futures gained", sections["tactical_and_models"]["en"])
+            self.assertIn("Indeks S&P 500 wzrósł", sections["tactical_and_models"]["pl"])
+            self.assertIn("S&P 500 cash index gained", sections["tactical_and_models"]["en"])
             self.assertIn("geopolityczne", sections["tactical_and_models"]["pl"])
             self.assertNotIn("structural_caution", " ".join(s["pl"] for s in sections.values()))
             self.assertNotIn("ABSTAIN", " ".join(s["pl"] for s in sections.values()))
@@ -223,12 +226,41 @@ class HouseViewIntelligenceV2Tests(unittest.TestCase):
             frozen["research"]["engine_conflicts"])
         sections = {s["id"]: s for s in updated}
         self.assertIn("przeważa ryzyko korekty", sections["thesis"]["pl"])
-        self.assertIn("straciły 5.82%", sections["tactical_and_models"]["pl"])
+        self.assertIn("Nie ma wiarygodnego odczytu momentum", sections["tactical_and_models"]["pl"])
         self.assertIn("Rentowność US 10Y: 4.86%", sections["rates_and_energy"]["pl"])
         self.assertIn("nie podnosimy oceny 6M/12M", sections["earnings_and_valuation"]["pl"])
         self.assertIn("What would overturn the cautious 1M view?", sections["disagreements"]["en"])
         self.assertNotIn("structural_caution", " ".join(s["pl"] for s in updated))
         self.assertEqual(path.read_bytes(), old_raw, "never retroactively rewrite a frozen archive")
+
+    def test_december_cash_index_correction_is_verified_and_original_archive_immutable(self):
+        from math import isclose
+        data = m.ROOT / "data/investments"
+        frozen_path = data / "house_view_monthly_archive/2026-12.json"
+        revised_path = data / "house_view_monthly_corrections/2026-12-r1.json"
+        original = json.loads(frozen_path.read_text(encoding="utf-8"))
+        corrected = json.loads(revised_path.read_text(encoding="utf-8"))
+        self.assertEqual(original["inputs"]["spx_futures_20d_return_pct"], -5.75)
+        self.assertNotIn("spx_index_20d_return_pct", original["inputs"])
+        self.assertEqual(corrected["correction"]["revision"], "2026-12-r1")
+        self.assertEqual(corrected["correction"]["superseded_archive_git_blob_sha"], "109d196e99f2a6ad9b1f3a4230adeb14aa6e845a")
+        self.assertEqual(corrected["inputs"]["spx_index_20d_return_pct"], -3.1)
+        self.assertIsNone(corrected["inputs"]["spx_futures_20d_return_pct"])
+        spot = corrected["spx_index_20d_observation"]
+        self.assertEqual((spot["start_date"],spot["end_date"]), ("2026-10-30","2026-11-30"))
+        self.assertEqual((spot["start_close"],spot["end_close"]), (7580.07,7344.73))
+        self.assertTrue(isclose(100*(spot["end_close"]/spot["start_close"]-1), -3.1, abs_tol=.01))
+        self.assertEqual(corrected["weekly_market_observation"]["ret20_pct"], -5.75)
+        self.assertEqual([corrected["views"][h]["bias"] for h in ("1M","6M","12M")],
+                         ["defensive","neutral","neutral"])
+        self.assertTrue(all(x["source_id"]=="SP500" for x in corrected["research"]["thesis_change_gates"]
+                            if x["id"]=="momentum"))
+        self.assertIn("Indeks S&P 500 stracił 3,10%", next(x["pl"] for x in corrected["research"]["sections"]
+                                                         if x["id"]=="tactical_and_models"))
+        v2.validate_research(corrected)
+        current = json.loads((data / "house_view_monthly_current.json").read_text(encoding="utf-8"))
+        if current["month"] == "2026-12":
+            self.assertEqual(current, corrected)
 
     def test_missing_fundamentals_has_explicit_investment_implication(self):
         with tempfile.TemporaryDirectory() as td:

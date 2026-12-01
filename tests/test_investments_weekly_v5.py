@@ -85,6 +85,38 @@ class SPXContinuousPaperTests(unittest.TestCase):
             self.assertIsNone(v5._canonical_live_entry_point(pending,now))
         self.assertIsNone(v5.epe_verified_entry_point(pending,{**point,"timestamp":(now-timedelta(minutes=10)).isoformat()},now)[0])
 
+    def test_weekly_participation_scope_and_market_price_all_three(self):
+        policy,now,fresh,weekly,decision,context=self.fixture()
+        policy["weekly_paper_participation"]={"enabled":True,"policy":v5.PARTICIPATION_VERSION,
+            "scope":["eurusd","btcusd","sp500_futures"],"real_broker_orders":False}
+        policy["entry_price_engine"]={"market_entry":{"enabled":True}}
+        for iid,price in (("eurusd",1.09),("btcusd",61000),("sp500_futures",7300)):
+            out=v5.no_trade({**decision,"instrument_id":iid},fresh,weekly,policy,context)
+            self.assertEqual("long",out["direction"])
+            self.assertTrue(v5.participation_decision(policy,iid,out))
+            self.assertEqual(v5.PARTICIPATION_VERSION,out["directional_admission"]["version"])
+            eligible,diag=v5._entry_market_mode(out,fresh,weekly,policy)
+            self.assertTrue(eligible,diag)
+            plan={"instrument_id":iid,"direction":"long","execution_mode":"market_now",
+                "entry_not_before":(now-timedelta(minutes=1)).isoformat(),
+                "expires_at":(now+timedelta(minutes=10)).isoformat(),
+                "target_price":price*.99,"market_entry_diagnostics":diag}
+            pending={"decision":out,"entry_price_plan":plan}
+            live={"prices":{iid:{"price":price,"timestamp":now.isoformat(),"source":"canonical-test","fresh":True}}}
+            with patch.object(v5,"read",return_value=live):
+                point=v5._canonical_live_entry_point(pending,now)
+            self.assertEqual(price,point["price"])
+            filled,proof=v5.epe_verified_entry_point(pending,point,now)
+            self.assertEqual(price,filled["price"])
+            self.assertTrue(proof["paper_only"])
+            self.assertIsNone(v5.epe_verified_entry_point(pending,{**point,"timestamp":(now-timedelta(minutes=10)).isoformat()},now)[0])
+            self.assertEqual("neutral",v5.no_trade({**decision,"instrument_id":iid,
+                "reason_codes":["opposing_execution_candidates_within_utility_margin"]},fresh,weekly,policy,context)["direction"])
+            self.assertEqual("neutral",v5.no_trade({**decision,"instrument_id":iid},
+                {**fresh,"score":-100},weekly,policy,context)["direction"])
+        policy["weekly_paper_participation"]["enabled"]=False
+        self.assertFalse(v5.participation_enabled(policy,"sp500_futures"))
+
     def test_spx_cooldown_after_stop(self):
         _,now,_,_,_,_=self.fixture()
         row={"instrument_id":"sp500_futures","direction":"long","entry_price":7300,
