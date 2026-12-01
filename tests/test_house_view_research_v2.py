@@ -62,7 +62,10 @@ class HouseViewIntelligenceV2Tests(unittest.TestCase):
         data = root / "data/investments"
         weekly = m.weekly_spx_market_observation(TODAY, data)
         self.assertIsNotNone(weekly)
-        baseline = m.build_snapshot(sources(), TODAY, weekly)
+        observations = sources()
+        # Positive 20-session CASH index return; WES remains independent.
+        observations["SP500"] = [(d, 1000 + 2.5*i) for i, (d, _) in enumerate(observations["SP500"])]
+        baseline = m.build_snapshot(observations, TODAY, weekly)
         return v2.enrich_monthly_snapshot(baseline, TODAY, data, None)
 
     def test_full_bilingual_analysis_uses_engines_but_never_votes_or_trades(self):
@@ -199,8 +202,8 @@ class HouseViewIntelligenceV2Tests(unittest.TestCase):
             self.assertIn("P/E S&P 500", sections["rates_and_energy"]["pl"])
             self.assertIn("Dla S&P 500", sections["growth_and_inflation"]["pl"])
             self.assertIn("nie zakładamy", sections["earnings_and_valuation"]["pl"])
-            self.assertIn("S&P 500 futures wzrosły", sections["tactical_and_models"]["pl"])
-            self.assertIn("S&P 500 futures gained", sections["tactical_and_models"]["en"])
+            self.assertIn("Indeks S&P 500 wzrósł", sections["tactical_and_models"]["pl"])
+            self.assertIn("S&P 500 cash index gained", sections["tactical_and_models"]["en"])
             self.assertIn("geopolityczne", sections["tactical_and_models"]["pl"])
             self.assertNotIn("structural_caution", " ".join(s["pl"] for s in sections.values()))
             self.assertNotIn("ABSTAIN", " ".join(s["pl"] for s in sections.values()))
@@ -223,7 +226,7 @@ class HouseViewIntelligenceV2Tests(unittest.TestCase):
             frozen["research"]["engine_conflicts"])
         sections = {s["id"]: s for s in updated}
         self.assertIn("przeważa ryzyko korekty", sections["thesis"]["pl"])
-        self.assertIn("straciły 5.82%", sections["tactical_and_models"]["pl"])
+        self.assertIn("Nie ma wiarygodnego odczytu momentum", sections["tactical_and_models"]["pl"])
         self.assertIn("Rentowność US 10Y: 4.86%", sections["rates_and_energy"]["pl"])
         self.assertIn("nie podnosimy oceny 6M/12M", sections["earnings_and_valuation"]["pl"])
         self.assertIn("What would overturn the cautious 1M view?", sections["disagreements"]["en"])
