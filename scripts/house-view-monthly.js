@@ -177,7 +177,7 @@
     }else{
       tactical=pl
         ?marketPl+' '+(spot?'zmienił się':'zmieniły się')+' o '+n(mom)+'% w 20 sesjach'+period+'; nie widać jednoznacznego impulsu. Silniejsze potwierdzenie trendu wymagałoby poprawy cen i otoczenia makro.'
-        :marketEn+' changed '+n(mom)+'% over 20 sessions'+period+',' without a clear impulse. Stronger trend confirmation would require improving prices and macro conditions.';
+        :marketEn+' changed '+n(mom)+'% over 20 sessions'+period+', without a clear impulse. Stronger trend confirmation would require improving prices and macro conditions.';
     }
     if(structureRisk)tactical+=pl
       ?' Dodatkowo rynek wykazuje ryzyko gwałtownych wahań, co zwiększa niepewność krótkoterminową, ale nie przesądza kierunku.'
