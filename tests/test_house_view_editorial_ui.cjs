@@ -78,6 +78,18 @@ async function render(lang, payload) {
   assert.match(en.text, /Methods, evidence and limitations/);
   assert.doesNotMatch(en.text, /structural_caution|ABSTAIN/);
 
+  const corrected = JSON.parse(fs.readFileSync('data/investments/house_view_monthly_corrections/2026-12-r1.json','utf8'));
+  const decPL = await render('pl', corrected);
+  const decEN = await render('en', corrected);
+  assert.match(decPL.text, /Indeks S&P 500 stracił 3,10%/);
+  assert.match(decPL.text, /2026-10-30 – 2026-11-30/);
+  assert.match(decPL.text, /Korekta daty odczytu rynku/);
+  assert.doesNotMatch(decPL.text, /S&P 500 futures straciły 5,75% w ostatnich 20 sesjach/);
+  assert.match(decEN.text, /S&P 500 cash index lost 3\.10%/);
+  assert.match(decEN.text, /Market-date correction/);
+  assert.equal(corrected.inputs.spx_futures_20d_return_pct, null);
+  assert.equal(corrected.inputs.spx_index_20d_return_pct, -3.1);
+
   const rebound = JSON.parse(raw);
   rebound.views['1M'].bias = 'mild_positive';
   rebound.inputs.spx_futures_20d_return_pct = 4.3;
