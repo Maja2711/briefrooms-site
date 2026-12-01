@@ -68,6 +68,13 @@
       "observed_value": 91.8,
       "source": "EIA Brent spot",
       "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU"
+    },
+    {
+      "id": "SP500",
+      "source": "S&P 500 cash price index close (FRED)",
+      "observation_date": "2026-11-30",
+      "observed_value": 7344.73,
+      "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500"
     }
   ],
   "inputs": {
@@ -75,8 +82,9 @@
     "core_pce_yoy_pct": 3.26,
     "gdp_qoq_saar_pct": 4.28,
     "pce_yoy_pct": 3.84,
-    "spx_futures_20d_return_pct": -5.75,
-    "us_10y_pct": 4.94
+    "spx_futures_20d_return_pct": null,
+    "us_10y_pct": 4.94,
+    "spx_index_20d_return_pct": -3.1
   },
   "method": "house_view_intelligence_v2_research_only",
   "month": "2026-12",
@@ -258,6 +266,19 @@
         "source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU",
         "status": "fresh",
         "value": 91.8
+      },
+      {
+        "id": "SP500",
+        "source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500",
+        "role": "cash_index_20_session_observation",
+        "status": "fresh",
+        "sha256": null,
+        "observed_at": "2026-11-30",
+        "value": 7344.73,
+        "window_start": "2026-10-30",
+        "start_close": 7580.07,
+        "return_pct": -3.1,
+        "corroborating_url": "https://finance.yahoo.com/quote/%5EGSPC/history/"
       }
     ],
     "fundamentals": {
@@ -318,7 +339,7 @@
           "DGS10",
           "GDPC1",
           "PCEPILFE",
-          "WES"
+          "SP500"
         ]
       },
       {
@@ -351,12 +372,12 @@
         ]
       },
       {
-        "en": "S&P 500 futures fell 5.75% over 20 sessions. This indicates a weaker market and further near-term drawdown risk; it does not identify a bottom or rebound price. Improving momentum would be the first condition for reducing caution. Market-structure evidence also indicates greater risk of abrupt swings; this reinforces near-term caution but is not a separate downside forecast.",
+        "en": "The S&P 500 cash index fell 3.10% over 20 completed sessions (October 30–November 30, 2026; 7,580.07 → 7,344.73 points). This indicates a weaker market and further near-term drawdown risk; it does not identify a bottom or rebound price. Improving momentum would be the first condition for reducing caution. Market-structure evidence also indicates greater risk of abrupt swings; this reinforces near-term caution but is not a separate downside forecast.",
         "id": "tactical_and_models",
-        "pl": "S&P 500 futures straciły 5.75% w 20 sesjach. To sygnał osłabienia rynku i ryzyka dalszych przecen w 1M; sam spadek nie pozwala jednak wskazać dna ani ceny odbicia. Poprawa impetu byłaby pierwszym warunkiem ograniczenia tej ostrożności. Dane struktury rynku wskazują dodatkowo na podwyższone ryzyko gwałtownych wahań; wzmacnia to potrzebę ostrożnej interpretacji krótkiego terminu, ale nie jest osobną prognozą spadku.",
+        "pl": "Indeks S&P 500 stracił 3,10% w 20 zakończonych sesjach (30.10–30.11.2026; 7 580,07 → 7 344,73 pkt). To sygnał osłabienia rynku i ryzyka dalszych przecen w 1M; sam spadek nie pozwala jednak wskazać dna ani ceny odbicia. Poprawa impetu byłaby pierwszym warunkiem ograniczenia tej ostrożności. Dane struktury rynku wskazują dodatkowo na podwyższone ryzyko gwałtownych wahań; wzmacnia to potrzebę ostrożnej interpretacji krótkiego terminu, ale nie jest osobną prognozą spadku.",
         "source_ids": [
           "FSE",
-          "WES"
+          "SP500"
         ]
       },
       {
@@ -367,7 +388,7 @@
           "DGS10",
           "GDPC1",
           "PCEPILFE",
-          "WES"
+          "SP500"
         ]
       }
     ],
@@ -384,14 +405,14 @@
         "id": "gdp",
         "pl": "PKB poniżej 1% q/q SAAR: zwiększa się ryzyko rozczarowania przychodami i EPS, a więc argument za obniżeniem oceny 6M/12M.",
         "source_id": "GDPC1",
-        "threshold": 1.0
+        "threshold": 1
       },
       {
         "en": "Brent above USD 110/bbl: possible margin and inflation pressure increases S&P 500 correction risk.",
         "id": "brent",
         "pl": "Brent powyżej 110 USD/bbl: możliwa presja na marże i inflację, co zwiększa ryzyko korekty S&P 500.",
         "source_id": "DCOILBRENTEU",
-        "threshold": 110.0
+        "threshold": 110
       },
       {
         "en": "10-year yield sustainably below 4.5% without weaker GDP: a better cost of capital could support P/E multiples.",
@@ -401,11 +422,11 @@
         "threshold": 4.5
       },
       {
-        "en": "S&P 500 futures 20-session momentum above +3%: stronger evidence for renewed near-term upward trend.",
+        "en": "S&P 500 cash index 20-completed-session return above +3%: stronger evidence for a renewed near-term upward trend.",
         "id": "momentum",
-        "pl": "Momentum S&P 500 futures powyżej +3% za 20 sesji: mocniejszy argument za odzyskiwaniem trendu wzrostowego w 1M.",
-        "source_id": "WES",
-        "threshold": 3.0
+        "pl": "Momentum indeksu kasowego S&P 500 powyżej +3% w 20 zakończonych sesjach: mocniejszy argument za odzyskiwaniem krótkoterminowego trendu wzrostowego.",
+        "source_id": "SP500",
+        "threshold": 3
       }
     ],
     "thesis_status": "conditional_research_not_validated_forecast",
@@ -441,5 +462,38 @@
     "ret20_pct": -5.75,
     "source": "/data/investments/weekly/2026-W49.json",
     "week_id": "2026-W49"
+  },
+  "spx_index_20d_observation": {
+    "instrument": "S&P 500 cash price index",
+    "source_id": "SP500",
+    "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500",
+    "start_date": "2026-10-30",
+    "end_date": "2026-11-30",
+    "start_close": 7580.07,
+    "end_close": 7344.73,
+    "sessions": 20,
+    "return_pct": -3.1,
+    "price_tick_at": null,
+    "time_policy": "latest_completed_cash_session_not_wes_freeze"
+  },
+  "correction": {
+    "revision": "2026-12-r1",
+    "corrected_at": "2026-12-01T16:29:41.776Z",
+    "supersedes_archive": "/data/investments/house_view_monthly_archive/2026-12.json",
+    "superseded_archive_git_blob_sha": "109d196e99f2a6ad9b1f3a4230adeb14aa6e845a",
+    "reason": {
+      "pl": "Zastąpiono historyczne momentum futures WES −5,75% aktualniejszym pomiarem indeksu S&P 500: −3,10% za 20 zakończonych sesji do 30.11.2026. Oceny 1M/6M/12M pozostały bez zmian.",
+      "en": "Replaced historical frozen WES futures momentum −5.75% with the dated S&P 500 cash index −3.10% over 20 completed sessions through November 30, 2026. The 1M/6M/12M stances are unchanged."
+    },
+    "original_wes": {
+      "ret20_pct": -5.75,
+      "forecast_frozen_at": "2026-11-29T04:48:20+01:00",
+      "role": "historical_context_only"
+    },
+    "verified_sources": [
+      "https://fred.stlouisfed.org/series/SP500",
+      "https://finance.yahoo.com/quote/%5EGSPC/history/"
+    ],
+    "immutability_policy": "original_monthly_archive_immutable; corrected_snapshot_separate"
   }
 }
