@@ -1,0 +1,499 @@
+{
+  "as_of": "2026-12-01",
+  "change_vs_previous": {
+    "bias_changes": {
+      "12M": {
+        "current_bias": "neutral",
+        "previous_bias": "neutral"
+      },
+      "1M": {
+        "current_bias": "defensive",
+        "previous_bias": "defensive"
+      },
+      "6M": {
+        "current_bias": "neutral",
+        "previous_bias": "neutral"
+      }
+    },
+    "previous_month": "2026-11"
+  },
+  "factors": {
+    "core_inflation": -1,
+    "growth": 1,
+    "market_momentum": -1,
+    "oil": 0,
+    "ten_year_yield": 0
+  },
+  "governance": {
+    "auto_promotion": false,
+    "earnings_and_valuation_coverage": false,
+    "engine_writeback": false,
+    "failure_behavior": "do_not_publish; keep last verified month",
+    "forecast_probability": null,
+    "research_only": true,
+    "trade_authority": false
+  },
+  "indicators": [
+    {
+      "id": "GDPC1",
+      "observation_date": "2026-07-01",
+      "observed_value": 24665.201,
+      "source": "BEA real GDP",
+      "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=GDPC1"
+    },
+    {
+      "id": "PCEPI",
+      "observation_date": "2026-10-01",
+      "observed_value": 132.703,
+      "source": "BEA PCE price index",
+      "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=PCEPI"
+    },
+    {
+      "id": "PCEPILFE",
+      "observation_date": "2026-10-01",
+      "observed_value": 131.312,
+      "source": "BEA core PCE price index",
+      "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=PCEPILFE"
+    },
+    {
+      "id": "DGS10",
+      "observation_date": "2026-11-27",
+      "observed_value": 4.94,
+      "source": "U.S. Treasury 10Y",
+      "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"
+    },
+    {
+      "id": "DCOILBRENTEU",
+      "observation_date": "2026-11-24",
+      "observed_value": 91.8,
+      "source": "EIA Brent spot",
+      "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU"
+    },
+    {
+      "id": "SP500",
+      "source": "S&P 500 cash price index close (FRED)",
+      "observation_date": "2026-11-30",
+      "observed_value": 7344.73,
+      "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500"
+    }
+  ],
+  "inputs": {
+    "brent_usd_bbl": 91.8,
+    "core_pce_yoy_pct": 3.26,
+    "gdp_qoq_saar_pct": 4.28,
+    "pce_yoy_pct": 3.84,
+    "spx_futures_20d_return_pct": null,
+    "us_10y_pct": 4.94,
+    "spx_index_20d_return_pct": -3.1
+  },
+  "method": "house_view_intelligence_v2_research_only",
+  "month": "2026-12",
+  "product": "BRIEFROOMS_SPX_MONTHLY_MACRO_HOUSE_VIEW",
+  "published_at": "2026-12-01T16:17:14+00:00",
+  "research": {
+    "change_in_observed_factors": [
+      {
+        "current": 4.28,
+        "delta": 0.91,
+        "previous": 3.37,
+        "source_id": "GDPC1"
+      },
+      {
+        "current": 3.26,
+        "delta": 0.14,
+        "previous": 3.12,
+        "source_id": "PCEPILFE"
+      },
+      {
+        "current": 4.94,
+        "delta": 0.08,
+        "previous": 4.86,
+        "source_id": "DGS10"
+      },
+      {
+        "current": 91.8,
+        "delta": -15.23,
+        "previous": 107.03,
+        "source_id": "DCOILBRENTEU"
+      }
+    ],
+    "coverage": {
+      "belief": "not_publicly_available",
+      "earnings_valuation": "unavailable",
+      "engine_flags": "contextual_risk_flags",
+      "macro": "complete"
+    },
+    "engine_conflicts": [],
+    "engine_crosscheck": [
+      {
+        "as_of": "2026-12-01T02:19:03.242474+00:00",
+        "directional_vote": null,
+        "en": "GSE: DOWN over 30 days, reported reading 57.7%; research-only, not automatically a calibrated probability of index decline.",
+        "id": "GSE",
+        "pl": "GSE: DOWN w 30 dni, raportowany odczyt 57.7%; research-only, bez automatycznej interpretacji jako prawdopodobieństwo spadku indeksu.",
+        "reported_direction": "DOWN",
+        "reported_probability": 0.5767,
+        "risk_flag": null,
+        "source_id": "GSE",
+        "status": "research_only"
+      },
+      {
+        "as_of": "2026-11-30T21:00:00+00:00",
+        "directional_memory": "ABSTAIN",
+        "directional_vote": null,
+        "en": "FSE: TURBULENT regime, structural risk 0.71/1; directional memory ABSTAIN. Not a 6M/12M forecast.",
+        "id": "FSE",
+        "pl": "FSE: reżim TURBULENT, ryzyko struktury 0.71/1; pamięć kierunkowa ABSTAIN. Nie jest to prognoza 6M/12M.",
+        "regime": "TURBULENT",
+        "risk_flag": "structural_caution",
+        "risk_score": 0.7093,
+        "source_id": "FSE",
+        "status": "research_only"
+      },
+      {
+        "as_of": "2026-12-01T10:12:57+00:00",
+        "champion_authorized": false,
+        "directional_vote": null,
+        "en": "BRACE-SPX: NOT_READY gate; no authorized single direction. Challengers do not vote in House View.",
+        "id": "BRACE",
+        "pl": "BRACE-SPX: bramka NOT_READY; brak autoryzowanego pojedynczego kierunku. Challengery nie głosują w House View.",
+        "promotion_gate": "NOT_READY",
+        "source_id": "BRACE",
+        "status": "research_only"
+      },
+      {
+        "as_of": "2026-11-29T04:48:20+01:00",
+        "directional_vote": null,
+        "en": "WES: frozen SPX futures 20-session change -5.75%. Momentum observation, not a WES trade direction or live quote.",
+        "id": "WES",
+        "pl": "WES: zamrożona zmiana SPX futures za 20 sesji -5.75%. To obserwacja momentum, nie transakcyjny kierunek WES ani świeży tick.",
+        "ret20_pct": -5.75,
+        "source_id": "WES",
+        "status": "research_only"
+      },
+      {
+        "as_of": null,
+        "directional_vote": null,
+        "en": "No qualified public five-belief SPX snapshot. Private Belief bridges are neither reconstructed nor consumed without a contract.",
+        "id": "BELIEF",
+        "pl": "Nie ma kwalifikowanego publicznego snapshotu pięciu przekonań SPX. Prywatne mosty Belief nie są rekonstruowane ani odczytywane bez kontraktu.",
+        "source_id": null,
+        "status": "not_publicly_available"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "GSE",
+        "observed_at": "2026-12-01T02:19:48.565141+00:00",
+        "role": "read_only_context",
+        "sha256": "7fa77ad56b6bed82623242e9a0c567777ee745e9e3c4dcba61b1889f05acc9c0",
+        "source": "/data/gse/gse_v2_lab_public.json",
+        "status": "fresh"
+      },
+      {
+        "id": "FSE",
+        "observed_at": "2026-12-01T11:09:39.443269+00:00",
+        "role": "read_only_context",
+        "sha256": "8f5376945b13def3bb4d060ecc9d56a4a7528a79879f4add1fb7c523f5fbf0e8",
+        "source": "/data/investments/fse_public.json",
+        "status": "fresh"
+      },
+      {
+        "id": "BRACE",
+        "observed_at": "2026-12-01T10:12:57+00:00",
+        "role": "read_only_context",
+        "sha256": "df5dcb50c9d77974f9db8c34d3604f8167b61ef32eed463783e097bdb1366795",
+        "source": "/data/public/brace_spx_platform_public.json",
+        "status": "fresh"
+      },
+      {
+        "id": "WES",
+        "observed_at": "2026-11-29T04:48:20+01:00",
+        "role": "frozen_weekly_context",
+        "sha256": "8ee7b54b6f1a6d64cb77d0468b4cc43d9cfec002257726f19426813c0fdf1fe4",
+        "source": "/data/investments/weekly/2026-W49.json",
+        "status": "fresh"
+      },
+      {
+        "id": "FUNDAMENTALS",
+        "observed_at": null,
+        "role": "optional_curated_primary_document",
+        "sha256": null,
+        "source": "/data/investments/house_view_fundamentals.json",
+        "status": "missing_or_invalid"
+      },
+      {
+        "id": "GDPC1",
+        "observed_at": "2026-07-01",
+        "role": "macro_observation",
+        "sha256": null,
+        "source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=GDPC1",
+        "status": "fresh",
+        "value": 24665.201
+      },
+      {
+        "id": "PCEPI",
+        "observed_at": "2026-10-01",
+        "role": "macro_observation",
+        "sha256": null,
+        "source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=PCEPI",
+        "status": "fresh",
+        "value": 132.703
+      },
+      {
+        "id": "PCEPILFE",
+        "observed_at": "2026-10-01",
+        "role": "macro_observation",
+        "sha256": null,
+        "source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=PCEPILFE",
+        "status": "fresh",
+        "value": 131.312
+      },
+      {
+        "id": "DGS10",
+        "observed_at": "2026-11-27",
+        "role": "macro_observation",
+        "sha256": null,
+        "source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10",
+        "status": "fresh",
+        "value": 4.94
+      },
+      {
+        "id": "DCOILBRENTEU",
+        "observed_at": "2026-11-24",
+        "role": "macro_observation",
+        "sha256": null,
+        "source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU",
+        "status": "fresh",
+        "value": 91.8
+      },
+      {
+        "id": "SP500",
+        "source": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500",
+        "role": "cash_index_20_session_observation",
+        "status": "fresh",
+        "sha256": null,
+        "observed_at": "2026-11-30",
+        "value": 7344.73,
+        "window_start": "2026-10-30",
+        "start_close": 7580.07,
+        "return_pct": -3.1,
+        "corroborating_url": "https://finance.yahoo.com/quote/%5EGSPC/history/"
+      }
+    ],
+    "fundamentals": {
+      "forward_eps_growth_pct": null,
+      "forward_pe": null,
+      "status": "unavailable"
+    },
+    "limitations": {
+      "independent_model_votes": false,
+      "index_price_target": null,
+      "no_inference_from_abstain": true,
+      "no_private_artifact_access": true,
+      "scenario_probabilities": null,
+      "unvalidated_heuristic": true
+    },
+    "scenarios": [
+      {
+        "en": "S&P 500 base case: 1M defensive, 6M neutral, 12M neutral. A price rebound without easing discount-rate pressure or improving earnings may be fragile. Subsequent GDP, inflation and yield data will test the thesis.",
+        "id": "base",
+        "pl": "Scenariusz bazowy dla S&P 500: 1M defensywny, 6M neutralny, 12M neutralny. Odbicie cen bez spadku presji dyskontowej lub poprawy zysków może być nietrwałe. Kolejne odczyty PKB, inflacji i rentowności zweryfikują tezę.",
+        "probability": null,
+        "watch_ids": [
+          "GDPC1",
+          "PCEPILFE",
+          "DGS10"
+        ]
+      },
+      {
+        "en": "Downside: persistent core inflation and rising yields constrain P/E multiples, while weaker demand or higher energy costs pressure earnings. The S&P 500 would become more exposed to further correction.",
+        "id": "downside",
+        "pl": "Scenariusz pogorszenia: wysoka inflacja bazowa i rosnące rentowności ograniczają mnożniki P/E, a słabszy popyt lub droższa energia uderzają w zyski. S&P 500 byłby wówczas podatniejszy na dalszą korektę.",
+        "probability": null,
+        "watch_ids": [
+          "PCEPILFE",
+          "DGS10",
+          "DCOILBRENTEU",
+          "GDPC1"
+        ]
+      },
+      {
+        "en": "Upside: disinflation alongside positive growth allows yields to ease; with improving momentum and verified EPS growth, this would strengthen prospects for a sustained S&P 500 advance.",
+        "id": "upside",
+        "pl": "Scenariusz poprawy: dezinflacja przy utrzymaniu dodatniego wzrostu umożliwia spadek rentowności; wraz z poprawą momentum i potwierdzonym wzrostem EPS zwiększałoby to szanse na trwalszy wzrost S&P 500.",
+        "probability": null,
+        "watch_ids": [
+          "GDPC1",
+          "PCEPILFE",
+          "DGS10"
+        ]
+      }
+    ],
+    "sections": [
+      {
+        "en": "S&P 500: over the next month, correction or weak consolidation risk dominates; there is insufficient evidence yet for a sustained rebound. We stay neutral over six months; 12-month stance: 12M neutral. Economic growth of +4.28% does not by itself indicate an activity collapse, but core inflation at 3.26% and the 10-year yield at 4.94% constrain equity valuation multiples. A stronger upside case would require less inflation pressure or verified earnings improvement.",
+        "id": "thesis",
+        "pl": "S&P 500: na najbliższy miesiąc przeważa ryzyko korekty lub słabej konsolidacji; nie ma jeszcze podstaw, by zakładać trwałe odbicie. Na 6 miesięcy pozostajemy neutralni; horyzont 12M: 12M neutralnie. Wzrost gospodarczy +4.28% nie wskazuje sam w sobie załamania aktywności, ale inflacja bazowa 3.26% i rentowność obligacji 10Y 4.94% utrudniają ekspansję wycen akcji. Silniejszy scenariusz wzrostowy wymagałby spadku presji inflacyjnej lub potwierdzonej poprawy zysków spółek.",
+        "source_ids": [
+          "DGS10",
+          "GDPC1",
+          "PCEPILFE",
+          "SP500"
+        ]
+      },
+      {
+        "en": "U.S. GDP +4.28% q/q SAAR, PCE 3.84% y/y, core PCE 3.26% y/y. Economic activity supports companies' revenue potential, but persistent inflation may keep funding costs and margin pressure elevated. For the S&P 500 this is growth support, not an automatic reason for higher P/E multiples.",
+        "id": "growth_and_inflation",
+        "pl": "PKB USA +4.28% q/q SAAR, PCE 3.84% r/r, bazowy PCE 3.26% r/r. Gospodarka rośnie na tyle szybko, że wspiera potencjał przychodów spółek, jednak uporczywa inflacja może utrzymywać koszt finansowania i presję na marże. Dla S&P 500 oznacza to raczej wsparcie z aktywności niż argument za szybkim wzrostem mnożników P/E.",
+        "source_ids": [
+          "GDPC1",
+          "PCEPI",
+          "PCEPILFE"
+        ]
+      },
+      {
+        "en": "U.S. 10-year yield: 4.94%; Brent: USD 91.80/bbl. The 10-year yield at this level raises the discount rate on future earnings and makes bonds more competitive with stocks. Our base case does not assume automatic S&P 500 P/E expansion; lower yields without weaker activity or demonstrably stronger EPS would improve the case. Lower oil prices ease some cost pressure, but do not establish an S&P 500 trend on their own. The yield level alone does not justify a specific forecast for the next Fed decision.",
+        "id": "rates_and_energy",
+        "pl": "Rentowność US 10Y: 4.94%; Brent: 91.80 USD/bbl. Rentowność 10Y na tym poziomie podnosi stopę dyskontową dla przyszłych zysków i zwiększa atrakcyjność obligacji względem akcji. Nasz scenariusz bazowy nie zakłada automatycznej ekspansji P/E S&P 500; aby zmienić to stanowisko, potrzebne byłyby niższe rentowności bez pogorszenia koniunktury albo wyraźnie lepszy EPS. Niższa cena ropy ogranicza część presji kosztowej, lecz nie rozstrzyga sama o trendzie S&P 500. Nie prognozujemy automatycznie kolejnej decyzji Fed z samego poziomu rentowności.",
+        "source_ids": [
+          "DCOILBRENTEU",
+          "DGS10",
+          "PCEPILFE"
+        ]
+      },
+      {
+        "en": "Over six to twelve months the S&P 500 depends heavily on company earnings and the multiple investors pay for them. Current index-level EPS consensus, revisions and forward P/E are not verified, so we do not assume the index will rise simply through more expensive valuations. Positive GDP supports demand but does not establish EPS growth. Without that evidence we do not upgrade the 6M/12M stance or publish a numerical price target.",
+        "id": "earnings_and_valuation",
+        "pl": "W średnim i długim terminie o trwałości wzrostu S&P 500 zdecydują przede wszystkim zyski spółek oraz cena, jaką rynek płaci za te zyski. Nie mamy aktualnego, potwierdzonego konsensusu EPS, rewizji prognoz ani forward P/E, dlatego nie zakładamy dalszego wzrostu indeksu tylko dzięki droższym wycenom. Dodatni PKB wspiera potencjał sprzedaży, ale nie dowodzi wzrostu EPS. Bez takiego potwierdzenia nie podnosimy oceny 6M/12M i nie publikujemy targetu punktowego.",
+        "source_ids": [
+          "DGS10",
+          "GDPC1"
+        ]
+      },
+      {
+        "en": "The S&P 500 cash index fell 3.10% over 20 completed sessions (October 30–November 30, 2026; 7,580.07 → 7,344.73 points). This indicates a weaker market and further near-term drawdown risk; it does not identify a bottom or rebound price. Improving momentum would be the first condition for reducing caution. Market-structure evidence also indicates greater risk of abrupt swings; this reinforces near-term caution but is not a separate downside forecast.",
+        "id": "tactical_and_models",
+        "pl": "Indeks S&P 500 stracił 3,10% w 20 zakończonych sesjach (30.10–30.11.2026; 7 580,07 → 7 344,73 pkt). To sygnał osłabienia rynku i ryzyka dalszych przecen w 1M; sam spadek nie pozwala jednak wskazać dna ani ceny odbicia. Poprawa impetu byłaby pierwszym warunkiem ograniczenia tej ostrożności. Dane struktury rynku wskazują dodatkowo na podwyższone ryzyko gwałtownych wahań; wzmacnia to potrzebę ostrożnej interpretacji krótkiego terminu, ale nie jest osobną prognozą spadku.",
+        "source_ids": [
+          "FSE",
+          "SP500"
+        ]
+      },
+      {
+        "en": "What would overturn the cautious 1M view? Sustained improvement in S&P 500 momentum, easing core inflation and lower yields without weakening growth. There is not enough evidence yet for a durable reversal; positive GDP offsets the bearish case but does not establish a market bottom.",
+        "id": "disagreements",
+        "pl": "Co zaneguje ostrożną tezę 1M? Trwała poprawa momentum S&P 500, słabnięcie inflacji bazowej i spadek rentowności bez pogorszenia wzrostu. Obecnie nie ma wystarczającego dowodu na pełny zwrot wzrostowy; dodatni PKB jest przeciwwagą dla pesymizmu, nie dowodem na osiągnięcie dna.",
+        "source_ids": [
+          "DGS10",
+          "GDPC1",
+          "PCEPILFE",
+          "SP500"
+        ]
+      }
+    ],
+    "thesis_change_gates": [
+      {
+        "en": "Core PCE below 2.7% y/y: less inflation pressure improves the S&P 500 valuation case, provided growth stays positive.",
+        "id": "core_pce",
+        "pl": "Core PCE poniżej 2,7% r/r: mniejsza presja inflacyjna wspiera scenariusz poprawy wycen S&P 500, o ile wzrost pozostaje dodatni.",
+        "source_id": "PCEPILFE",
+        "threshold": 2.7
+      },
+      {
+        "en": "GDP below 1% q/q SAAR: raises revenue/EPS disappointment risk and argues for reassessing the 6M/12M view.",
+        "id": "gdp",
+        "pl": "PKB poniżej 1% q/q SAAR: zwiększa się ryzyko rozczarowania przychodami i EPS, a więc argument za obniżeniem oceny 6M/12M.",
+        "source_id": "GDPC1",
+        "threshold": 1
+      },
+      {
+        "en": "Brent above USD 110/bbl: possible margin and inflation pressure increases S&P 500 correction risk.",
+        "id": "brent",
+        "pl": "Brent powyżej 110 USD/bbl: możliwa presja na marże i inflację, co zwiększa ryzyko korekty S&P 500.",
+        "source_id": "DCOILBRENTEU",
+        "threshold": 110
+      },
+      {
+        "en": "10-year yield sustainably below 4.5% without weaker GDP: a better cost of capital could support P/E multiples.",
+        "id": "ten_year",
+        "pl": "UST 10Y trwale poniżej 4,5% bez osłabienia PKB: korzystniejszy koszt kapitału mógłby pomóc mnożnikom P/E.",
+        "source_id": "DGS10",
+        "threshold": 4.5
+      },
+      {
+        "en": "S&P 500 cash index 20-completed-session return above +3%: stronger evidence for a renewed near-term upward trend.",
+        "id": "momentum",
+        "pl": "Momentum indeksu kasowego S&P 500 powyżej +3% w 20 zakończonych sesjach: mocniejszy argument za odzyskiwaniem krótkoterminowego trendu wzrostowego.",
+        "source_id": "SP500",
+        "threshold": 3
+      }
+    ],
+    "thesis_status": "conditional_research_not_validated_forecast",
+    "version": "2.0"
+  },
+  "schema_version": "2.0",
+  "scope": "sourced_macro_scenarios_and_read_only_engine_context_no_price_target",
+  "status": "published_research_only",
+  "views": {
+    "12M": {
+      "bias": "neutral",
+      "confidence_note": "unvalidated_heuristic_not_probability",
+      "conviction": 3,
+      "risk_balance_score": 0
+    },
+    "1M": {
+      "bias": "defensive",
+      "confidence_note": "unvalidated_heuristic_not_probability",
+      "conviction": 3,
+      "risk_balance_score": -3
+    },
+    "6M": {
+      "bias": "neutral",
+      "confidence_note": "unvalidated_heuristic_not_probability",
+      "conviction": 3,
+      "risk_balance_score": 0
+    }
+  },
+  "weekly_market_observation": {
+    "forecast_frozen_at": "2026-11-29T04:48:20+01:00",
+    "futures_last_close_at_freeze": 7308.25,
+    "price_tick_at": null,
+    "ret20_pct": -5.75,
+    "source": "/data/investments/weekly/2026-W49.json",
+    "week_id": "2026-W49"
+  },
+  "spx_index_20d_observation": {
+    "instrument": "S&P 500 cash price index",
+    "source_id": "SP500",
+    "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500",
+    "start_date": "2026-10-30",
+    "end_date": "2026-11-30",
+    "start_close": 7580.07,
+    "end_close": 7344.73,
+    "sessions": 20,
+    "return_pct": -3.1,
+    "price_tick_at": null,
+    "time_policy": "latest_completed_cash_session_not_wes_freeze"
+  },
+  "correction": {
+    "revision": "2026-12-r1",
+    "corrected_at": "2026-12-01T16:29:41.776Z",
+    "supersedes_archive": "/data/investments/house_view_monthly_archive/2026-12.json",
+    "superseded_archive_git_blob_sha": "109d196e99f2a6ad9b1f3a4230adeb14aa6e845a",
+    "reason": {
+      "pl": "Zastąpiono historyczne momentum futures WES −5,75% aktualniejszym pomiarem indeksu S&P 500: −3,10% za 20 zakończonych sesji do 30.11.2026. Oceny 1M/6M/12M pozostały bez zmian.",
+      "en": "Replaced historical frozen WES futures momentum −5.75% with the dated S&P 500 cash index −3.10% over 20 completed sessions through November 30, 2026. The 1M/6M/12M stances are unchanged."
+    },
+    "original_wes": {
+      "ret20_pct": -5.75,
+      "forecast_frozen_at": "2026-11-29T04:48:20+01:00",
+      "role": "historical_context_only"
+    },
+    "verified_sources": [
+      "https://fred.stlouisfed.org/series/SP500",
+      "https://finance.yahoo.com/quote/%5EGSPC/history/"
+    ],
+    "immutability_policy": "original_monthly_archive_immutable; corrected_snapshot_separate"
+  }
+}
