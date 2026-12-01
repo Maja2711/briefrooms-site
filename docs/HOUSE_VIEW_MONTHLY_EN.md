@@ -6,7 +6,7 @@ TR-08 (Long View / BRACE-SPX) and CT-05 (public projection) publish a **complete
 v2 is deterministic source-bounded synthesis, **not** an LLM editor, a validated probability forecast, a valuation model or investment advice. Missing source data is disclosed; it is never replaced by invented consensus.
 
 ## Implementation
-- Workflow: .github/workflows/house-view-monthly.yml, UTC 09:17 on day 8, 10 and 12; manual workflow_dispatch supported.
+- - Workflow: `.github/workflows/house-view-monthly.yml`, **1st day of every month at 09:17 UTC** (10:17 in Polish winter time / 11:17 in summer), plus manual `workflow_dispatch`.
 - Macro: scripts/publish_monthly_house_view.py retains the fixed v1 1M/6M/12M factor balance. Mandatory FRED GDPC1 (max age 200d), PCEPI/PCEPILFE (100d), DGS10 (15d), DCOILBRENTEU (22d). Headline and core PCE must cover the same month. Missing, implausible, future or stale => NO PUBLICATION.
 - Synthesis: scripts/house_view_research_v2.py consumes existing read-only GSE (3d), FSE (7d), BRACE-SPX (14d) and optional frozen WES SPX (14d) projections; nonqualifying observations cannot be treated as current.
 - UI: scripts/house-view-monthly.js and assets/house-view-monthly.css render the entire current article in the established design. The October 2026 editorial is inside an expandable archive, open if no verified new report exists.
@@ -53,3 +53,6 @@ There is no second JSON writer, manual copying of an archival date or title, cha
 Malformed schema, future date, `month`/`as_of` mismatch, missing horizon or essential observation are fail-closed; never fall back to October's static editorial. After 45 days the card is explicitly marked **ARCHIVE**, without current directional metrics. Homepage copy is a short evidence-bounded interpretation, not an independent forecast or a GSE/FSE/WES/BRACE authority change.
 
 Both `pl/index.html` and `en/index.html` now load exactly one `home-lab.js` renderer (the competing `home-lab-v5.js` loader is retired). `scripts/sync_home_lab.py` preserves the correct loader; `tests/test_house_view_home_card.cjs` checks November 2026, synthetic next-month updates, languages, staleness, fail-closed validation and unique scripts. Monthly publishing PR and production checks run this test.
+
+## Monthly schedule from December 2026
+Automatic publication runs **only on day 1 of each month**; the former 8th/10th/12th retries are retired. A tightly scoped `push` on `main` changing the workflow allows a same-day bootstrap on 1 December after the missed morning slot, but no push-triggered publication is allowed outside Warsaw calendar day 1. `workflow_dispatch` remains available for explicitly governed manual recovery. `--as-of` uses `Europe/Warsaw` dates, avoiding UTC day-boundary drift. Frozen monthly archives remain immutable, and missing or stale required FRED observations block publication. Publishing on the first day does **not** imply official macro releases are already available for that calendar month: actual observation dates remain explicit in the report.
