@@ -126,5 +126,17 @@ class MonthlyHouseViewTests(unittest.TestCase):
             m.build_snapshot(s, TODAY, None)
 
 
+    def test_schedule_is_month_first_with_warsaw_day_bootstrap_only(self):
+        workflow = (m.ROOT / ".github/workflows/house-view-monthly.yml").read_text(encoding="utf-8")
+        self.assertIn('cron: "17 9 1 * *"', workflow)
+        self.assertNotIn('cron: "17 9 8,10,12 * *"', workflow)
+        self.assertIn('paths:\n      - ".github/workflows/house-view-monthly.yml"', workflow)
+        self.assertIn('now.day == 1', workflow)
+        self.assertIn('event in ("schedule", "push")', workflow)
+        self.assertIn('event == "workflow_dispatch"', workflow)
+        self.assertIn('steps.calendar.outputs.run', workflow)
+        self.assertIn('TZ=Europe/Warsaw date +%F', workflow)
+
+
 if __name__ == "__main__":
     unittest.main()

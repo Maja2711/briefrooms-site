@@ -113,8 +113,8 @@ def check() -> None:
             '<!-- BR_HOME_LAB_END -->',
             'id="home-lab-root"',
             '/assets/home-lab.css?v=3',
-            '/scripts/house-view-home-summary.js?v=20261115-1',
-            '/scripts/home-lab.js?v=20261115-1',
+            '/scripts/house-view-home-summary.js',
+            '/scripts/home-lab.js',
             COPY[lang]["title"],
         )
         for marker in required:
@@ -124,10 +124,14 @@ def check() -> None:
         for marker in forbidden:
             if marker in source:
                 raise RuntimeError(f"Legacy Hot X marker still present in {path}: {marker!r}")
-        if (source.count('/scripts/home-lab.js?v=20261115-1') != 1
-                or source.count('/scripts/house-view-home-summary.js?v=20261115-1') != 1
-                or '/scripts/home-lab-v5.js' in source):
-            raise RuntimeError(f"Duplicate or retired homepage lab renderer in {path}")
+        # Other homepage publishers may change the cache-busting ?v= token.
+        # The invariant is exactly one active renderer and one summary provider,
+        # in that order, not a hard-coded asset version.
+        if (len(LAB_SCRIPT_RE.findall(source)) != 1
+                or len(SUMMARY_SCRIPT_RE.findall(source)) != 1
+                or '/scripts/home-lab-v5.js' in source
+                or source.index('/scripts/house-view-home-summary.js') > source.index('/scripts/home-lab.js')):
+            raise RuntimeError(f"Duplicate, missing or unordered homepage Lab scripts in {path}")
         if source.count('id="home-lab-root"') != 1:
             raise RuntimeError(f"Expected exactly one Lab root in {path}")
 
