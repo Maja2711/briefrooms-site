@@ -209,8 +209,25 @@ def evaluate(bars, direction, observed_at, *, minute_bars=None):
               else "aligned_h1_trend" if aligned
               else "h1_trend_not_confirmed")
 
+    # Recent pullback excursion is measured against each hour's own
+    # already-known prior band, never a later band retrofitted to a wick.
+    prior_excursion=None
+    for index in range(len(candles)-3,len(candles)):
+        if index<PERIOD or candles[index][0]-candles[index-1][0]!=timedelta(hours=1):
+            continue
+        _,old_upper,old_lower=band(index-1)
+        old_width=old_upper-old_lower
+        if not isfinite(old_width) or old_width<=0: continue
+        extreme=candles[index][2] if direction=="SHORT" else candles[index][3]
+        reached=(extreme>=old_upper-.20*old_width if direction=="SHORT" else
+                 extreme<=old_lower+.20*old_width)
+        if reached:
+            prior_excursion={"completed_at":candles[index][0].isoformat(),
+                "band_asof":candles[index-1][0].isoformat(),"extreme":extreme,
+                "lower":old_lower,"upper":old_upper,"direction":direction}
     return {
         "available": True, "allowed": allowed, "reason": reason,
+        "recent_completed_pullback_excursion":prior_excursion,
         "outer_band_snapback": snap,
         "bollinger_dynamics": dynamics,
         "role": "PRIMARY_TECHNICAL_ADMISSION",
@@ -305,8 +322,31 @@ def trend_pullback_proof(h1, mtf, final, direction, observed_at, minute_bars, *,
             zone_lo,zone_hi=lower-PIP,lower+.25*width
             turn=(last-prev)/PIP
         allowed=bool(touch and zone_lo<=last<=zone_hi and turn>=.5)
+        setup="OUTER_ZONE_REJECTION" if allowed else None
+        # A missed best price is not a reason to miss the whole session:
+        # second route uses a verified recent H1 excursion plus a fresh
+        # return across MA30 in the trend direction. Never chase lower/upper.
+        excursion=h1.get("recent_completed_pullback_excursion") or {}
+        if not allowed and excursion.get("direction")==direction:
+            try:
+                excursion_at=datetime.fromisoformat(str(excursion["completed_at"]).replace("Z","+00:00"))
+                known_at=datetime.fromisoformat(str(excursion["band_asof"]).replace("Z","+00:00"))
+                recent=timedelta(0)<=boundary-excursion_at<=timedelta(hours=2) and excursion_at-known_at==timedelta(hours=1)
+            except (KeyError,ValueError,TypeError):
+                recent=False
+            if direction=="SHORT":
+                return_zone=(mid-.15*width,mid-.5*PIP)
+                crossed=any(rows[a][3]>=mid>rows[b][3] for a,b in zip(keys,keys[1:]))
+            else:
+                return_zone=(mid+.5*PIP,mid+.15*width)
+                crossed=any(rows[a][3]<=mid<rows[b][3] for a,b in zip(keys,keys[1:]))
+            if recent and crossed and return_zone[0]<=last<=return_zone[1] and turn>=.5:
+                allowed=True
+                setup="MA30_CONTINUATION_AFTER_PULLBACK"
+                zone_lo,zone_hi=return_zone
         return {**base,"available":True,"allowed":allowed and not research_only,
-                "signal_confirmed":allowed,
+                "signal_confirmed":allowed,"setup":setup,
+                "recent_completed_pullback_excursion":excursion or None,
                 "reason":"verified_trend_pullback_rejection" if allowed else "waiting_for_pullback_rejection",
                 "band_asof":boundary.isoformat(),"mark_completed_at":end.isoformat(),
                 "proof_price":last,"extreme":extreme,"lower":lower,"upper":upper,"middle":mid,

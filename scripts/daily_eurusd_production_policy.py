@@ -453,7 +453,11 @@ def factor_study_step(state: Mapping[str, Any], *, minute_bars: Any,
         assessment = (decision_manifest.get("execution_admission") or {}).get("entry_multifactor") or {}
         native_direction = (decision_manifest.get("final_decision") or {}).get("direction")
         owner_review=(decision_manifest.get("risk") or {}).get("owner_direction_review") or {}
-        owner_valid=(owner_review.get("mode")=="RESEARCH_ONLY" and owner_review.get("available") is True
+        try:
+            owner_time_valid=_time(owner_review["observed_at"])==_time(decision_manifest["decision_at"])
+        except (KeyError,ValueError,TypeError,AttributeError):
+            owner_time_valid=False
+        owner_valid=(owner_time_valid and owner_review.get("mode")=="RESEARCH_ONLY" and owner_review.get("available") is True
                      and owner_review.get("native_direction")==native_direction
                      and owner_review.get("hypothesis") in {"LONG","SHORT"}
                      and owner_review.get("direction_authority") is False
@@ -496,14 +500,12 @@ def factor_study_step(state: Mapping[str, Any], *, minute_bars: Any,
                         "confirmed": native_factors and assessment["factors"][key].get("confirmed") is True,
                     } for key in FACTOR_GROUPS},
                 }
-                if owner_valid and _time(owner_review["observed_at"])==decision:
+                if owner_valid:
                     frozen["owner_direction_review"]={
                         "native_direction":native_direction,"hypothesis":owner_review["hypothesis"],
                         "research_only":True,"hypothesis_only_sample":direction_only,
                         "pullback_confirmed":owner_review.get("signal_confirmed") is True,
                     }
-                elif direction_only:
-                    return result
                 pullback=(decision_manifest.get("execution_admission") or {}).get("h1_trend_pullback")
                 if isinstance(pullback, Mapping):
                     frozen["owner_pullback_lesson"]={

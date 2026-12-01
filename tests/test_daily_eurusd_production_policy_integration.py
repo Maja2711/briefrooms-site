@@ -180,6 +180,31 @@ class ProductionPolicyRuntimeIntegrationTests(unittest.TestCase):
                     self.assertIn("macro_safety",blocked["reasons"])
                     self.assertFalse(blocked["allowed"])
 
+    def test_owner_ma30_return_requires_recent_pullback_and_current_cross(self):
+        at=datetime(2026,12,1,14,30,tzinfo=timezone.utc)
+        for side in ("SHORT","LONG"):
+            trend="DOWN" if side=="SHORT" else "UP"
+            boundary=at.replace(minute=0)
+            h1={"available":True,"last_closed_h1":boundary.isoformat(),"lower":1.09,
+                "middle":1.10,"upper":1.11,
+                "recent_completed_pullback_excursion":{"direction":side,
+                    "completed_at":boundary.isoformat(),"band_asof":(boundary-timedelta(hours=1)).isoformat()}}
+            mtf={"available":True,"strategy":"WAIT_TRANSITION",
+                "d1":{"trend":trend,"strong":True,"last_completed_d1":(at.replace(hour=0,minute=0)-timedelta(days=1)).isoformat()},
+                "w1":{"available":True,"trend":trend,"last_closed_w1":(at.replace(hour=0,minute=0)-timedelta(days=1)).isoformat()}}
+            final={"direction":side,"decision_source":"NATIVE_BELIEF_FIRST",
+                "score":43 if side=="SHORT" else 57,"confidence":.6,"coverage_weight":.7}
+            sign=1 if side=="SHORT" else -1
+            minute=[]
+            for i,delta in enumerate((.0003,.0002,.0001,.0000,-.0001,-.0002)):
+                px=1.1+sign*delta
+                minute.append(Bar(timestamp=at-timedelta(minutes=6-i),open=px,high=px,low=px,close=px))
+            proof=runtime.bollinger_h1.trend_pullback_proof(h1,mtf,final,side,at,minute)
+            self.assertTrue(proof["allowed"],proof)
+            self.assertEqual("MA30_CONTINUATION_AFTER_PULLBACK",proof["setup"])
+            h1.pop("recent_completed_pullback_excursion")
+            self.assertFalse(runtime.bollinger_h1.trend_pullback_proof(h1,mtf,final,side,at,minute)["allowed"])
+
     def test_owner_direction_flat_research_never_becomes_native_fill(self):
         at=datetime(2026,12,1,14,30,tzinfo=timezone.utc)
         cohort="a"*64
