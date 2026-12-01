@@ -367,6 +367,10 @@ def evaluate_position(
     # inside the favorable H1 half-band with directional invalidation.
     # Hard risk remains first; the confirmed adverse open has priority.
     structure = range_exit.assess_ma30_structure(position, bars, observed_at)
+    if structure.get("execution_ready") is not True:
+        early = range_exit.assess_ma30_intrahour(position, bars, observed_at)
+        if early.get("execution_ready") is True:
+            structure = early
     if structure.get("execution_ready") is True:
         mark_at = _parse(structure.get("mark_bar_open"))
         closed_at = _parse(structure.get("mark_completed_at"))

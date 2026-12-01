@@ -192,6 +192,22 @@ def _execution_admission(
     if d1_touch.get("processing_error"):
         reasons.append("bollinger_d1_touch_state_unverified")
 
+    # Owner-authorized bounded paper timing route, never a new direction.
+    pullback = bollinger_h1.trend_pullback_proof(
+        bollinger, mtf, (candidate.metadata or {}).get("final_decision") or {},
+        candidate.direction, observed_at, (_cycle_context or {}).get("monitor_bars") or [])
+    details["h1_trend_pullback"] = pullback
+    if pullback.get("allowed") is True:
+        timing_only = {
+            "bollinger_h1_h1_range_middle_whipsaw", "bollinger_h1_h1_middle_break_unconfirmed",
+            "bollinger_h1_h1_trend_not_confirmed", "mtf_wait_transition", "mtf_wait_range_edge",
+            "bollinger_d1_lower_touch_waiting_for_half_retracement",
+            "bollinger_d1_upper_touch_waiting_for_half_retracement",
+        }
+        removed = [reason for reason in reasons if reason in timing_only]
+        reasons = [reason for reason in reasons if reason not in timing_only]
+        pullback["replaced_timing_vetoes"] = removed
+
     calendar = belief_decision.calendar_safety(
         observed_at=observed_at,
         decision=(candidate.metadata or {}).get("final_decision") or {},
@@ -408,6 +424,21 @@ def build_output(
         mtf = {"available": False, "strategy": "UNVERIFIED",
                "reason": "mtf_evaluation_failed:" + type(exc).__name__,
                "direction_authority": False}
+    # Independent research comparison: W1/D1 trend vs the actual native
+    # decision, including FLAT. Never feed this back into Belief or admission.
+    daily_trend=(mtf.get("d1") or {}).get("trend")
+    hypothesis=("SHORT" if daily_trend=="DOWN" else "LONG" if daily_trend=="UP" else None)
+    comparison={"mode":"RESEARCH_ONLY","available":False,"hypothesis":hypothesis,
+                "native_direction":direction,"observed_at":observed_at.isoformat(),
+                "direction_authority":False,"admission_authority":False,"execution_authority":False}
+    if hypothesis is not None:
+        h1_context=locals().get("h1_short" if hypothesis=="SHORT" else "h1_long") or {}
+        proof=bollinger_h1.trend_pullback_proof(h1_context,mtf,decision,hypothesis,observed_at,
+            (_cycle_context or {}).get("monitor_bars") or [],research_only=True)
+        comparison.update(available=proof.get("available") is True,
+            signal_confirmed=proof.get("signal_confirmed") is True,
+            native_alignment=("ALIGNED" if direction==hypothesis else "FLAT" if direction=="FLAT" else "OPPOSED"),
+            proof=proof)
     risk_plan = regime_policy.geometry(mtf, entry, stop, target, direction, bollinger) if (
         entry is not None and stop is not None and target is not None) else {
             "applied": False, "allowed": False, "reason": "no_native_direction"}
@@ -514,6 +545,7 @@ def build_output(
             "note": "Legacy local adaptive weights remain audit history only; v1.9 direction consumes Belief Core.",
         },
         "risk": {
+            "owner_direction_review":comparison,
             "market_observed_at": rows[-1].timestamp.isoformat().replace("+00:00", "Z"),
             "market_reference_mid": float(rows[-1].close),
             "atr_30m_at_decision": base._atr(rows),
@@ -677,6 +709,24 @@ def prepare_entry_candidate(
         if reason:
             canonical_allowed = False
             admission.update(allowed=False, status="BLOCKED", reasons=[reason])
+
+    pullback = admission.get("h1_trend_pullback") or {}
+    if canonical_allowed and pullback.get("allowed") is True and pullback.get("replaced_timing_vetoes"):
+        try:
+            gap=float(execution["cross_feed_difference_pips"])
+            fill=float(execution["fill_price"])
+            proof=float(pullback["proof_price"])
+            stamp=belief_decision._parse_time(pullback["mark_completed_at"])
+            verified=belief_decision._parse_time(execution["verified_at"])
+            valid=(0<=gap<=2.5 and abs(fill-proof)<=.0003
+                   and float(pullback["zone_low"])<=fill<=float(pullback["zone_high"])
+                   and timedelta(0)<=verified-stamp<=timedelta(minutes=3))
+        except (ValueError,TypeError,KeyError,ArithmeticError):
+            valid=False
+        if not valid:
+            canonical_allowed=False
+            execution_reason="trend_pullback_epe_stale_or_outside_zone"
+            admission.update(allowed=False,status="BLOCKED",reasons=[execution_reason])
 
     evaluations = copy.deepcopy(admission.get("reentry_policy_evaluations") or {})
     for evaluation in evaluations.values():
@@ -980,6 +1030,28 @@ def run_cycle(output_path: Path, history_path: Path, client: Any | None = None) 
         output = v18.run_cycle(output_path, history_path, cached)
         metadata = dict(output.metadata)
         metadata["decision_activity"] = _decision_activity(output, previous)
+        # Measure actual daily participation, not forced or hypothetical fills.
+        day=now.astimezone(ZoneInfo("Europe/Warsaw")).date()
+        actual_history=lifecycle.load_history(history_path)
+        positions=list(actual_history.get("trades") or [])
+        current_position=(metadata.get("position") or {})
+        if current_position.get("status")=="OPEN":
+            positions.append(current_position)
+        opened_today=set()
+        for row in positions:
+            try:
+                stamp=belief_decision._parse_time(row["opened_at"])
+                if stamp.astimezone(ZoneInfo("Europe/Warsaw")).date()==day and row.get("trade_id"):
+                    opened_today.add(str(row["trade_id"]))
+            except (ValueError,TypeError,KeyError,AttributeError):
+                continue
+        metadata["decision_activity"]["daily_participation"]={
+            "session_date_warsaw":day.isoformat(),"target_entries":1,
+            "recorded_entries":len(opened_today),"target_met":bool(opened_today),
+            "paper_only":True,"hard_safety_override_allowed":False,
+            "remaining_blockers":metadata["decision_activity"]["blockers"] or
+                list((metadata.get("final_decision") or {}).get("reasons") or []),
+        }
         manifest = metadata.get("decision_manifest")
         if not isinstance(manifest, Mapping):
             manifest = _decision_manifest(output)

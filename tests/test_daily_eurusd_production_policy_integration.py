@@ -144,6 +144,92 @@ class ProductionPolicyRuntimeIntegrationTests(unittest.TestCase):
                     self.assertTrue(guard["change"]["material_change"])
                     self.assertFalse(guard["generic_loss_cooldown"])
 
+    def test_owner_pullback_timing_route_preserves_safety(self):
+        at=datetime(2026,12,1,14,30,tzinfo=timezone.utc)
+        for side in ("SHORT","LONG"):
+            candidate=self.candidate(at,score=43 if side=="SHORT" else 57,direction=side)
+            trend="DOWN" if side=="SHORT" else "UP"
+            boundary=at.replace(minute=0)
+            h1={"available":True,"allowed":False,"reason":"h1_range_middle_whipsaw",
+                "last_closed_h1":boundary.isoformat(),"lower":1.09,"middle":1.10,"upper":1.11}
+            mtf={"available":True,"strategy":"WAIT_TRANSITION","block_new_entry":True,
+                 "d1":{"trend":trend,"strong":True,"last_completed_d1":(at.replace(hour=0,minute=0)-timedelta(days=1)).isoformat()},
+                 "w1":{"available":True,"trend":trend,"last_closed_w1":(at.replace(hour=0,minute=0)-timedelta(days=1)).isoformat()}}
+            final={**candidate.metadata["final_decision"],"direction":side,
+                   "decision_source":"NATIVE_BELIEF_FIRST","confidence":.6,"coverage_weight":.7,
+                   "score":43 if side=="SHORT" else 57}
+            px=1.107 if side=="SHORT" else 1.093
+            turn=-.0001 if side=="SHORT" else .0001
+            minute=[Bar(timestamp=at-timedelta(minutes=6-i),open=px,high=px,low=px,close=px) for i in range(5)]
+            minute.append(Bar(timestamp=at-timedelta(minutes=1),open=px,high=max(px,px+turn),low=min(px,px+turn),close=px+turn))
+            candidate=runtime._clone(candidate,metadata={**candidate.metadata,
+                "final_decision":final,"bollinger_h1":h1,"multi_timeframe":mtf,
+                "bollinger_d1_touch":{"lower_short_blocked":True,"upper_long_blocked":True}})
+            context={"policy_state":policy.default_state(at),"decision_at":at,"monitor_bars":minute}
+            with patch.object(runtime,"_cycle_context",context),patch.object(belief,"calendar_safety",return_value={"blocked":False}):
+                proof=runtime._execution_admission(candidate,{"trades":[]},observed_at=at)
+                self.assertTrue(proof["h1_trend_pullback"]["allowed"],proof["h1_trend_pullback"])
+                self.assertTrue(proof["allowed"],proof["reasons"])
+                self.assertEqual(side,proof["final_direction_preserved"])
+                context["monitor_bars"]=minute[:-1]
+                stale=runtime._execution_admission(candidate,{"trades":[]},observed_at=at)
+                self.assertFalse(stale["allowed"])
+                context["monitor_bars"]=minute
+                with patch.object(belief,"calendar_safety",return_value={"blocked":True,"reason":"macro_safety"}):
+                    blocked=runtime._execution_admission(candidate,{"trades":[]},observed_at=at)
+                    self.assertIn("macro_safety",blocked["reasons"])
+                    self.assertFalse(blocked["allowed"])
+
+    def test_owner_ma30_return_requires_recent_pullback_and_current_cross(self):
+        at=datetime(2026,12,1,14,30,tzinfo=timezone.utc)
+        for side in ("SHORT","LONG"):
+            trend="DOWN" if side=="SHORT" else "UP"
+            boundary=at.replace(minute=0)
+            h1={"available":True,"last_closed_h1":boundary.isoformat(),"lower":1.09,
+                "middle":1.10,"upper":1.11,
+                "recent_completed_pullback_excursion":{"direction":side,
+                    "completed_at":boundary.isoformat(),"band_asof":(boundary-timedelta(hours=1)).isoformat()}}
+            mtf={"available":True,"strategy":"WAIT_TRANSITION",
+                "d1":{"trend":trend,"strong":True,"last_completed_d1":(at.replace(hour=0,minute=0)-timedelta(days=1)).isoformat()},
+                "w1":{"available":True,"trend":trend,"last_closed_w1":(at.replace(hour=0,minute=0)-timedelta(days=1)).isoformat()}}
+            final={"direction":side,"decision_source":"NATIVE_BELIEF_FIRST",
+                "score":43 if side=="SHORT" else 57,"confidence":.6,"coverage_weight":.7}
+            sign=1 if side=="SHORT" else -1
+            minute=[]
+            for i,delta in enumerate((.0003,.0002,.0001,.0000,-.0001,-.0002)):
+                px=1.1+sign*delta
+                minute.append(Bar(timestamp=at-timedelta(minutes=6-i),open=px,high=px,low=px,close=px))
+            proof=runtime.bollinger_h1.trend_pullback_proof(h1,mtf,final,side,at,minute)
+            self.assertTrue(proof["allowed"],proof)
+            self.assertEqual("MA30_CONTINUATION_AFTER_PULLBACK",proof["setup"])
+            h1.pop("recent_completed_pullback_excursion")
+            self.assertFalse(runtime.bollinger_h1.trend_pullback_proof(h1,mtf,final,side,at,minute)["allowed"])
+
+    def test_owner_direction_flat_research_never_becomes_native_fill(self):
+        at=datetime(2026,12,1,14,30,tzinfo=timezone.utc)
+        cohort="a"*64
+        state=policy.default_state(at-timedelta(minutes=1))
+        manifest={"decision_at":at.isoformat(),"decision_id":"research-flat","manifest_sha256":"b"*64,
+            "runtime_code_sha256":cohort,"final_decision":{"direction":"FLAT"},
+            "risk":{"owner_direction_review":{"mode":"RESEARCH_ONLY","available":True,
+                "hypothesis":"SHORT","native_direction":"FLAT","observed_at":at.isoformat(),
+                "signal_confirmed":True,"direction_authority":False,"execution_authority":False}}}
+        first=Bar(timestamp=at-timedelta(minutes=1),open=1.1,high=1.1,low=1.1,close=1.1)
+        state=policy.factor_study_step(state,minute_bars=[first],now=at,
+            decision_manifest=manifest,runtime_code_sha256=cohort)
+        case=next(iter(state["entry_factor_study"]["cases"].values()))
+        self.assertFalse(case["frozen"]["canonical_entry_allowed"])
+        self.assertTrue(case["frozen"]["owner_direction_review"]["hypothesis_only_sample"])
+        self.assertEqual("PENDING",case["status"])
+        end=at+timedelta(hours=3)
+        terminal=Bar(timestamp=end-timedelta(minutes=1),open=1.099,high=1.099,low=1.099,close=1.099)
+        state=policy.factor_study_step(state,minute_bars=[terminal],now=end,runtime_code_sha256=cohort)
+        report=policy.factor_study_summary(state,runtime_code_sha256=cohort,history={"trades":[]})
+        self.assertEqual(0,report["settled_price_proxy_signals"])
+        self.assertEqual(1,report["owner_direction_review"]["FLAT"]["n"])
+        self.assertAlmostEqual(10,report["owner_direction_review"]["FLAT"]["mean_higher_view_directional_pips"])
+        self.assertIsNone(report["owner_direction_review"]["trade_pnl"])
+
     def _h1_priority_admission(self, direction, percent_b, *, strong=True,
                                h1_available=True, d1_trend=None, mtf_strategy="STRONG_TREND"):
         at = datetime(2026, 11, 18, 9, 31, tzinfo=timezone.utc)
