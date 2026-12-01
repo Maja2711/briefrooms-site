@@ -380,7 +380,13 @@ def assess_ma30_structure(position: Mapping[str, Any], bars: Sequence[Any],
         # A later recross cannot veto the signal in this H1. No historic
         # open is claimed as a fill; the writer needs a fresh post-signal mark.
         adverse=lambda p: p>mid if side=="SHORT" else p<mid
-        confirmed=bool(boundary>opened and adverse(new_open))
+        # Pullback entries are intentionally initiated in the adverse half.
+        # Do not mistake already being there for a crossing after admission.
+        entry_proof=((position.get("decision_manifest") or {}).get("execution_admission") or {}).get("h1_trend_pullback") or {}
+        pullback_entry=entry_proof.get("allowed") is True and bool(entry_proof.get("replaced_timing_vetoes"))
+        favorable_seen=any(opened<=t<boundary and t not in duplicates and
+                           not adverse(float(b.close)) for t,b in rows.items())
+        confirmed=bool(boundary>opened and adverse(new_open) and (not pullback_entry or favorable_seen))
         return {**base,"available":True,"confirmed":confirmed,
                 "execution_ready":bool(confirmed and ready),
                 "reason":"confirmed_adverse_h1_open" if confirmed else "hold_until_h1_structure_break",
@@ -407,7 +413,6 @@ def assess_ma30_intrahour(position: Mapping[str, Any], bars: Sequence[Any],
         opened=datetime.fromisoformat(str(position["opened_at"]).replace("Z","+00:00"))
         side=str(position["direction"]).upper()
         if opened.tzinfo is None or side not in ("LONG","SHORT"): return base
-        boundary=now.replace(minute=0,second=0,microsecond=0)
         rows={}
         duplicates=set()
         for b in bars:
@@ -419,23 +424,43 @@ def assess_ma30_intrahour(position: Mapping[str, Any], bars: Sequence[Any],
             if not all(isfinite(x) and x>0 for x in (o,h,l,c)) or not l<=min(o,c)<=max(o,c)<=h: continue
             if t in rows: duplicates.add(t)
             rows[t]=b
-        band=snapback.completed_h1_band([b for t,b in rows.items() if t<boundary and t not in duplicates],
-                   boundary,minutes=1,timestamp_field="timestamp")
-        if not band.get("available") or band.get("asof")!=boundary.isoformat(): return base
-        keys=sorted(t for t in rows if t>=max(boundary,opened))
+        keys=sorted(t for t in rows if t>=opened)
         if len(keys)<2: return base
-        before,last=keys[-2:]
+        last=keys[-1]
         completed=last+timedelta(minutes=1)
-        if last-before!=timedelta(minutes=1) or before in duplicates or last in duplicates or now-completed>timedelta(seconds=120): return base
-        mid=float(band["middle"])
-        a,b=float(rows[before].close),float(rows[last].close)
-        crossed=(a<=mid<b if side=="SHORT" else a>=mid>b)
-        return {**base,"available":True,"confirmed":crossed,"execution_ready":crossed,
-                "reason":"verified_adverse_intrahour_cross" if crossed else "no_adverse_cross",
-                "middle":mid,"lower":band["lower"],"upper":band["upper"],
-                "previous_close":a,"mark_price":b,"mark_bar_open":last.isoformat(),
+        if last in duplicates or now-completed>timedelta(seconds=120): return base
+        # Recover an observed cross despite monitor cadence, but never backdate
+        # the fill. Require a contiguous unique path from crossing to mark.
+        # Limit the recovery window to ten completed minutes.
+        recent=[last]
+        while len(recent)<11:
+            prior=recent[-1]-timedelta(minutes=1)
+            if prior<opened or prior not in rows or prior in duplicates: break
+            recent.append(prior)
+        recent.reverse()
+        bands={}
+        for before,cross_at in reversed(list(zip(recent,recent[1:]))):
+            boundary=cross_at.replace(minute=0,second=0,microsecond=0)
+            if before<boundary: continue  # hourly gap handled by H1-open policy
+            if boundary not in bands:
+                bands[boundary]=snapback.completed_h1_band(
+                    [b for t,b in rows.items() if t<boundary and t not in duplicates],
+                    boundary,minutes=1,timestamp_field="timestamp")
+            band=bands[boundary]
+            if not band.get("available") or band.get("asof")!=boundary.isoformat(): continue
+            mid=float(band["middle"])
+            a,b=float(rows[before].close),float(rows[cross_at].close)
+            crossed=(a<=mid<b if side=="SHORT" else a>=mid>b)
+            if not crossed: continue
+            return {**base,"available":True,"confirmed":True,"execution_ready":True,
+                "reason":"verified_adverse_intrahour_cross","middle":mid,
+                "lower":band["lower"],"upper":band["upper"],
+                "previous_close":a,"cross_price":b,
+                "cross_completed_at":(cross_at+timedelta(minutes=1)).isoformat(),
+                "mark_price":float(rows[last].close),"mark_bar_open":last.isoformat(),
                 "mark_completed_at":completed.isoformat(),"band_asof":boundary.isoformat(),
                 "exposure_reduction":{"requested_reduction_fraction":1.0,
                                       "partial_execution_supported":False}}
+        return {**base,"reason":"no_verified_recent_adverse_cross"}
     except (ValueError,TypeError,KeyError,AttributeError,ArithmeticError):
         return base

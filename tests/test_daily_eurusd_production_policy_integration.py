@@ -153,7 +153,8 @@ class ProductionPolicyRuntimeIntegrationTests(unittest.TestCase):
             h1={"available":True,"allowed":False,"reason":"h1_range_middle_whipsaw",
                 "last_closed_h1":boundary.isoformat(),"lower":1.09,"middle":1.10,"upper":1.11}
             mtf={"available":True,"strategy":"WAIT_TRANSITION","block_new_entry":True,
-                 "d1":{"trend":trend,"strong":True},"w1":{"available":True,"trend":trend}}
+                 "d1":{"trend":trend,"strong":True,"last_completed_d1":(at.replace(hour=0,minute=0)-timedelta(days=1)).isoformat()},
+                 "w1":{"available":True,"trend":trend,"last_closed_w1":(at.replace(hour=0,minute=0)-timedelta(days=1)).isoformat()}}
             final={**candidate.metadata["final_decision"],"direction":side,
                    "decision_source":"NATIVE_BELIEF_FIRST","confidence":.6,"coverage_weight":.7,
                    "score":43 if side=="SHORT" else 57}
@@ -178,6 +179,31 @@ class ProductionPolicyRuntimeIntegrationTests(unittest.TestCase):
                     blocked=runtime._execution_admission(candidate,{"trades":[]},observed_at=at)
                     self.assertIn("macro_safety",blocked["reasons"])
                     self.assertFalse(blocked["allowed"])
+
+    def test_owner_direction_flat_research_never_becomes_native_fill(self):
+        at=datetime(2026,12,1,14,30,tzinfo=timezone.utc)
+        cohort="a"*64
+        state=policy.default_state(at-timedelta(minutes=1))
+        manifest={"decision_at":at.isoformat(),"decision_id":"research-flat","manifest_sha256":"b"*64,
+            "runtime_code_sha256":cohort,"final_decision":{"direction":"FLAT"},
+            "risk":{"owner_direction_review":{"mode":"RESEARCH_ONLY","available":True,
+                "hypothesis":"SHORT","native_direction":"FLAT","observed_at":at.isoformat(),
+                "signal_confirmed":True,"direction_authority":False,"execution_authority":False}}}
+        first=Bar(timestamp=at-timedelta(minutes=1),open=1.1,high=1.1,low=1.1,close=1.1)
+        state=policy.factor_study_step(state,minute_bars=[first],now=at,
+            decision_manifest=manifest,runtime_code_sha256=cohort)
+        case=next(iter(state["entry_factor_study"]["cases"].values()))
+        self.assertFalse(case["frozen"]["canonical_entry_allowed"])
+        self.assertTrue(case["frozen"]["owner_direction_review"]["hypothesis_only_sample"])
+        self.assertEqual("PENDING",case["status"])
+        end=at+timedelta(hours=3)
+        terminal=Bar(timestamp=end-timedelta(minutes=1),open=1.099,high=1.099,low=1.099,close=1.099)
+        state=policy.factor_study_step(state,minute_bars=[terminal],now=end,runtime_code_sha256=cohort)
+        report=policy.factor_study_summary(state,runtime_code_sha256=cohort,history={"trades":[]})
+        self.assertEqual(0,report["settled_price_proxy_signals"])
+        self.assertEqual(1,report["owner_direction_review"]["FLAT"]["n"])
+        self.assertAlmostEqual(10,report["owner_direction_review"]["FLAT"]["mean_higher_view_directional_pips"])
+        self.assertIsNone(report["owner_direction_review"]["trade_pnl"])
 
     def _h1_priority_admission(self, direction, percent_b, *, strong=True,
                                h1_available=True, d1_trend=None, mtf_strategy="STRONG_TREND"):

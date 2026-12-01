@@ -7,7 +7,7 @@ reverses a Belief decision and never has execution or exit authority.
 """
 from __future__ import annotations
 
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from math import isfinite, sqrt
 
 import eurusd_h1_bollinger_snapback as snapback
@@ -234,12 +234,14 @@ def evaluate(bars, direction, observed_at, *, minute_bars=None):
     }
 
 
-def trend_pullback_proof(h1, mtf, final, direction, observed_at, minute_bars):
+def trend_pullback_proof(h1, mtf, final, direction, observed_at, minute_bars, *, research_only=False):
     """Owner lesson 2026-12-01: native trend, favorable countertrend entry price.
     Pure timing evidence; neither a direction nor an executable fill.
     """
     base = {"policy":"DAILY_TREND_PULLBACK_V1","available":False,"allowed":False,
-            "direction":direction,"direction_authority":False,"execution_authority":False}
+            "direction":direction,"direction_authority":False,"execution_authority":False,
+            "mode":"RESEARCH_ONLY" if research_only else "PAPER_TIMING",
+            "signal_confirmed":False}
     try:
         if observed_at.tzinfo is None or direction not in ("LONG","SHORT"):
             return {**base,"reason":"invalid_direction_or_clock"}
@@ -247,18 +249,26 @@ def trend_pullback_proof(h1, mtf, final, direction, observed_at, minute_bars):
         boundary=now.replace(minute=0,second=0,microsecond=0)
         expected="DOWN" if direction=="SHORT" else "UP"
         if (h1.get("available") is not True or mtf.get("available") is not True
-                or mtf.get("strategy") not in {"WAIT_TRANSITION","TREND_CONTINUATION","STRONG_TREND","RANGE_EDGE"}
+                or (not research_only and mtf.get("strategy") not in {"WAIT_TRANSITION","TREND_CONTINUATION","STRONG_TREND","RANGE_EDGE","WAIT_RANGE_EDGE"})
                 or (mtf.get("d1") or {}).get("trend")!=expected
                 or (mtf.get("d1") or {}).get("strong") is not True
                 or (mtf.get("w1") or {}).get("available") is not True
                 or (mtf.get("w1") or {}).get("trend")!=expected):
             return {**base,"reason":"higher_timeframe_not_aligned"}
-        if (final.get("direction")!=direction or final.get("decision_source")!="NATIVE_BELIEF_FIRST"
-                or float(final.get("confidence",0))<.25 or float(final.get("coverage_weight",0))<.55
-                or not (final.get("aggressive_participation") or {}).get(direction.lower()+"_ready")
-                   and abs(float(final.get("score",50))-50)<6):
-            return {**base,"reason":"native_view_not_qualified"}
-        from datetime import datetime
+        d1_at=datetime.fromisoformat(str((mtf.get("d1") or {})["last_completed_d1"]).replace("Z","+00:00"))
+        w1_at=datetime.fromisoformat(str((mtf.get("w1") or {})["last_closed_w1"]).replace("Z","+00:00"))
+        if (d1_at.tzinfo is None or w1_at.tzinfo is None
+                or not timedelta(0)<=now-(d1_at+timedelta(days=1))<=timedelta(days=3)
+                or not timedelta(0)<=now-w1_at<=timedelta(days=8)):
+            return {**base,"reason":"stale_higher_timeframe"}
+        if not research_only:
+            score,confidence,coverage=(float(final.get(k,0)) for k in ("score","confidence","coverage_weight"))
+            signed=(50-score) if direction=="SHORT" else (score-50)
+            if (final.get("direction")!=direction or final.get("decision_source")!="NATIVE_BELIEF_FIRST"
+                    or not all(isfinite(x) for x in (score,confidence,coverage))
+                    or not 0<=score<=100 or not .25<=confidence<=1 or not .55<=coverage<=1
+                    or signed<3 or (signed<6 and (final.get("aggressive_participation") or {}).get(direction.lower()+"_ready") is not True)):
+                return {**base,"reason":"native_view_not_qualified"}
         if datetime.fromisoformat(str(h1["last_closed_h1"]).replace("Z","+00:00"))!=boundary:
             return {**base,"reason":"missing_current_hour_reference"}
         lower,upper,mid=(float(h1[k]) for k in ("lower","upper","middle"))
@@ -295,10 +305,11 @@ def trend_pullback_proof(h1, mtf, final, direction, observed_at, minute_bars):
             zone_lo,zone_hi=lower-PIP,lower+.25*width
             turn=(last-prev)/PIP
         allowed=bool(touch and zone_lo<=last<=zone_hi and turn>=.5)
-        return {**base,"available":True,"allowed":allowed,
+        return {**base,"available":True,"allowed":allowed and not research_only,
+                "signal_confirmed":allowed,
                 "reason":"verified_trend_pullback_rejection" if allowed else "waiting_for_pullback_rejection",
                 "band_asof":boundary.isoformat(),"mark_completed_at":end.isoformat(),
-                "proof_price":last,"extreme":extreme,"lower":lower,"upper":upper,
+                "proof_price":last,"extreme":extreme,"lower":lower,"upper":upper,"middle":mid,
                 "zone_low":zone_lo,"zone_high":zone_hi,"turn_pips":round(turn,3),
                 "near_outer_band":touch}
     except (ValueError,TypeError,KeyError,AttributeError,ArithmeticError):

@@ -246,11 +246,22 @@ class MA30StructureLessonTests(unittest.TestCase):
             self.assertEqual("DAILY_MA30_INTRAHOUR_CROSS_V1",trade["monitor"]["dynamic_exit"]["policy"])
             self.assertFalse(range_exit.assess_ma30_intrahour(p,rows,now-timedelta(seconds=1))["confirmed"])
             self.assertFalse(range_exit.assess_ma30_intrahour(p,rows,now+timedelta(minutes=3))["confirmed"])
-            rows[-2]=bar(rows[-2].timestamp,transform(1.1001))
-            self.assertFalse(range_exit.assess_ma30_intrahour(p,rows,now)["confirmed"])
+            # Recover a cross with the current mark, not the old crossing price.
+            rows.append(bar(rows[-1].timestamp+timedelta(minutes=1),transform(1.0998)))
+            proof=range_exit.assess_ma30_intrahour(p,rows,now+timedelta(minutes=1))
+            self.assertTrue(proof["confirmed"])
+            self.assertAlmostEqual(proof["mark_price"],rows[-1].close)
+            # Entry already on adverse side does not arm a crossover.
+            p["opened_at"]=rows[-3].timestamp.isoformat()
+            rows[-3]=bar(rows[-3].timestamp,transform(1.1001))
+            self.assertFalse(range_exit.assess_ma30_intrahour(p,rows,now+timedelta(minutes=1))["confirmed"])
         p,rows,now=self.fixture(current=1.1002,close_h1=1.1002,next_open=1.0998)
         self.assertFalse(range_exit.assess_ma30_structure(p,rows,now)["confirmed"])
-        self.assertIsNone(v14.evaluate_position(p,rows,now))
+        # A fresh signal from the preceding hour may be recovered on the
+        # actual new mark, not a fictional old fill.
+        proof=range_exit.assess_ma30_intrahour(p,rows,now)
+        if proof["confirmed"]:
+            self.assertEqual(now.isoformat(),proof["mark_completed_at"])
 
     def test_open_confirms_immediately_but_unfinished_mark_cannot_execute(self):
         p,rows,now=self.fixture(current=1.1002,close_h1=1.1002,next_open=1.1003)

@@ -200,7 +200,7 @@ def _execution_admission(
     if pullback.get("allowed") is True:
         timing_only = {
             "bollinger_h1_h1_range_middle_whipsaw", "bollinger_h1_h1_middle_break_unconfirmed",
-            "bollinger_h1_h1_trend_not_confirmed", "mtf_wait_transition",
+            "bollinger_h1_h1_trend_not_confirmed", "mtf_wait_transition", "mtf_wait_range_edge",
             "bollinger_d1_lower_touch_waiting_for_half_retracement",
             "bollinger_d1_upper_touch_waiting_for_half_retracement",
         }
@@ -424,6 +424,21 @@ def build_output(
         mtf = {"available": False, "strategy": "UNVERIFIED",
                "reason": "mtf_evaluation_failed:" + type(exc).__name__,
                "direction_authority": False}
+    # Independent research comparison: W1/D1 trend vs the actual native
+    # decision, including FLAT. Never feed this back into Belief or admission.
+    daily_trend=(mtf.get("d1") or {}).get("trend")
+    hypothesis=("SHORT" if daily_trend=="DOWN" else "LONG" if daily_trend=="UP" else None)
+    comparison={"mode":"RESEARCH_ONLY","available":False,"hypothesis":hypothesis,
+                "native_direction":direction,"observed_at":observed_at.isoformat(),
+                "direction_authority":False,"admission_authority":False,"execution_authority":False}
+    if hypothesis is not None:
+        h1_context=locals().get("h1_short" if hypothesis=="SHORT" else "h1_long") or {}
+        proof=bollinger_h1.trend_pullback_proof(h1_context,mtf,decision,hypothesis,observed_at,
+            (_cycle_context or {}).get("monitor_bars") or [],research_only=True)
+        comparison.update(available=proof.get("available") is True,
+            signal_confirmed=proof.get("signal_confirmed") is True,
+            native_alignment=("ALIGNED" if direction==hypothesis else "FLAT" if direction=="FLAT" else "OPPOSED"),
+            proof=proof)
     risk_plan = regime_policy.geometry(mtf, entry, stop, target, direction, bollinger) if (
         entry is not None and stop is not None and target is not None) else {
             "applied": False, "allowed": False, "reason": "no_native_direction"}
@@ -530,6 +545,7 @@ def build_output(
             "note": "Legacy local adaptive weights remain audit history only; v1.9 direction consumes Belief Core.",
         },
         "risk": {
+            "owner_direction_review":comparison,
             "market_observed_at": rows[-1].timestamp.isoformat().replace("+00:00", "Z"),
             "market_reference_mid": float(rows[-1].close),
             "atr_30m_at_decision": base._atr(rows),
@@ -1033,7 +1049,8 @@ def run_cycle(output_path: Path, history_path: Path, client: Any | None = None) 
             "session_date_warsaw":day.isoformat(),"target_entries":1,
             "recorded_entries":len(opened_today),"target_met":bool(opened_today),
             "paper_only":True,"hard_safety_override_allowed":False,
-            "remaining_blockers":metadata["decision_activity"]["blockers"],
+            "remaining_blockers":metadata["decision_activity"]["blockers"] or
+                list((metadata.get("final_decision") or {}).get("reasons") or []),
         }
         manifest = metadata.get("decision_manifest")
         if not isinstance(manifest, Mapping):

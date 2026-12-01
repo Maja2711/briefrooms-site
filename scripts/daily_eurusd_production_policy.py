@@ -349,6 +349,18 @@ def validate_factor_study(registry: Mapping[str, Any] | None) -> None:
                  "invalid original factor price")
         _require(set(frozen["factors"]) == set(FACTOR_GROUPS),
                  "changed factor feature set")
+        review=frozen.get("owner_direction_review")
+        if review is not None:
+            _require(review.get("research_only") is True
+                and review.get("native_direction") in {"LONG","SHORT","FLAT"}
+                and review.get("hypothesis") in {"LONG","SHORT"}, "invalid direction research case")
+            if review.get("hypothesis_only_sample") is True:
+                _require(review["native_direction"]=="FLAT" and frozen["direction"]==review["hypothesis"]
+                    and frozen.get("canonical_entry_allowed") is False
+                    and all(not row.get("available") and not row.get("confirmed") for row in frozen["factors"].values()),
+                    "hypothesis-only sample masquerades as native admission")
+            else:
+                _require(frozen["direction"]==review["native_direction"], "native direction research changed")
         if previous:
             _require(decision >= previous + timedelta(hours=FACTOR_SAMPLE_GAP_HOURS),
                      "overlapping factor observation selected")
@@ -439,7 +451,19 @@ def factor_study_step(state: Mapping[str, Any], *, minute_bars: Any,
             case["reason"] = "NO_VERIFIED_FORWARD_1M_ENDPOINT"
     if decision_manifest is not None:
         assessment = (decision_manifest.get("execution_admission") or {}).get("entry_multifactor") or {}
-        direction = (decision_manifest.get("final_decision") or {}).get("direction")
+        native_direction = (decision_manifest.get("final_decision") or {}).get("direction")
+        owner_review=(decision_manifest.get("risk") or {}).get("owner_direction_review") or {}
+        owner_valid=(owner_review.get("mode")=="RESEARCH_ONLY" and owner_review.get("available") is True
+                     and owner_review.get("native_direction")==native_direction
+                     and owner_review.get("hypothesis") in {"LONG","SHORT"}
+                     and owner_review.get("direction_authority") is False
+                     and owner_review.get("execution_authority") is False)
+        native_factors=(native_direction in {"LONG","SHORT"} and
+                        assessment.get("schema_version")=="eurusd-daily-multifactor-entry-v1"
+                        and isinstance(assessment.get("factors"),Mapping)
+                        and all(x in assessment["factors"] for x in FACTOR_GROUPS))
+        direction_only=bool(native_direction=="FLAT" and owner_valid)
+        direction=owner_review.get("hypothesis") if direction_only else native_direction
         try:
             decision = _time(decision_manifest["decision_at"])
         except (KeyError, ValueError, TypeError):
@@ -448,9 +472,7 @@ def factor_study_step(state: Mapping[str, Any], *, minute_bars: Any,
         last_at = _time(ordered[-1]["frozen"]["decision_at"]) if ordered else None
         eligible = bool(
             direction in {"LONG", "SHORT"} and decision is not None
-            and assessment.get("schema_version") == "eurusd-daily-multifactor-entry-v1"
-            and isinstance(assessment.get("factors"), Mapping)
-            and all(x in assessment["factors"] for x in FACTOR_GROUPS)
+            and (native_factors or direction_only)
             and decision <= current <= decision + timedelta(minutes=FACTOR_SOURCE_MAX_AGE_MINUTES)
             and (last_at is None or decision >= last_at + timedelta(hours=FACTOR_SAMPLE_GAP_HOURS))
             and decision_manifest.get("runtime_code_sha256") == runtime_code_sha256
@@ -468,12 +490,20 @@ def factor_study_step(state: Mapping[str, Any], *, minute_bars: Any,
                     "decision_id": decision_manifest["decision_id"],
                     "manifest_sha256": decision_manifest["manifest_sha256"],
                     "regime": assessment.get("regime"),
-                    "canonical_entry_allowed": (decision_manifest.get("execution_admission") or {}).get("allowed") is True,
+                    "canonical_entry_allowed": not direction_only and (decision_manifest.get("execution_admission") or {}).get("allowed") is True,
                     "factors": {key: {
-                        "available": assessment["factors"][key].get("available") is True,
-                        "confirmed": assessment["factors"][key].get("confirmed") is True,
+                        "available": native_factors and assessment["factors"][key].get("available") is True,
+                        "confirmed": native_factors and assessment["factors"][key].get("confirmed") is True,
                     } for key in FACTOR_GROUPS},
                 }
+                if owner_valid and _time(owner_review["observed_at"])==decision:
+                    frozen["owner_direction_review"]={
+                        "native_direction":native_direction,"hypothesis":owner_review["hypothesis"],
+                        "research_only":True,"hypothesis_only_sample":direction_only,
+                        "pullback_confirmed":owner_review.get("signal_confirmed") is True,
+                    }
+                elif direction_only:
+                    return result
                 pullback=(decision_manifest.get("execution_admission") or {}).get("h1_trend_pullback")
                 if isinstance(pullback, Mapping):
                     frozen["owner_pullback_lesson"]={
@@ -498,7 +528,8 @@ def factor_study_summary(state: Mapping[str, Any], *,
                          runtime_code_sha256: str, history: Mapping[str, Any]) -> dict[str, Any]:
     registry = state.get("entry_factor_study") or {}
     cases = list((registry.get("cases") or {}).values())
-    current = [case for case in cases if case["frozen"]["runtime_code_sha256"] == runtime_code_sha256]
+    cohort = [case for case in cases if case["frozen"]["runtime_code_sha256"] == runtime_code_sha256]
+    current = [c for c in cohort if not (c["frozen"].get("owner_direction_review") or {}).get("hypothesis_only_sample")]
     resolved = [c for c in current if c["status"] == "SETTLED"]
     result = {
         "schema_version": FACTOR_STUDY_SCHEMA,
@@ -561,6 +592,20 @@ def factor_study_summary(state: Mapping[str, Any], *,
     lesson_cases=[c for c in resolved if (c["frozen"].get("owner_pullback_lesson") or {}).get("available") is True]
     confirmed=[c for c in lesson_cases if c["frozen"]["owner_pullback_lesson"]["confirmed"]]
     other=[c for c in lesson_cases if not c["frozen"]["owner_pullback_lesson"]["confirmed"]]
+    comparison={"status":"DISCOVERY_ONLY_NOT_CAUSAL","trade_pnl":None,"automatic_promotion":False}
+    for label in ("FLAT","OPPOSED","ALIGNED"):
+        moves=[]
+        for c in cohort:
+            review=c["frozen"].get("owner_direction_review") or {}
+            if not review or c["status"]!="SETTLED": continue
+            native,hypothesis=review["native_direction"],review["hypothesis"]
+            relation="FLAT" if native=="FLAT" else "ALIGNED" if native==hypothesis else "OPPOSED"
+            if relation!=label: continue
+            direction_sign=1 if c["frozen"]["direction"]==hypothesis else -1
+            moves.append(direction_sign*c["outcome"]["directional_move_pips"])
+        comparison[label]={"n":len(moves),"mean_higher_view_directional_pips":round(fmean(moves),4) if moves else None,
+                           "favorable_n":sum(v>0 for v in moves)}
+    result["owner_direction_review"]=comparison
     result["owner_pullback_lesson"]={
         "confirmed_proxy_n":len(confirmed),"not_confirmed_proxy_n":len(other),
         "confirmed_mean_directional_pips":round(fmean(c["outcome"]["directional_move_pips"] for c in confirmed),4) if confirmed else None,
