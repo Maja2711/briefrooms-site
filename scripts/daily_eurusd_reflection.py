@@ -168,6 +168,11 @@ def _record(trade: Mapping[str, Any], prior: Mapping[str, Any], at: str) -> dict
         findings.append("SAME_DIRECTION_REENTRY_WITHIN_1H_OF_LOSS")
         if source_hash is not None and previous_loss.get("source_evidence_sha256") == source_hash:
             findings.append("UNCHANGED_SOURCE_EVIDENCE_AFTER_LOSS")
+    pullback=(manifest.get("execution_admission") or {}).get("h1_trend_pullback") or {}
+    if pullback.get("allowed") is True and pullback.get("replaced_timing_vetoes"):
+        findings.append("OWNER_TREND_PULLBACK_ENTRY_V1")
+    if (trade.get("monitor") or {}).get("dynamic_exit", {}).get("policy")=="DAILY_MA30_INTRAHOUR_CROSS_V1":
+        findings.append("OWNER_MA30_INTRAHOUR_EXIT_V1")
     payload = {
         "trade_id": str(trade["trade_id"]), "learned_at": at,
         "opened_at": trade["opened_at"], "closed_at": trade["closed_at"], "direction": direction,

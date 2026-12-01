@@ -144,6 +144,41 @@ class ProductionPolicyRuntimeIntegrationTests(unittest.TestCase):
                     self.assertTrue(guard["change"]["material_change"])
                     self.assertFalse(guard["generic_loss_cooldown"])
 
+    def test_owner_pullback_timing_route_preserves_safety(self):
+        at=datetime(2026,12,1,14,30,tzinfo=timezone.utc)
+        for side in ("SHORT","LONG"):
+            candidate=self.candidate(at,score=43 if side=="SHORT" else 57,direction=side)
+            trend="DOWN" if side=="SHORT" else "UP"
+            boundary=at.replace(minute=0)
+            h1={"available":True,"allowed":False,"reason":"h1_range_middle_whipsaw",
+                "last_closed_h1":boundary.isoformat(),"lower":1.09,"middle":1.10,"upper":1.11}
+            mtf={"available":True,"strategy":"WAIT_TRANSITION","block_new_entry":True,
+                 "d1":{"trend":trend,"strong":True},"w1":{"available":True,"trend":trend}}
+            final={**candidate.metadata["final_decision"],"direction":side,
+                   "decision_source":"NATIVE_BELIEF_FIRST","confidence":.6,"coverage_weight":.7,
+                   "score":43 if side=="SHORT" else 57}
+            px=1.107 if side=="SHORT" else 1.093
+            turn=-.0001 if side=="SHORT" else .0001
+            minute=[Bar(timestamp=at-timedelta(minutes=6-i),open=px,high=px,low=px,close=px) for i in range(5)]
+            minute.append(Bar(timestamp=at-timedelta(minutes=1),open=px,high=max(px,px+turn),low=min(px,px+turn),close=px+turn))
+            candidate=runtime._clone(candidate,metadata={**candidate.metadata,
+                "final_decision":final,"bollinger_h1":h1,"multi_timeframe":mtf,
+                "bollinger_d1_touch":{"lower_short_blocked":True,"upper_long_blocked":True}})
+            context={"policy_state":policy.default_state(at),"decision_at":at,"monitor_bars":minute}
+            with patch.object(runtime,"_cycle_context",context),patch.object(belief,"calendar_safety",return_value={"blocked":False}):
+                proof=runtime._execution_admission(candidate,{"trades":[]},observed_at=at)
+                self.assertTrue(proof["h1_trend_pullback"]["allowed"],proof["h1_trend_pullback"])
+                self.assertTrue(proof["allowed"],proof["reasons"])
+                self.assertEqual(side,proof["final_direction_preserved"])
+                context["monitor_bars"]=minute[:-1]
+                stale=runtime._execution_admission(candidate,{"trades":[]},observed_at=at)
+                self.assertFalse(stale["allowed"])
+                context["monitor_bars"]=minute
+                with patch.object(belief,"calendar_safety",return_value={"blocked":True,"reason":"macro_safety"}):
+                    blocked=runtime._execution_admission(candidate,{"trades":[]},observed_at=at)
+                    self.assertIn("macro_safety",blocked["reasons"])
+                    self.assertFalse(blocked["allowed"])
+
     def _h1_priority_admission(self, direction, percent_b, *, strong=True,
                                h1_available=True, d1_trend=None, mtf_strategy="STRONG_TREND"):
         at = datetime(2026, 11, 18, 9, 31, tzinfo=timezone.utc)

@@ -474,6 +474,13 @@ def factor_study_step(state: Mapping[str, Any], *, minute_bars: Any,
                         "confirmed": assessment["factors"][key].get("confirmed") is True,
                     } for key in FACTOR_GROUPS},
                 }
+                pullback=(decision_manifest.get("execution_admission") or {}).get("h1_trend_pullback")
+                if isinstance(pullback, Mapping):
+                    frozen["owner_pullback_lesson"]={
+                        "policy":"DAILY_TREND_PULLBACK_V1",
+                        "available":pullback.get("available") is True,
+                        "confirmed":pullback.get("allowed") is True,
+                    }
                 cid = stable_id("eurusd-factor-probe", frozen)
                 _require(cid not in registry["cases"], "duplicated prospective factor observation")
                 registry["cases"][cid] = {
@@ -551,6 +558,14 @@ def factor_study_summary(state: Mapping[str, Any], *,
                 and assessment.get("factors") and isinstance(trade, Mapping)):
             _require(sha256(trade) == row["source_trade_sha256"], "factor outcome has no canonical trade")
             actuals.append(row)
+    lesson_cases=[c for c in resolved if (c["frozen"].get("owner_pullback_lesson") or {}).get("available") is True]
+    confirmed=[c for c in lesson_cases if c["frozen"]["owner_pullback_lesson"]["confirmed"]]
+    other=[c for c in lesson_cases if not c["frozen"]["owner_pullback_lesson"]["confirmed"]]
+    result["owner_pullback_lesson"]={
+        "confirmed_proxy_n":len(confirmed),"not_confirmed_proxy_n":len(other),
+        "confirmed_mean_directional_pips":round(fmean(c["outcome"]["directional_move_pips"] for c in confirmed),4) if confirmed else None,
+        "not_confirmed_mean_directional_pips":round(fmean(c["outcome"]["directional_move_pips"] for c in other),4) if other else None,
+        "status":"DISCOVERY_ONLY_NOT_CAUSAL","trade_pnl":None,"automatic_promotion":False}
     result["canonical_actual_closed_trades_current_code"] = len(actuals)
     result["canonical_actual_mean_net_r"] = (
         round(fmean(row["net_r"] for row in actuals), 5) if actuals else None

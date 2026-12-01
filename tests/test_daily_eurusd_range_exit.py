@@ -234,10 +234,20 @@ class MA30StructureLessonTests(unittest.TestCase):
                 self.assertAlmostEqual(rows[-1].close,trade["exit_price"],places=5)
                 self.assertFalse(trade["monitor"]["dynamic_exit"]["execution_authority"])
 
-    def test_crossing_alone_and_reopening_back_inside_do_not_close(self):
-        p,rows,now=self.fixture(current=1.1002)
-        self.assertFalse(range_exit.assess_ma30_structure(p,rows,now)["confirmed"])
-        self.assertIsNone(v14.evaluate_position(p,rows,now))
+    def test_intrahour_cross_and_reopening_back_inside_without_fresh_cross(self):
+        for side in ("SHORT","LONG"):
+            p,rows,now=self.fixture(side=side,current=1.0998)
+            transform=lambda px: px if side=="SHORT" else 2.2-px
+            rows[-2]=bar(rows[-2].timestamp,transform(1.0998))
+            rows[-1]=bar(rows[-1].timestamp,transform(1.1002))
+            self.assertFalse(range_exit.assess_ma30_structure(p,rows,now)["confirmed"])
+            trade=v14.evaluate_position(p,rows,now)
+            self.assertEqual("DYNAMIC_H1_MA30_STRUCTURE_EXIT",trade["exit_reason"])
+            self.assertEqual("DAILY_MA30_INTRAHOUR_CROSS_V1",trade["monitor"]["dynamic_exit"]["policy"])
+            self.assertFalse(range_exit.assess_ma30_intrahour(p,rows,now-timedelta(seconds=1))["confirmed"])
+            self.assertFalse(range_exit.assess_ma30_intrahour(p,rows,now+timedelta(minutes=3))["confirmed"])
+            rows[-2]=bar(rows[-2].timestamp,transform(1.1001))
+            self.assertFalse(range_exit.assess_ma30_intrahour(p,rows,now)["confirmed"])
         p,rows,now=self.fixture(current=1.1002,close_h1=1.1002,next_open=1.0998)
         self.assertFalse(range_exit.assess_ma30_structure(p,rows,now)["confirmed"])
         self.assertIsNone(v14.evaluate_position(p,rows,now))

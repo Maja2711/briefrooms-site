@@ -232,3 +232,74 @@ def evaluate(bars, direction, observed_at, *, minute_bars=None):
         "strong_trend_confirmed": strong_trend_confirmed,
         "raw_h1_price_action": raw_h1_price_action,
     }
+
+
+def trend_pullback_proof(h1, mtf, final, direction, observed_at, minute_bars):
+    """Owner lesson 2026-12-01: native trend, favorable countertrend entry price.
+    Pure timing evidence; neither a direction nor an executable fill.
+    """
+    base = {"policy":"DAILY_TREND_PULLBACK_V1","available":False,"allowed":False,
+            "direction":direction,"direction_authority":False,"execution_authority":False}
+    try:
+        if observed_at.tzinfo is None or direction not in ("LONG","SHORT"):
+            return {**base,"reason":"invalid_direction_or_clock"}
+        now=observed_at.astimezone(timezone.utc)
+        boundary=now.replace(minute=0,second=0,microsecond=0)
+        expected="DOWN" if direction=="SHORT" else "UP"
+        if (h1.get("available") is not True or mtf.get("available") is not True
+                or mtf.get("strategy") not in {"WAIT_TRANSITION","TREND_CONTINUATION","STRONG_TREND","RANGE_EDGE"}
+                or (mtf.get("d1") or {}).get("trend")!=expected
+                or (mtf.get("d1") or {}).get("strong") is not True
+                or (mtf.get("w1") or {}).get("available") is not True
+                or (mtf.get("w1") or {}).get("trend")!=expected):
+            return {**base,"reason":"higher_timeframe_not_aligned"}
+        if (final.get("direction")!=direction or final.get("decision_source")!="NATIVE_BELIEF_FIRST"
+                or float(final.get("confidence",0))<.25 or float(final.get("coverage_weight",0))<.55
+                or not (final.get("aggressive_participation") or {}).get(direction.lower()+"_ready")
+                   and abs(float(final.get("score",50))-50)<6):
+            return {**base,"reason":"native_view_not_qualified"}
+        from datetime import datetime
+        if datetime.fromisoformat(str(h1["last_closed_h1"]).replace("Z","+00:00"))!=boundary:
+            return {**base,"reason":"missing_current_hour_reference"}
+        lower,upper,mid=(float(h1[k]) for k in ("lower","upper","middle"))
+        if not all(isfinite(x) and x>0 for x in (lower,upper,mid)) or not lower<mid<upper:
+            return {**base,"reason":"invalid_band"}
+        rows={}
+        for b in minute_bars or []:
+            t=b.timestamp
+            if t.tzinfo is None: continue
+            t=t.astimezone(timezone.utc)
+            if t<boundary or t+timedelta(minutes=1)>now or t.second or t.microsecond: continue
+            o,hi,lo,c=(float(getattr(b,k)) for k in ("open","high","low","close"))
+            if not all(isfinite(x) and x>0 for x in (o,hi,lo,c)) or not lo<=min(o,c)<=max(o,c)<=hi:
+                continue
+            if t in rows: return {**base,"reason":"duplicate_minute"}
+            rows[t]=(o,hi,lo,c)
+        keys=sorted(rows)[-6:]
+        if len(keys)<6 or any((b-a).total_seconds()!=60 for a,b in zip(keys,keys[1:])):
+            return {**base,"reason":"missing_contiguous_minutes"}
+        end=keys[-1]+timedelta(minutes=1)
+        if now-end>timedelta(seconds=120):
+            return {**base,"reason":"stale_minute"}
+        width=upper-lower
+        last=rows[keys[-1]][3]
+        prev=rows[keys[-2]][3]
+        if direction=="SHORT":
+            extreme=max(rows[t][1] for t in keys)
+            touch=extreme>=upper-.20*width
+            zone_lo,zone_hi=upper-.25*width,upper+PIP
+            turn=(prev-last)/PIP
+        else:
+            extreme=min(rows[t][2] for t in keys)
+            touch=extreme<=lower+.20*width
+            zone_lo,zone_hi=lower-PIP,lower+.25*width
+            turn=(last-prev)/PIP
+        allowed=bool(touch and zone_lo<=last<=zone_hi and turn>=.5)
+        return {**base,"available":True,"allowed":allowed,
+                "reason":"verified_trend_pullback_rejection" if allowed else "waiting_for_pullback_rejection",
+                "band_asof":boundary.isoformat(),"mark_completed_at":end.isoformat(),
+                "proof_price":last,"extreme":extreme,"lower":lower,"upper":upper,
+                "zone_low":zone_lo,"zone_high":zone_hi,"turn_pips":round(turn,3),
+                "near_outer_band":touch}
+    except (ValueError,TypeError,KeyError,AttributeError,ArithmeticError):
+        return {**base,"reason":"invalid_pullback_evidence"}

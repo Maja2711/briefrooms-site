@@ -391,3 +391,51 @@ def assess_ma30_structure(position: Mapping[str, Any], bars: Sequence[Any],
                 "mark_completed_at":completed.isoformat() if ready else None}
     except (ValueError,TypeError,KeyError,AttributeError,ArithmeticError):
         return {**base,"reason":"invalid_ma30_evidence"}
+
+
+def assess_ma30_intrahour(position: Mapping[str, Any], bars: Sequence[Any],
+                          observed_at: datetime) -> dict[str, Any]:
+    """Exit on a verified adverse intrahour crossing, without waiting for H1 close.
+    A pullback entry already on the adverse side is not itself a crossing.
+    Require two contiguous completed post-entry M1 closes across the frozen SMA.
+    """
+    base={"policy":"DAILY_MA30_INTRAHOUR_CROSS_V1","execution_ready":False,
+          "confirmed":False,"direction_authority":False,"execution_authority":False}
+    try:
+        if observed_at.tzinfo is None: return base
+        now=observed_at.astimezone(timezone.utc)
+        opened=datetime.fromisoformat(str(position["opened_at"]).replace("Z","+00:00"))
+        side=str(position["direction"]).upper()
+        if opened.tzinfo is None or side not in ("LONG","SHORT"): return base
+        boundary=now.replace(minute=0,second=0,microsecond=0)
+        rows={}
+        duplicates=set()
+        for b in bars:
+            t=b.timestamp
+            if t.tzinfo is None: continue
+            t=t.astimezone(timezone.utc)
+            if t.second or t.microsecond or t+timedelta(minutes=1)>now: continue
+            o,h,l,c=(float(getattr(b,k)) for k in ("open","high","low","close"))
+            if not all(isfinite(x) and x>0 for x in (o,h,l,c)) or not l<=min(o,c)<=max(o,c)<=h: continue
+            if t in rows: duplicates.add(t)
+            rows[t]=b
+        band=snapback.completed_h1_band([b for t,b in rows.items() if t<boundary and t not in duplicates],
+                   boundary,minutes=1,timestamp_field="timestamp")
+        if not band.get("available") or band.get("asof")!=boundary.isoformat(): return base
+        keys=sorted(t for t in rows if t>=max(boundary,opened))
+        if len(keys)<2: return base
+        before,last=keys[-2:]
+        completed=last+timedelta(minutes=1)
+        if last-before!=timedelta(minutes=1) or before in duplicates or last in duplicates or now-completed>timedelta(seconds=120): return base
+        mid=float(band["middle"])
+        a,b=float(rows[before].close),float(rows[last].close)
+        crossed=(a<=mid<b if side=="SHORT" else a>=mid>b)
+        return {**base,"available":True,"confirmed":crossed,"execution_ready":crossed,
+                "reason":"verified_adverse_intrahour_cross" if crossed else "no_adverse_cross",
+                "middle":mid,"lower":band["lower"],"upper":band["upper"],
+                "previous_close":a,"mark_price":b,"mark_bar_open":last.isoformat(),
+                "mark_completed_at":completed.isoformat(),"band_asof":boundary.isoformat(),
+                "exposure_reduction":{"requested_reduction_fraction":1.0,
+                                      "partial_execution_supported":False}}
+    except (ValueError,TypeError,KeyError,AttributeError,ArithmeticError):
+        return base
