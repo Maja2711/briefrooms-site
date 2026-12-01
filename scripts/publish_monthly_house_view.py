@@ -34,6 +34,7 @@ SERIES = {
     "PCEPILFE": ("BEA core PCE price index", "monthly", 100),
     "DGS10": ("U.S. Treasury 10Y", "daily", 15),
     "DCOILBRENTEU": ("EIA Brent spot", "daily", 22),
+    "SP500": ("S&P 500 cash index close", "daily", 5),
 }
 SERIES_BASE = "https://fred.stlouisfed.org/graph/fredgraph.csv?id="
 MAX_BYTES = 1500000
@@ -84,6 +85,8 @@ def checked_latest(code: str, points: list[tuple[date, float]], today: date) -> 
         raise PublicationBlocked("DGS10: implausible yield")
     if code == "DCOILBRENTEU" and not (5 <= value <= 350):
         raise PublicationBlocked("DCOILBRENTEU: implausible oil price")
+    if code == "SP500" and not (500 <= value <= 100000):
+        raise PublicationBlocked("SP500: implausible index level")
     return observed, value
 
 
@@ -145,6 +148,31 @@ def weekly_spx_market_observation(today: date, data_dir: Path) -> dict | None:
     except (OSError, KeyError, ValueError, TypeError, StopIteration):
         return None
 
+def checked_sp500_20d(points: list[tuple[date, float]], today: date) -> dict:
+    """Last 20 completed S&P 500 cash trading sessions; never a WES freeze.
+
+    FRED SP500 publishes one closing observation per completed U.S. session.
+    A 20-session return uses the latest close and the close 20 observations
+    before it (21 valid observations), not the preceding calendar month.
+    """
+    as_of, close = checked_latest("SP500", points, today)
+    eligible = [(d, v) for d, v in points if d <= as_of]
+    if len(eligible) < 21:
+        raise PublicationBlocked("SP500: fewer than 21 completed daily closes")
+    start_date, start_close = eligible[-21]
+    if start_close <= 0 or close <= 0 or (as_of - start_date).days > 44:
+        raise PublicationBlocked("SP500: implausible 20-session window")
+    change = round(100 * (close / start_close - 1), 2)
+    if not -70 < change < 70:
+        raise PublicationBlocked("SP500: implausible 20-session return")
+    return {"instrument": "S&P 500 cash price index", "source_id": "SP500",
+            "source_url": SERIES_BASE + "SP500", "start_date": start_date.isoformat(),
+            "end_date": as_of.isoformat(), "start_close": round(start_close, 2),
+            "end_close": round(close, 2), "sessions": 20,
+            "return_pct": change, "price_tick_at": None,
+            "time_policy": "latest_completed_cash_session_not_wes_freeze"}
+
+
 def category(score: int | None) -> str:
     if score is None:
         return "unassessed"
@@ -175,7 +203,8 @@ def build_snapshot(observations: dict[str, list[tuple[date, float]]], today: dat
     core = yoy(observations["PCEPILFE"])
     ten = round(latest["DGS10"][1], 2)
     oil = round(latest["DCOILBRENTEU"][1], 2)
-    market = weekly["ret20_pct"] if weekly else None
+    spot = checked_sp500_20d(observations["SP500"], today)
+    market = spot["return_pct"]
     f = factor_values(gdp, core, ten, oil, market)
     # These are transparent heuristic balances, never probabilities or price targets.
     scores = {
@@ -205,8 +234,10 @@ def build_snapshot(observations: dict[str, list[tuple[date, float]]], today: dat
         "status": "published_research_only", "method": "monthly_macro_risk_balance_v1",
         "as_of": today.isoformat(), "scope": "macro_and_tactical_risk_balance_not_earnings_or_valuation_forecast",
         "inputs": {"gdp_qoq_saar_pct": gdp, "pce_yoy_pct": headline, "core_pce_yoy_pct": core,
-                   "us_10y_pct": ten, "brent_usd_bbl": oil, "spx_futures_20d_return_pct": market},
-        "indicators": indicators, "weekly_market_observation": weekly, "factors": f, "views": views,
+                   "us_10y_pct": ten, "brent_usd_bbl": oil,
+                   "spx_index_20d_return_pct": market, "spx_futures_20d_return_pct": None},
+        "indicators": indicators, "weekly_market_observation": weekly,
+        "spx_index_20d_observation": spot, "factors": f, "views": views,
         "change_vs_previous": {"previous_month": prev_month, "bias_changes": changes},
         "governance": {"research_only": True, "trade_authority": False, "auto_promotion": False,
                        "earnings_and_valuation_coverage": False, "forecast_probability": None,
@@ -245,7 +276,7 @@ def publish(today: date, data_dir: Path = DATA) -> str:
     # Persist frozen archive first; a re-run heals the 'current' pointer after interruption.
     target.write_text(result, encoding="utf-8")
     current.write_text(result, encoding="utf-8")
-    return f"published: {month} ({weekly['week_id'] if weekly else 'no fresh WES SPX'})"
+    return f"published: {month} (SP500 cash close through {snapshot['spx_index_20d_observation']['end_date']}; WES context: {weekly['week_id'] if weekly else 'missing'})"
 
 
 def main() -> int:
