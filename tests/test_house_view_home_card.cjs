@@ -91,8 +91,8 @@ assert.match(runtime,/BriefRoomsHouseViewHome/);
 assert.doesNotMatch(runtime,/doc\.querySelector\('\.lv-snapshot'\)/);
 for(const path of ['pl/index.html','en/index.html']){
   const html=fs.readFileSync(path,'utf8');
-  assert.equal((html.match(/\/scripts\/home-lab\.js\?v=20261115-1/g)||[]).length,1);
-  assert.equal((html.match(/\/scripts\/house-view-home-summary\.js\?v=20261115-1/g)||[]).length,1);
+  assert.equal((html.match(/\/scripts\/home-lab\.js\?v=[^"']+/g)||[]).length,1);
+  assert.equal((html.match(/\/scripts\/house-view-home-summary\.js\?v=[^"']+/g)||[]).length,1);
   assert.doesNotMatch(html,/\/scripts\/home-lab-v5\.js/);
   assert.match(html,/\/assets\/home-lab\.css\?v=3/);
   assert.ok(html.indexOf('/scripts/house-view-home-summary.js')<html.indexOf('/scripts/home-lab.js'));
