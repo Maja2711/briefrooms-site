@@ -82,7 +82,7 @@ jobs:
           allow = (event == "workflow_dispatch"
                    or (event in ("schedule", "push") and now.day == 1))
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as file:
-              file.write(f"run={'true' if allow else 'false'}\\n")
+              file.write(f"run={'true' if allow else 'false'}\n")
           print(f"House View calendar: event={event}, Warsaw={now.isoformat()}, publish={allow}")
           PY
 
