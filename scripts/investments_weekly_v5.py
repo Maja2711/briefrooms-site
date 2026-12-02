@@ -215,6 +215,21 @@ def participation_decision(policy,iid,decision):
                 and decision.get("execution_authority")=="champion_execution")
 
 
+def participation_monitoring_lock(policy, iid, item):
+    """Only the existing observational lock may be re-evaluated by the fast path.
+
+    Do not release it here. It is cleared only after fresh qualified admission,
+    authorization, cooldown and the existing macro/H1/validation guards.
+    """
+    lock=item.get("reentry_lock") or {}
+    return bool(participation_enabled(policy,iid) and not open_position(item)
+                and lock.get("active") is True
+                and lock.get("scope")=="wes_no_trade_monitoring"
+                and lock.get("reason")=="wes_waiting_for_qualified_trigger"
+                and not (closed_position(item) and invalidation_exit(item))
+                and not item.get("pending_entry_decision"))
+
+
 def participation_market_plan(plan):
     iid=plan.get("instrument_id")
     model=(plan.get("market_entry_diagnostics") or {}).get("scoring_model")
@@ -420,6 +435,9 @@ def wes_authorization_matches(
         return False, "wes_authorized_direction_mismatch"
     if str(candidate.get("strategy_id") or "") != str(decision.get("strategy_id") or ""):
         return False, "wes_authorized_strategy_mismatch"
+    if participation_decision(policy,str(item.get("instrument_id") or ""),decision):
+        if (candidate.get("directional_admission") or {}).get("version")!=(decision.get("directional_admission") or {}).get("version"):
+            return False, "wes_participation_authorization_profile_mismatch"
     return True, "authorized"
 
 
@@ -439,11 +457,16 @@ def refresh_expired_authorization_for_live_decision(
         return False
     auth = item.get("wes_entry_authorization") if isinstance(item.get("wes_entry_authorization"), dict) else {}
     expires = parse_dt(auth.get("expires_at"))
-    if expires is not None and now < expires:
-        return False
     admission = decision.get("directional_admission") if isinstance(decision.get("directional_admission"), dict) else {}
     spx_coverage=participation_decision(policy,str(item.get("instrument_id") or ""),decision)
-    if spx_coverage and not spx_reentry_cooldown_passed(item,now):
+    # A new participation profile needs its own fresh authorization; never
+    # inherit the relaxed thresholds from a legacy authorization.
+    profile_changed=(spx_coverage and not open_position(item)
+        and ((auth.get("candidate") or {}).get("directional_admission") or {}).get("version")!=admission.get("version"))
+    if expires is not None and now < expires and not profile_changed:
+        return False
+    if spx_coverage and (open_position(item) or (closed_position(item) and invalidation_exit(item))
+                        or not spx_reentry_cooldown_passed(item,now)):
         return False
     direction = str(decision.get("direction") or "")
     strategy_id = str(decision.get("strategy_id") or "")
@@ -802,6 +825,8 @@ def _promote_plan_to_market_now(
         desired_expiry = min(existing_expiry, desired_expiry)
     promoted["expires_at"] = desired_expiry.isoformat(timespec="seconds")
     promoted["market_entry_diagnostics"] = diagnostics
+    if diagnostics.get("scoring_model")==PARTICIPATION_MARKET_MODEL:
+        promoted["fill_rule"]="Verified paper MARKET: fresh post-authorization quote or qualified completed 5m paper proxy; original LIMIT is audit-only."
     promoted["market_entry_reason"] = ("weekly_paper_participation" if diagnostics.get("scoring_model")==PARTICIPATION_MARKET_MODEL else "spx_continuous_paper_coverage") if spx_coverage else "strong_aligned_trend_continuation"
     promoted["status"] = "waiting_for_fresh_market_bar"
     if promotion:
@@ -1934,7 +1959,11 @@ def ensure_all() -> Dict[str, Any]:
                     continue
         if closed_position(item) and archive_leg_with_contextual_outcomes(item, p_cfg, week_id=str(week.get("week_id") or "")): changed = True
         allowed, c = gate(item, method, iid); changed |= c
-        blocked, c = lock_reentry(item, week, now); changed |= c
+        observe_lock=participation_monitoring_lock(policy,iid,item)
+        # A NO_TRADE observation is not a permanent ban. The 5m executor
+        # must independently re-evaluate it rather than wait for slow preflight.
+        blocked, c = (False,False) if observe_lock else lock_reentry(item, week, now)
+        changed |= c
         if not allowed or blocked:
             state["instruments"][iid] = {"validation_gate": item.get("validation_gate"), "reentry_lock": item.get("reentry_lock")}
             report["actions"].append({"instrument_id": iid, "action": "no_trade", "reason": "gate_or_reentry_lock"}); continue
@@ -2071,11 +2100,17 @@ def ensure_all() -> Dict[str, Any]:
             })
             continue
 
+        if observe_lock and not participation_decision(policy,iid,decision):
+            report["actions"].append({"instrument_id":iid,"action":"monitor_no_trade",
+                "reason":"weekly_participation_not_qualified",
+                "reason_codes":decision.get("reason_codes")})
+            continue
         if decision.get("direction") not in {"long", "short"}:
             abstain(item, decision); changed = True
             report["actions"].append({"instrument_id": iid, "action": "no_trade", "reason_codes": decision.get("reason_codes")}); continue
         authorized, authorization_reason = wes_authorization_matches(item, decision, now, policy)
-        if not authorized and authorization_reason in {"wes_entry_authorization_expired", "wes_entry_authorization_missing"}:
+        if not authorized and authorization_reason in {"wes_entry_authorization_expired", "wes_entry_authorization_missing",
+                                                       "wes_participation_authorization_profile_mismatch"}:
             if refresh_expired_authorization_for_live_decision(item, decision, now, policy):
                 changed = True
                 authorized, authorization_reason = wes_authorization_matches(item, decision, now, policy)
@@ -2119,6 +2154,11 @@ def ensure_all() -> Dict[str, Any]:
                 "reason": ma_structure.band_entry_conflict_code(h1_band_context, str(decision.get("direction") or "")),
             })
             continue
+        if observe_lock:
+            item["reentry_lock"]={**item["reentry_lock"],"active":False,
+                "released_at":now.isoformat(timespec="seconds"),
+                "release_reason":"fresh_weekly_participation_authorization"}
+            changed=True
         saved_pending = item.get("pending_entry_decision")
         pending = (
             saved_pending

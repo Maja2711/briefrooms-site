@@ -117,6 +117,31 @@ class SPXContinuousPaperTests(unittest.TestCase):
         policy["weekly_paper_participation"]["enabled"]=False
         self.assertFalse(v5.participation_enabled(policy,"sp500_futures"))
 
+    def test_observation_lock_can_be_reviewed_but_hard_locks_cannot(self):
+        policy,now,fresh,weekly,decision,context=self.fixture()
+        policy["weekly_paper_participation"]={"enabled":True,"policy":v5.PARTICIPATION_VERSION,
+            "scope":["eurusd","btcusd","sp500_futures"],"real_broker_orders":False}
+        for iid in v5.PARTICIPATION_INSTRUMENTS:
+            row={"instrument_id":iid,"reentry_lock":{"active":True,"scope":"wes_no_trade_monitoring",
+                "reason":"wes_waiting_for_qualified_trigger"}}
+            self.assertTrue(v5.participation_monitoring_lock(policy,iid,row))
+            self.assertTrue(row["reentry_lock"]["active"])
+            self.assertFalse(v5.participation_monitoring_lock(policy,iid,{**row,
+                "reentry_lock":{"active":True,"scope":"same_week","reason":"material_event"}}))
+            self.assertFalse(v5.participation_monitoring_lock(policy,iid,{**row,
+                "entry_price":1.1,"exit_price":1.2,"direction":"long","exit_reason":"event_review_exit"}))
+            self.assertFalse(v5.participation_monitoring_lock(policy,iid,{**row,"pending_entry_decision":{"decision_id":"old"}}))
+            out=v5.no_trade({**decision,"instrument_id":iid},fresh,weekly,policy,context)
+            row["wes_entry_authorization"]={"expires_at":(now+timedelta(minutes=20)).isoformat(),
+                "directional_admission_passed":True,
+                "candidate":{"direction":out["direction"],"strategy_id":out["strategy_id"],
+                             "execution_authority":"champion_execution",
+                             "directional_admission":{"version":"WES-1.3.1","passed":True}}}
+            self.assertFalse(v5.wes_authorization_matches(row,out,now,policy)[0])
+            self.assertTrue(v5.refresh_expired_authorization_for_live_decision(row,out,now,policy))
+            self.assertTrue(v5.wes_authorization_matches(row,out,now,policy)[0])
+            self.assertTrue(row["reentry_lock"]["active"])
+
     def test_spx_cooldown_after_stop(self):
         _,now,_,_,_,_=self.fixture()
         row={"instrument_id":"sp500_futures","direction":"long","entry_price":7300,
