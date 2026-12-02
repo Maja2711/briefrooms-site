@@ -150,6 +150,7 @@ def governed_candidate(iid: str, cfg: Dict[str, Any], p_cfg: Dict[str, Any], wee
     macro_context = macro.context(iid, now, policy)
     if iid == "eurusd":
         macro_context = macro_belief.apply(macro_context, macro_belief.context(now))
+    macro_context=v5.participation_context(macro_context,policy,iid,now)
     selected_leg_learning = v4.learning_stats(iid, regime, policy)
     base = v4.candidate_methods(fresh, weekly, str(p_cfg.get("default_tie_direction") or "long"))
     candidates = macro.apply_to_candidates(iid, base, fresh, weekly, macro_context, policy)

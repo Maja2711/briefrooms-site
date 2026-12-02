@@ -175,6 +175,174 @@ def directional_admission(
     return not reasons, reasons, diagnostics
 
 
+def spx_continuous_enabled(policy, iid):
+    cfg = policy.get("spx_continuous_paper_exposure") or {}
+    guards = policy.get("learning_guardrails") or {}
+    return (iid == "sp500_futures" and cfg.get("enabled") is True
+            and guards.get("paper_trading_only") is True
+            and guards.get("real_broker_orders") is False)
+
+
+PARTICIPATION_INSTRUMENTS = {"eurusd","btcusd","sp500_futures"}
+PARTICIPATION_VERSION = "WEEKLY_PAPER_PARTICIPATION_V1"
+PARTICIPATION_MARKET_MODEL = "weekly_participation_paper_market_preference"
+
+
+def participation_profile(policy, iid):
+    guards=policy.get("learning_guardrails") or {}
+    if iid not in PARTICIPATION_INSTRUMENTS or guards.get("paper_trading_only") is not True or guards.get("real_broker_orders") is not False:
+        return None
+    if "weekly_paper_participation" in policy:
+        cfg=policy.get("weekly_paper_participation") or {}
+        if (cfg.get("enabled") is True and cfg.get("policy")==PARTICIPATION_VERSION
+                and iid in (cfg.get("scope") or []) and cfg.get("real_broker_orders") is False):
+            return PARTICIPATION_VERSION
+        return None
+    return "SPX_CONTINUOUS_PAPER_V1" if spx_continuous_enabled(policy,iid) else None
+
+
+def participation_enabled(policy,iid):
+    return participation_profile(policy,iid) is not None
+
+
+def participation_decision(policy,iid,decision):
+    profile=participation_profile(policy,iid)
+    admission=decision.get("directional_admission") or {}
+    marker=decision.get("weekly_paper_participation") or decision.get("spx_continuous_paper_exposure") or {}
+    return bool(profile and decision.get("instrument_id")==iid
+                and admission.get("passed") is True and admission.get("version")==profile
+                and marker.get("policy")==profile and marker.get("paper_only") is True
+                and decision.get("execution_authority")=="champion_execution")
+
+
+def participation_monitoring_lock(policy, iid, item):
+    """Only the existing observational lock may be re-evaluated by the fast path.
+
+    Do not release it here. It is cleared only after fresh qualified admission,
+    authorization, cooldown and the existing macro/H1/validation guards.
+    """
+    lock=item.get("reentry_lock") or {}
+    return bool(participation_enabled(policy,iid) and not open_position(item)
+                and lock.get("active") is True
+                and lock.get("scope")=="wes_no_trade_monitoring"
+                and lock.get("reason")=="wes_waiting_for_qualified_trigger"
+                and not (closed_position(item) and invalidation_exit(item))
+                and not item.get("pending_entry_decision"))
+
+
+def participation_market_plan(plan):
+    iid=plan.get("instrument_id")
+    model=(plan.get("market_entry_diagnostics") or {}).get("scoring_model")
+    return ((iid in PARTICIPATION_INSTRUMENTS and model==PARTICIPATION_MARKET_MODEL)
+            or (iid=="sp500_futures" and model=="spx_continuous_paper_market_preference"))
+
+
+def participation_context(context,policy,iid,now):
+    if not participation_enabled(policy,iid):
+        return context
+    return {**context,"spx_continuous_evaluated_at":now.isoformat(),
+            "spx_research_context":spx_context_review(now) if iid=="sp500_futures" else None}
+
+
+def spx_reentry_cooldown_passed(item,now):
+    if not closed_position(item):
+        return True
+    at=parse_dt(item.get("exit_captured_at"))
+    delay=15 if item.get("exit_reason")=="stop_loss" else 5
+    return at is not None and now>=at+timedelta(minutes=delay)
+
+
+def spx_context_review(now):
+    """Read-only research context; never count House View/WES twice."""
+    house = read(ROOT / "data/investments/house_view_monthly_current.json", {})
+    brace = read(ROOT / "data/public/brace_spx_platform_public.json", {})
+    result = {"direction_authority": False, "independent_confirmation": False}
+    for name,row,field,limit in (("house_view",house,"published_at",45),
+                                 ("brace_spx",brace,"generated_at",3)):
+        at = parse_dt(row.get(field))
+        fresh = bool(at and timedelta(0)<=now-at<=timedelta(days=limit))
+        result[name]={"status":"RESEARCH_CONTEXT_ONLY" if fresh else "UNAVAILABLE_OR_STALE",
+                      "as_of":row.get(field)}
+        if fresh and name=="house_view":
+            result[name]["one_month_bias"]=((row.get("views") or {}).get("1M") or {}).get("bias")
+        if fresh and name=="brace_spx":
+            result[name]["promotion_gate"]=(row.get("promotion_gate") or {}).get("status")
+    return result
+
+
+def spx_continuous_candidate(decision, fresh, weekly, policy, macro_context):
+    """Owner-authorized paper coverage, never a claim of independent signals."""
+    from math import isfinite
+    iid=str(decision.get("instrument_id") or "")
+    profile=participation_profile(policy,iid)
+    if not profile:
+        return None
+    if profile==PARTICIPATION_VERSION and any(x in (decision.get("reason_codes") or []) for x in
+            ("opposing_execution_candidates_within_utility_margin","no_execution_authorized_candidate")):
+        return None
+    if fresh.get("data_quality")!="passed" or weekly.get("data_quality")!="passed":
+        return None
+    context=macro_context or {}
+    asof=parse_dt(context.get("spx_continuous_evaluated_at"))
+    if asof is None:
+        return None
+    for signal in (fresh,weekly):
+        try:
+            age=(asof.date()-datetime.fromisoformat(str(signal.get("source_observed_date"))).date()).days
+        except (ValueError,TypeError):
+            return None
+        if not 0<=age<=4:
+            return None
+    signals=fresh.get("signals") or {}
+    risk=fresh.get("risk_distance") or {}
+    nums=[sf(v) for v in (signals.get("last_close"),signals.get("atr14"),
+                         risk.get("stop_price_distance"),risk.get("take_price_distance"))]
+    if any(v is None or not isfinite(v) or v<=0 for v in nums):
+        return None
+    if (context.get("belief_macro_calendar") or {}).get("imminent") is True:
+        return None
+    d,w=sf(fresh.get("score")),sf(weekly.get("score"))
+    if d is None or w is None or not (isfinite(d) and isfinite(w)) or abs(d)>100 or abs(w)>100:
+        return None
+    composite=.4*d+.6*w
+    if abs(composite)<1e-9:
+        return None
+    direction="long" if composite>0 else "short"
+    if profile==PARTICIPATION_VERSION:
+        # Weekly remains the primary thesis. Daily cannot flip a qualified
+        # weekly direction, and a strongly opposed daily view is a safety veto.
+        signed=1 if direction=="long" else -1
+        if abs(composite)<3 or w*signed<=0 or d*signed<=-55:
+            return None
+    eligible=[row for row in (decision.get("candidates") or {}).values()
+              if isinstance(row,dict) and row.get("direction")==direction
+              and row.get("execution_authority")=="champion_execution"
+              and row.get("execution_eligible") is True
+              and row.get("strategy_id") not in (None,"inverse_v2")
+              and sf(row.get("raw_score")) is not None
+              and isfinite(float(row["raw_score"]))
+              and float(row["raw_score"])*(1 if direction=="long" else -1)>0
+              and sf(row.get("utility")) is not None and isfinite(float(row["utility"]))]
+    if not eligible:
+        return None
+    chosen=dict(max(eligible,key=lambda row:(float(row["utility"]),abs(float(row["raw_score"])))))
+    sources=directional_confirmation_sources(direction,fresh,weekly,macro_context,policy)
+    marker={"policy":profile,
+            "weekly_score":w,"daily_score":d,"composite":round(composite,6),
+            "weak_edge_exploration":True,"paper_only":True,
+            "weekly_target_episodes":1,
+            "source_observed_dates":[fresh["source_observed_date"],weekly["source_observed_date"]],
+            "research_context":context.get("spx_research_context")}
+    chosen.update(instrument_id=iid,candidates=decision.get("candidates",{}),
+        **({"weekly_paper_participation":marker} if profile==PARTICIPATION_VERSION else {"spx_continuous_paper_exposure":marker}),
+        directional_admission={"version":profile,"passed":True,
+            "direction":direction,"execution_authority":"champion_execution",
+            "confirmations":len(sources),"confirmation_sources":sources,
+            "qualified_timeframes":["daily","weekly"],
+            "independent_confirmation_requirement_replaced_for_paper_only":True})
+    return chosen
+
+
 def no_trade(
     decision: Dict[str, Any],
     fresh: Dict[str, Any],
@@ -182,6 +350,17 @@ def no_trade(
     policy: Dict[str, Any],
     macro_context: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
+    iid=str(decision.get("instrument_id") or "")
+    profile=participation_profile(policy,iid)
+    if profile:
+        coverage=spx_continuous_candidate(decision,fresh,weekly,policy,macro_context)
+        if coverage is not None:
+            return coverage
+        reason=("weekly_participation_missing_or_conflicting_valid_evidence" if profile==PARTICIPATION_VERSION
+                else "spx_continuous_missing_or_conflicting_valid_evidence")
+        return {**decision,"strategy_id":"no_trade","direction":"neutral","raw_score":0.0,
+                "reason_codes":list(dict.fromkeys([*(decision.get("reason_codes") or []),reason])),
+                "directional_admission":{"passed":False,"confirmation_sources":[],"confirmations":0}}
     if str(decision.get("direction") or "neutral") not in {"long", "short"}:
         return decision
     cfg = policy.get("no_trade") or {}
@@ -256,6 +435,9 @@ def wes_authorization_matches(
         return False, "wes_authorized_direction_mismatch"
     if str(candidate.get("strategy_id") or "") != str(decision.get("strategy_id") or ""):
         return False, "wes_authorized_strategy_mismatch"
+    if participation_decision(policy,str(item.get("instrument_id") or ""),decision):
+        if (candidate.get("directional_admission") or {}).get("version")!=(decision.get("directional_admission") or {}).get("version"):
+            return False, "wes_participation_authorization_profile_mismatch"
     return True, "authorized"
 
 
@@ -275,9 +457,17 @@ def refresh_expired_authorization_for_live_decision(
         return False
     auth = item.get("wes_entry_authorization") if isinstance(item.get("wes_entry_authorization"), dict) else {}
     expires = parse_dt(auth.get("expires_at"))
-    if expires is not None and now < expires:
-        return False
     admission = decision.get("directional_admission") if isinstance(decision.get("directional_admission"), dict) else {}
+    spx_coverage=participation_decision(policy,str(item.get("instrument_id") or ""),decision)
+    # A new participation profile needs its own fresh authorization; never
+    # inherit the relaxed thresholds from a legacy authorization.
+    profile_changed=(spx_coverage and not open_position(item)
+        and ((auth.get("candidate") or {}).get("directional_admission") or {}).get("version")!=admission.get("version"))
+    if expires is not None and now < expires and not profile_changed:
+        return False
+    if spx_coverage and (open_position(item) or (closed_position(item) and invalidation_exit(item))
+                        or not spx_reentry_cooldown_passed(item,now)):
+        return False
     direction = str(decision.get("direction") or "")
     strategy_id = str(decision.get("strategy_id") or "")
     if direction not in {"long", "short"} or not strategy_id:
@@ -291,6 +481,7 @@ def refresh_expired_authorization_for_live_decision(
         "authorized_at": now.isoformat(timespec="seconds"),
         "expires_at": (now + timedelta(minutes=ttl)).isoformat(timespec="seconds"),
         "authorization_type": "live_reauthorization_after_missed_execution_window",
+        **({"holding_policy":"wes_continuous_7_calendar_days"} if spx_coverage else {}),
         "directional_admission_passed": True,
         "candidate": {
             "direction": direction,
@@ -301,12 +492,14 @@ def refresh_expired_authorization_for_live_decision(
             "confirmation_sources": list(admission.get("confirmation_sources") or []),
             "execution_authority": "champion_execution",
             "directional_admission": dict(admission),
+            **({"weekly_paper_participation":dict(decision["weekly_paper_participation"])} if spx_coverage and "weekly_paper_participation" in decision else {}),
         },
         "required": {
             "allowed": True,
             "raw": float((cfg.get("initial_weekly_profile") or {}).get("raw") or 0.0),
             "utility": float((cfg.get("initial_weekly_profile") or {}).get("utility") or 0.0),
-            "confirmations": int(cfg.get("minimum_confirmations") or 2),
+            "confirmations": 0 if spx_coverage else int(cfg.get("minimum_confirmations") or 2),
+            **({"profile":admission["version"],"raw":0.0,"utility":float(decision.get("utility") or 0.0),"delta":0.0} if spx_coverage else {}),
         },
         "source_exit_at": None,
         "source_exit_reason": None,
@@ -553,6 +746,17 @@ def _entry_market_mode(
         "eligible": not reasons,
         "reasons": reasons,
     }
+    if participation_decision(policy,str(decision.get("instrument_id") or ""),decision):
+        keep={"non_directional","market_entry_disabled","directional_admission_not_passed"}
+        profile=admission.get("version")
+        if profile==PARTICIPATION_VERSION:
+            # Remove generic weak-score/utility/confirmation timing vetoes,
+            # never the explicit strong opposition or extreme-chase guard.
+            keep.update({"strong_daily_opposition_veto","momentum_opposes_market_entry",
+                         "too_overextended_for_market_entry","weekly_primary_opposes_market_entry"})
+        reasons=[reason for reason in reasons if reason in keep]
+        diagnostics.update(scoring_model=PARTICIPATION_MARKET_MODEL if profile==PARTICIPATION_VERSION else "spx_continuous_paper_market_preference",
+                           participation_policy=profile,eligible=not reasons,reasons=reasons)
     return not reasons, diagnostics
 
 
@@ -611,15 +815,19 @@ def _promote_plan_to_market_now(
         promoted["original_target_price"] = promoted.get("target_price")
     promoted["execution_mode"] = "market_now"
     promoted["order_type"] = "market"
-    promoted["entry_not_before"] = now.isoformat(timespec="seconds")
-    max_wait = max(5, int(cfg.get("max_wait_minutes") or 15))
+    spx_coverage=participation_market_plan({**plan,"market_entry_diagnostics":diagnostics})
+    not_before=max(now,parse_dt(plan.get("entry_not_before")) or now) if spx_coverage else now
+    promoted["entry_not_before"]=not_before.isoformat(timespec="seconds")
+    max_wait=60 if spx_coverage else max(5,int(cfg.get("max_wait_minutes") or 15))
     existing_expiry = parse_dt(promoted.get("expires_at"))
     desired_expiry = now + timedelta(minutes=max_wait)
     if existing_expiry is not None:
         desired_expiry = min(existing_expiry, desired_expiry)
     promoted["expires_at"] = desired_expiry.isoformat(timespec="seconds")
     promoted["market_entry_diagnostics"] = diagnostics
-    promoted["market_entry_reason"] = "strong_aligned_trend_continuation"
+    if diagnostics.get("scoring_model")==PARTICIPATION_MARKET_MODEL:
+        promoted["fill_rule"]="Verified paper MARKET: fresh post-authorization quote or qualified completed 5m paper proxy; original LIMIT is audit-only."
+    promoted["market_entry_reason"] = ("weekly_paper_participation" if diagnostics.get("scoring_model")==PARTICIPATION_MARKET_MODEL else "spx_continuous_paper_coverage") if spx_coverage else "strong_aligned_trend_continuation"
     promoted["status"] = "waiting_for_fresh_market_bar"
     if promotion:
         promoted["promoted_from_limit_at"] = now.isoformat(timespec="seconds")
@@ -757,6 +965,12 @@ def build_entry_price_plan(
     if post_stop_reversal and source_exit_at is not None:
         bars = max(0, int(cfg.get("post_stop_reversal_min_completed_bars") or 3))
         entry_not_before = max(entry_not_before, source_exit_at + timedelta(minutes=5 * bars))
+    if participation_decision(policy,iid,decision) and closed_position(item):
+        actual_exit=parse_dt(item.get("exit_captured_at"))
+        if actual_exit is None:
+            return None
+        delay=15 if item.get("exit_reason")=="stop_loss" else 5
+        entry_not_before=max(entry_not_before,actual_exit+timedelta(minutes=delay))
     expires_at = now + timedelta(minutes=wait_minutes)
 
     return {
@@ -1112,7 +1326,13 @@ def _canonical_live_entry_point(
     if checked_at - stamp > max_age or stamp - checked_at > timedelta(seconds=30):
         return None
     source = str(rec.get("source") or "WES canonical live price")
-    if mode == "market_now" and iid == "eurusd":
+    coverage=participation_market_plan(plan)
+    if mode == "market_now" and (iid == "eurusd" or coverage):
+        if coverage:
+            from math import isfinite
+            if (not isfinite(price) or not rec.get("source") or "delayed" in source.lower()
+                    or rec.get("fresh") is not True or stamp>checked_at):
+                return None
         # EURUSD aggressive MARKET override only. An expired MARKET authorization
         # is not recoverable. Return no point so
         # ensure_all() can re-authorize the still-valid thesis prospectively and
@@ -1178,7 +1398,28 @@ def entry_point(
         return None
 
     if execution_mode == "market_now":
-        return _yahoo_market_entry(symbol, start, end, checked_at)
+        iid=str(plan.get("instrument_id") or "")
+        coverage=participation_market_plan(plan)
+        if coverage and iid=="btcusd":
+            try:
+                import audit_intraday_risk_exits as risk_market
+                point=risk_market.fetch_coinbase_ticker()
+                if not start<=point.ts<=end or checked_at-point.ts>timedelta(minutes=6):
+                    return None
+                return {"price":point.price,"timestamp":point.ts.isoformat(),
+                        "source":"Coinbase Exchange:BTC-USD:ticker:canonical_live_market_now",
+                        "canonical_live_price":point.price,"observed_high":point.price,"observed_low":point.price}
+            except Exception:
+                return None
+        point=_yahoo_market_entry(symbol,start,end,checked_at)
+        if point and coverage:
+            expected={"eurusd":"EURUSD=X","sp500_futures":"ES=F"}.get(iid)
+            bar_open=parse_dt(point.get("timestamp"))
+            if symbol!=expected or bar_open is None or bar_open+timedelta(minutes=5)>end:
+                return None
+            point.update(bar_open_at=bar_open.isoformat(),timestamp=(bar_open+timedelta(minutes=5)).isoformat(),
+                         source=f"Yahoo Finance:{expected}:5m:market_now_completed_paper_bar")
+        return point
 
     if target is None or target <= 0:
         return None
@@ -1258,7 +1499,27 @@ def epe_verified_entry_point(
     iid = str(plan.get("instrument_id") or "")
     stamp = parse_dt(point.get("timestamp"))
 
-    if execution_mode == "market_now" and iid == "eurusd":
+    coverage=participation_market_plan(plan)
+    if execution_mode == "market_now" and (iid == "eurusd" or coverage):
+        if coverage:
+            from math import isfinite
+            source=str(point.get("source") or "")
+            live=sf(point.get("canonical_live_price"))
+            if live is not None:
+                if ("delayed" in source.lower() or not source.endswith(":canonical_live_market_now")
+                        or stamp is None or stamp>checked_at or checked_at-stamp>timedelta(minutes=6)
+                        or not isfinite(live) or live!=sf(point.get("price"))):
+                    return None,epe.blocked("participation_market_live_quote_unverified",mode="MARKET_NOW",instrument="WES")
+            else:
+                bar_open=parse_dt(point.get("bar_open_at"))
+                start_spx=parse_dt(plan.get("entry_not_before"))
+                low,high,px=(sf(point.get(k)) for k in ("observed_low","observed_high","price"))
+                expected={"eurusd":"EURUSD=X","sp500_futures":"ES=F"}.get(iid)
+                if (expected is None or source!=f"Yahoo Finance:{expected}:5m:market_now_completed_paper_bar" or bar_open is None
+                        or start_spx is None or bar_open<start_spx or stamp!=bar_open+timedelta(minutes=5)
+                        or stamp>checked_at or None in (low,high,px)
+                        or not all(isfinite(x) and x>0 for x in (low,high,px)) or not low<=px<=high):
+                    return None,epe.blocked("participation_market_paper_bar_unverified",mode="MARKET_NOW",instrument="WES")
         price = sf(point.get("price"))
         start = parse_dt(plan.get("entry_not_before") or pending.get("entry_not_before"))
         expires = parse_dt(plan.get("expires_at"))
@@ -1288,6 +1549,11 @@ def epe_verified_entry_point(
             "checked_at": checked_at.isoformat(timespec="seconds"),
             "rule": "Strong-conviction MARKET hits a fresh post-authorization market price; the archived LIMIT target does not gate execution.",
         }
+        if coverage:
+            verification.update(paper_only=True,
+                price_basis="canonical_market_quote" if point.get("canonical_live_price") is not None else "completed_post_decision_5m_paper_proxy",
+                source=point.get("source"),bar_open_at=point.get("bar_open_at"),
+                rule="Weekly participation paper MARKET uses verified current source evidence after frozen authorization; no old LIMIT gating or broker execution claim.")
         verified = dict(point)
         verified["price"] = float(price)
         verified["execution_price_engine"] = dict(verification)
@@ -1693,13 +1959,25 @@ def ensure_all() -> Dict[str, Any]:
                     continue
         if closed_position(item) and archive_leg_with_contextual_outcomes(item, p_cfg, week_id=str(week.get("week_id") or "")): changed = True
         allowed, c = gate(item, method, iid); changed |= c
-        blocked, c = lock_reentry(item, week, now); changed |= c
+        observe_lock=participation_monitoring_lock(policy,iid,item)
+        # A NO_TRADE observation is not a permanent ban. The 5m executor
+        # must independently re-evaluate it rather than wait for slow preflight.
+        blocked, c = (False,False) if observe_lock else lock_reentry(item, week, now)
+        changed |= c
         if not allowed or blocked:
             state["instruments"][iid] = {"validation_gate": item.get("validation_gate"), "reentry_lock": item.get("reentry_lock")}
             report["actions"].append({"instrument_id": iid, "action": "no_trade", "reason": "gate_or_reentry_lock"}); continue
+        if participation_enabled(policy,iid) and not spx_reentry_cooldown_passed(item,now):
+            state["instruments"][iid]={"next_entry_status":"weekly_participation_reentry_cooldown"}
+            report["actions"].append({"instrument_id":iid,"action":"wait","reason":"weekly_participation_reentry_cooldown"})
+            continue
         fresh = v2.model_signal(cfg, method, str(week.get("week_id") or ""), now)
         weekly = v3.weekly_candle_signal(cfg, policy); regime = str(weekly.get("regime") or "unknown")
         macro_context = macro.context(iid, now, policy)
+        if participation_enabled(policy,iid) and iid=="eurusd":
+            import investments_wes_macro_belief as macro_belief
+            macro_context=macro_belief.apply(macro_context,macro_belief.context(now))
+        macro_context=participation_context(macro_context,policy,iid,now)
         learning = v4.learning_stats(iid, regime, policy)
         base_candidates = v4.candidate_methods(fresh, weekly, str(p_cfg.get("default_tie_direction") or "long"))
         candidates = macro.apply_to_candidates(iid, base_candidates, fresh, weekly, macro_context, policy)
@@ -1822,11 +2100,17 @@ def ensure_all() -> Dict[str, Any]:
             })
             continue
 
+        if observe_lock and not participation_decision(policy,iid,decision):
+            report["actions"].append({"instrument_id":iid,"action":"monitor_no_trade",
+                "reason":"weekly_participation_not_qualified",
+                "reason_codes":decision.get("reason_codes")})
+            continue
         if decision.get("direction") not in {"long", "short"}:
             abstain(item, decision); changed = True
             report["actions"].append({"instrument_id": iid, "action": "no_trade", "reason_codes": decision.get("reason_codes")}); continue
         authorized, authorization_reason = wes_authorization_matches(item, decision, now, policy)
-        if not authorized and authorization_reason in {"wes_entry_authorization_expired", "wes_entry_authorization_missing"}:
+        if not authorized and authorization_reason in {"wes_entry_authorization_expired", "wes_entry_authorization_missing",
+                                                       "wes_participation_authorization_profile_mismatch"}:
             if refresh_expired_authorization_for_live_decision(item, decision, now, policy):
                 changed = True
                 authorized, authorization_reason = wes_authorization_matches(item, decision, now, policy)
@@ -1870,6 +2154,11 @@ def ensure_all() -> Dict[str, Any]:
                 "reason": ma_structure.band_entry_conflict_code(h1_band_context, str(decision.get("direction") or "")),
             })
             continue
+        if observe_lock:
+            item["reentry_lock"]={**item["reentry_lock"],"active":False,
+                "released_at":now.isoformat(timespec="seconds"),
+                "release_reason":"fresh_weekly_participation_authorization"}
+            changed=True
         saved_pending = item.get("pending_entry_decision")
         pending = (
             saved_pending

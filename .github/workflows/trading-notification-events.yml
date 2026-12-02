@@ -26,7 +26,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: trading-notification-events
+  # Read-only PR validation must not compete with the production writer queue.
+  group: ${{ github.event_name == 'pull_request' && format('trading-notification-pr-{0}', github.event.pull_request.number) || 'trading-notification-events' }}
   cancel-in-progress: false
 
 jobs:

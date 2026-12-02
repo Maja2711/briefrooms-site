@@ -267,6 +267,7 @@ def model_signal(inst: Dict[str, Any], method: Dict[str, Any], week_id: str, for
         "confidence_type": "heuristic_signal_strength_not_probability",
         "data_quality": "passed",
         "quality_reason": "at_least_260_closes_and_complete_volatility_inputs",
+        **({"source_observed_date":str(df.index[-1].date())} if str(inst.get("id")) in {"eurusd","btcusd","sp500_futures"} else {}),
         "signals": {
             "last_close": round(last, 8), "ema20": round(ema20, 8), "ema50": round(ema50, 8), "atr14": round(atr14, 8),
             "ret5_pct": round(ret5 * 100.0, 4), "ret20_pct": round(ret20 * 100.0, 4),
