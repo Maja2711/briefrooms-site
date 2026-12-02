@@ -1,0 +1,132 @@
+{
+  "action": "LONG",
+  "candidate_state": {
+    "decision_path": {
+      "explicit_engine_rejection": null,
+      "gates": [
+        {
+          "hard": true,
+          "name": "market_data",
+          "observed_value": 0,
+          "passed": true,
+          "reason": "fresh_completed_session",
+          "stage": "market_data",
+          "threshold": 1
+        },
+        {
+          "hard": true,
+          "name": "liquidity",
+          "observed_value": 5288556.5,
+          "passed": true,
+          "reason": "median_turnover_threshold",
+          "stage": "quant_screen",
+          "threshold": 1000000.0
+        },
+        {
+          "hard": true,
+          "name": "position_risk",
+          "observed_value": 0.03207624,
+          "passed": true,
+          "reason": "maximum_risk_percent",
+          "stage": "quant_screen",
+          "threshold": 0.07
+        },
+        {
+          "hard": true,
+          "name": "quant_candidate",
+          "observed_value": null,
+          "passed": false,
+          "reason": "engine_quant_builder_rejected",
+          "stage": "quant_screen",
+          "threshold": null
+        }
+      ],
+      "producer_decision": "TRANSAKCJA",
+      "producer_reason": "Końcowy wybór dnia: pełny ranking P0.3 połączono z P0.4 data gates, Opening Confirmation oraz empirycznym Expected Value dla horyzontu 1–2 sesji."
+    },
+    "first_blocking_gate": {
+      "hard": true,
+      "name": "quant_candidate",
+      "observed_value": null,
+      "passed": false,
+      "reason": "engine_quant_builder_rejected",
+      "stage": "quant_screen",
+      "threshold": null
+    },
+    "identity": {
+      "name": "ING Bank Śląski",
+      "sector": "banki"
+    },
+    "market_state": {
+      "expected_session": "2026-12-01",
+      "historical_data_status": "fresh",
+      "historical_lag_sessions": 0,
+      "last_session": "2026-12-01",
+      "median_turnover": 5288556.5,
+      "reference_price": 461.0,
+      "risk_percent": 0.03207624,
+      "turnover_threshold": 1000000.0
+    },
+    "risk_plan": {
+      "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation",
+      "atr": 13.44286019,
+      "entry_zone": [
+        458.695,
+        467.915
+      ],
+      "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
+      "reference_price": 461.0,
+      "reward_risk": 1.8,
+      "risk_percent": 0.03207624,
+      "stop": 446.21285379,
+      "target": 487.61686319
+    },
+    "score_state": {
+      "composite_score": null,
+      "quant_pre_score": null,
+      "rank": null,
+      "returns": {},
+      "scores": {},
+      "shortlist_limit": 6
+    },
+    "settlement_eligibility": {
+      "eligible": true,
+      "mode": "risk_plan",
+      "reason": "prospectively_frozen_risk_plan"
+    },
+    "source_freeze_candidate_id": "gpw:2026-12-02:ING.WA:LONG",
+    "source_governance": {
+      "decision_influence": false,
+      "gate_writeback": false,
+      "historical_backfill": false,
+      "news_or_llm_rerun": false,
+      "ranking_writeback": false
+    },
+    "source_state_sha256": "3d86d6ebc05de05f2706c35a60a4d26e8e28ad04f06d7c72d0e6308a8f7fd125"
+  },
+  "decision": "REJECTED",
+  "decision_at": "2026-12-02T10:23:04+01:00",
+  "event_id": "stv2-gpw-cff6b2655a4a2ab929bb",
+  "event_sha256": "0563d56e828513619c1db19f98c9e500b44d62f55eb7dfd1593dcd227eab06fb",
+  "event_type": "CANDIDATE_DECISION",
+  "governance": {
+    "automatic_policy_writeback": false,
+    "immutable": true,
+    "learning_eligible": true,
+    "phase": "v2_phase1a_shadow",
+    "production_decision_influence": false,
+    "prospective_only": true
+  },
+  "market": "GPW",
+  "recorded_at": "2026-12-02T17:42:02.164326Z",
+  "schema_version": "stock-trading-v2-experience-v1",
+  "selected": false,
+  "session_date": "2026-12-01",
+  "source": {
+    "engine": "gpw-daily-pick-v1",
+    "payload_sha256": "1a7d2740bf5ba685db8d048642c890df18bd020308c1ff42dafaa4aaae85d40c",
+    "policy_version": "gpw-short-horizon-pl-v1.5-ranking-gates-momentum",
+    "schema_version": "gpw-daily-pick-v1"
+  },
+  "symbol": "ING.WA"
+}

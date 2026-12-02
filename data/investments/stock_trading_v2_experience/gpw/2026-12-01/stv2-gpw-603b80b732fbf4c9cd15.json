@@ -1,0 +1,92 @@
+{
+  "action": "LONG",
+  "candidate_state": {
+    "decision_path": {
+      "explicit_engine_rejection": null,
+      "gates": [
+        {
+          "hard": true,
+          "name": "market_data",
+          "observed_value": null,
+          "passed": false,
+          "reason": "invalid_atr",
+          "stage": "market_data",
+          "threshold": null
+        }
+      ],
+      "producer_decision": "TRANSAKCJA",
+      "producer_reason": "Końcowy wybór dnia: pełny ranking P0.3 połączono z P0.4 data gates, Opening Confirmation oraz empirycznym Expected Value dla horyzontu 1–2 sesji."
+    },
+    "first_blocking_gate": {
+      "hard": true,
+      "name": "market_data",
+      "observed_value": null,
+      "passed": false,
+      "reason": "invalid_atr",
+      "stage": "market_data",
+      "threshold": null
+    },
+    "identity": {
+      "name": "PZU",
+      "sector": "ubezpieczenia"
+    },
+    "market_state": {
+      "expected_session": null,
+      "historical_data_status": null,
+      "historical_lag_sessions": null,
+      "last_session": null,
+      "median_turnover": null,
+      "reference_price": null,
+      "risk_percent": null,
+      "turnover_threshold": null
+    },
+    "risk_plan": null,
+    "score_state": {
+      "composite_score": null,
+      "quant_pre_score": null,
+      "rank": null,
+      "returns": {},
+      "scores": {},
+      "shortlist_limit": 6
+    },
+    "settlement_eligibility": {
+      "eligible": false,
+      "mode": "insufficient_counterfactual_state",
+      "reason": "market_state_insufficient"
+    },
+    "source_freeze_candidate_id": "gpw:2026-12-02:PZU.WA:LONG",
+    "source_governance": {
+      "decision_influence": false,
+      "gate_writeback": false,
+      "historical_backfill": false,
+      "news_or_llm_rerun": false,
+      "ranking_writeback": false
+    },
+    "source_state_sha256": "42718a79cb620e23078bfae75935550f8552ba8fd4c03f3aa41b78961e29bf66"
+  },
+  "decision": "REJECTED",
+  "decision_at": "2026-12-02T10:23:04+01:00",
+  "event_id": "stv2-gpw-603b80b732fbf4c9cd15",
+  "event_sha256": "f5a1e90503fd54cefb0488b9f725d6336ac782a2a2512a3e7fb7ee0f018ac57e",
+  "event_type": "CANDIDATE_DECISION",
+  "governance": {
+    "automatic_policy_writeback": false,
+    "immutable": true,
+    "learning_eligible": true,
+    "phase": "v2_phase1a_shadow",
+    "production_decision_influence": false,
+    "prospective_only": true
+  },
+  "market": "GPW",
+  "recorded_at": "2026-12-02T17:42:02.164326Z",
+  "schema_version": "stock-trading-v2-experience-v1",
+  "selected": false,
+  "session_date": "2026-12-01",
+  "source": {
+    "engine": "gpw-daily-pick-v1",
+    "payload_sha256": "1a7d2740bf5ba685db8d048642c890df18bd020308c1ff42dafaa4aaae85d40c",
+    "policy_version": "gpw-short-horizon-pl-v1.5-ranking-gates-momentum",
+    "schema_version": "gpw-daily-pick-v1"
+  },
+  "symbol": "PZU.WA"
+}

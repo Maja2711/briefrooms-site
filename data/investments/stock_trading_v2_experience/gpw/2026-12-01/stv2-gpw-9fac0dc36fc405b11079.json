@@ -1,0 +1,132 @@
+{
+  "action": "LONG",
+  "candidate_state": {
+    "decision_path": {
+      "explicit_engine_rejection": null,
+      "gates": [
+        {
+          "hard": true,
+          "name": "market_data",
+          "observed_value": 0,
+          "passed": true,
+          "reason": "fresh_completed_session",
+          "stage": "market_data",
+          "threshold": 1
+        },
+        {
+          "hard": true,
+          "name": "liquidity",
+          "observed_value": 1442277.0,
+          "passed": true,
+          "reason": "median_turnover_threshold",
+          "stage": "quant_screen",
+          "threshold": 1000000.0
+        },
+        {
+          "hard": true,
+          "name": "position_risk",
+          "observed_value": 0.02857143,
+          "passed": true,
+          "reason": "maximum_risk_percent",
+          "stage": "quant_screen",
+          "threshold": 0.07
+        },
+        {
+          "hard": true,
+          "name": "quant_candidate",
+          "observed_value": null,
+          "passed": false,
+          "reason": "engine_quant_builder_rejected",
+          "stage": "quant_screen",
+          "threshold": null
+        }
+      ],
+      "producer_decision": "TRANSAKCJA",
+      "producer_reason": "Końcowy wybór dnia: pełny ranking P0.3 połączono z P0.4 data gates, Opening Confirmation oraz empirycznym Expected Value dla horyzontu 1–2 sesji."
+    },
+    "first_blocking_gate": {
+      "hard": true,
+      "name": "quant_candidate",
+      "observed_value": null,
+      "passed": false,
+      "reason": "engine_quant_builder_rejected",
+      "stage": "quant_screen",
+      "threshold": null
+    },
+    "identity": {
+      "name": "Dom Development",
+      "sector": "deweloperzy"
+    },
+    "market_state": {
+      "expected_session": "2026-12-01",
+      "historical_data_status": "fresh",
+      "historical_lag_sessions": 0,
+      "last_session": "2026-12-01",
+      "median_turnover": 1442277.0,
+      "reference_price": 236.5,
+      "risk_percent": 0.02857143,
+      "turnover_threshold": 1000000.0
+    },
+    "risk_plan": {
+      "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation",
+      "atr": 6.14285714,
+      "entry_zone": [
+        235.3175,
+        240.0475
+      ],
+      "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
+      "reference_price": 236.5,
+      "reward_risk": 1.8,
+      "risk_percent": 0.02857143,
+      "stop": 229.74285714,
+      "target": 248.66285714
+    },
+    "score_state": {
+      "composite_score": null,
+      "quant_pre_score": null,
+      "rank": null,
+      "returns": {},
+      "scores": {},
+      "shortlist_limit": 6
+    },
+    "settlement_eligibility": {
+      "eligible": true,
+      "mode": "risk_plan",
+      "reason": "prospectively_frozen_risk_plan"
+    },
+    "source_freeze_candidate_id": "gpw:2026-12-02:DOM.WA:LONG",
+    "source_governance": {
+      "decision_influence": false,
+      "gate_writeback": false,
+      "historical_backfill": false,
+      "news_or_llm_rerun": false,
+      "ranking_writeback": false
+    },
+    "source_state_sha256": "cc2eace382a07f55edd5b807df4a3fbb527b1b911666efbb0e14614b3f538fd1"
+  },
+  "decision": "REJECTED",
+  "decision_at": "2026-12-02T10:23:04+01:00",
+  "event_id": "stv2-gpw-9fac0dc36fc405b11079",
+  "event_sha256": "1b808a8368e3ebdcbe71554ad504271afc8c23cded073b9aa2572855076d87b0",
+  "event_type": "CANDIDATE_DECISION",
+  "governance": {
+    "automatic_policy_writeback": false,
+    "immutable": true,
+    "learning_eligible": true,
+    "phase": "v2_phase1a_shadow",
+    "production_decision_influence": false,
+    "prospective_only": true
+  },
+  "market": "GPW",
+  "recorded_at": "2026-12-02T17:42:02.164326Z",
+  "schema_version": "stock-trading-v2-experience-v1",
+  "selected": false,
+  "session_date": "2026-12-01",
+  "source": {
+    "engine": "gpw-daily-pick-v1",
+    "payload_sha256": "1a7d2740bf5ba685db8d048642c890df18bd020308c1ff42dafaa4aaae85d40c",
+    "policy_version": "gpw-short-horizon-pl-v1.5-ranking-gates-momentum",
+    "schema_version": "gpw-daily-pick-v1"
+  },
+  "symbol": "DOM.WA"
+}
