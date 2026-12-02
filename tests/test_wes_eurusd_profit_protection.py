@@ -54,6 +54,23 @@ def five_min(*, last=1.0920, stale=False, short_history=False, flat=False):
     return rows
 
 
+def structure_bars(*, side="short", loss=False):
+    boundary=START.replace(hour=11,minute=0)
+    start=boundary-timedelta(hours=35)
+    center=1.099 if loss else 1.094
+    rows=[]
+    for i in range(35*12+1):
+        at=start+timedelta(minutes=5*i)
+        px=center+(.0001 if (i//12)%2 else -.0001)
+        if at>=boundary-timedelta(hours=1):
+            px=center+.001
+        if side=="long":
+            px=2*ENTRY-px
+        rows.append(risk.PriceBar(at, high=px+.00005, low=px-.00005,
+                                  source="test", close=px, open=px))
+    return rows,boundary+timedelta(minutes=5,seconds=30)
+
+
 def daily():
     at = datetime(2026,10,10,tzinfo=UTC)
     return [(at+timedelta(days=i),1.094 if i%2 else 1.096) for i in range(44)]
@@ -86,18 +103,65 @@ class ProfitProtectionUnitTests(unittest.TestCase):
         self.assertEqual(price,out["exit_price"])
         self.assertFalse(out["historical_fill_inference"])
 
-    def test_large_profit_giveback_before_remote_tp_exits_at_current_5m(self):
-        p=position()
-        outcome=guard.assess(p,five_min(),[],NOW,round_trip_cost_pips=1.5)
-        self.assertTrue(outcome["close"],outcome)
-        self.assertEqual("wes_eurusd_peak_profit_giveback_exit",outcome["exit_reason"])
+    def test_large_profit_giveback_without_h1_confirmation_holds(self):
+        outcome=guard.assess(position(),five_min(),[],NOW,round_trip_cost_pips=1.5)
+        self.assertFalse(outcome["close"],outcome)
+        self.assertTrue(outcome["legacy_giveback_would_close"])
         self.assertGreater(outcome["peak_net_proxy_pips"],95)
         self.assertGreater(outcome["giveback_pips"],30)
-        self.assertEqual(1.092,outcome["exit_price"])
-        self.assertNotEqual(1.08841835,outcome["exit_price"])
-        self.assertEqual((START+timedelta(minutes=200)).isoformat(),
-                         outcome["exit_captured_at"])
-        self.assertFalse(outcome["historical_fill_inference"])
+        self.assertFalse(outcome["h1_ma30_structure"]["confirmed"])
+
+    def test_structure_break_is_symmetric_even_at_a_loss(self):
+        for side in ("short", "long"):
+            p=position()
+            p["direction"]=side
+            if side == "long":
+                p["risk_plan"].update(stop_loss_price=2*ENTRY-1.10602325,
+                                      take_profit_price=2*ENTRY-1.08191835)
+            bars,now=structure_bars(side=side, loss=True)
+            out=guard.assess(p,bars,daily(),now,round_trip_cost_pips=1.5)
+            self.assertTrue(out["close"],out)
+            self.assertEqual("wes_eurusd_h1_ma30_structure_exit",out["exit_reason"])
+            self.assertLess(out["current_net_proxy_pips"],0)
+            self.assertEqual(bars[-1].close,out["exit_price"])
+            self.assertTrue(out["d1_structure_context"]["available"])
+
+    def test_missing_open_stale_or_preentry_boundary_holds(self):
+        from dataclasses import replace
+        bars,now=structure_bars(loss=True)
+        for changed,clock in (
+            (bars[:-1]+[replace(bars[-1],open=None)],now),
+            (bars,now+timedelta(minutes=7)),
+            (bars+[bars[-1]],now),
+            (bars[:-2]+bars[-1:],now),
+        ):
+            out=guard.assess(position(),changed,[],clock,round_trip_cost_pips=1.5)
+            self.assertFalse(out["close"],out)
+        p=position()
+        p["entry_captured_at"]=(now-timedelta(minutes=2)).isoformat()
+        self.assertFalse(guard.assess(p,bars,[],now,round_trip_cost_pips=1.5)["close"])
+
+    def test_open_signals_before_m5_close_and_recross_does_not_veto(self):
+        from dataclasses import replace
+        for side in ("short","long"):
+            p=position()
+            p["direction"]=side
+            if side=="long":
+                p["risk_plan"].update(stop_loss_price=2*ENTRY-1.10602325,
+                                      take_profit_price=2*ENTRY-1.08191835)
+            bars,now=structure_bars(side=side,loss=True)
+            early=bars[-1].ts+timedelta(seconds=30)
+            evidence=guard.assess_h1_structure(bars,OPENED,early,side)
+            self.assertTrue(evidence["confirmed"],evidence)
+            self.assertFalse(evidence["execution_ready"])
+            self.assertFalse(guard.assess(p,bars,[],early,round_trip_cost_pips=1.5)["close"])
+            op=bars[-1].open
+            close=1.099 if side=="short" else 2*ENTRY-1.099
+            bars[-1]=replace(bars[-1],close=close,low=min(op,close),high=max(op,close))
+            out=guard.assess(p,bars,[],now,round_trip_cost_pips=1.5)
+            self.assertTrue(out["close"],out)
+            self.assertEqual("wes_eurusd_h1_ma30_structure_exit",out["exit_reason"])
+            self.assertEqual(close,out["exit_price"])
 
     def test_lower_d1_band_touch_can_take_profit_without_waiting_to_give_back(self):
         p=position()
@@ -181,10 +245,12 @@ class ProfitProtectionUnitTests(unittest.TestCase):
         self.assertFalse(guard.assess(
             p,five_min(),daily(),NOW,round_trip_cost_pips=1.5)["close"])
 
-    def test_missing_d1_does_not_disable_verified_giveback(self):
-        out=guard.assess(position(),five_min(),[],NOW,round_trip_cost_pips=1.5)
-        self.assertTrue(out["close"])
+    def test_missing_d1_is_context_not_structural_exit_authority(self):
+        bars,now=structure_bars()
+        out=guard.assess(position(),bars,[],now,round_trip_cost_pips=1.5)
+        self.assertTrue(out["close"],out)
         self.assertFalse(out["daily_bollinger"]["available"])
+        self.assertEqual("wes_eurusd_h1_ma30_structure_exit",out["exit_reason"])
 
     def test_unknown_cost_or_missing_risk_fails_closed(self):
         p=position()
@@ -221,18 +287,19 @@ class CanonicalFiveMinuteAuditTests(unittest.TestCase):
     def test_canonical_5m_profit_exit_preserves_sl_tp_and_other_instruments(self):
         p=position()
         btc={"instrument_id":"btcusd","trade_status":"no_trade","direction":"neutral"}
+        bars,now=structure_bars()
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"2026-W48.json"
             path.write_text(json.dumps({"week_id":"2026-W48","instruments":[p,btc]}))
             with patch.object(risk,"canonical_live_risk_hit",return_value=None), \
-                 patch.object(risk,"fetch_yahoo_bars",return_value=five_min()), \
+                 patch.object(risk,"fetch_yahoo_bars",return_value=bars), \
                  patch.object(risk,"fetch_yahoo_completed_daily_closes",return_value=[]), \
                  patch.object(risk,"_eurusd_policy_cost",return_value=1.5), \
                  patch.object(risk.wes_outbox,"is_wes_week",return_value=False):
-                result=risk.audit(path=path,now=NOW,persist_report="never")
+                result=risk.audit(path=path,now=now,persist_report="never")
             after=json.loads(path.read_text())["instruments"]
             self.assertTrue(result["changed"],result)
-            self.assertEqual("wes_eurusd_peak_profit_giveback_exit",after[0]["exit_reason"])
+            self.assertEqual("wes_eurusd_h1_ma30_structure_exit",after[0]["exit_reason"])
             self.assertEqual(1.10602325,after[0]["risk_plan"]["stop_loss_price"])
             self.assertEqual(1.08191835,after[0]["risk_plan"]["take_profit_price"])
             self.assertEqual(btc,after[1])
