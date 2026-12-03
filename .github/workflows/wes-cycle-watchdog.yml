@@ -140,10 +140,13 @@ jobs:
               "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/$1/dispatches" \
               -d '{"ref":"main"}'
           }
+          # Both writers use investment-weekly-positions. GitHub can replace a
+          # pending job in this group, even with cancel-in-progress=false.
+          # Full WES already performs admission and governed exposure; when stale,
+          # repair it first. A subsequent healthy-cycle review may request Live.
           if [ "${{ steps.liveness.outputs.stale }}" = "true" ]; then
             dispatch investments-wes.yml
-          fi
-          if [ "${{ steps.blockers.outputs.recovery }}" = "true" ]; then
+          elif [ "${{ steps.blockers.outputs.recovery }}" = "true" ]; then
             dispatch wes-live-execution.yml
           fi
           echo "::error::WES recovery dispatched; code incident tracked without weakening EPE or CB gates."
