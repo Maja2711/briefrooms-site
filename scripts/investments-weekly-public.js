@@ -8,7 +8,7 @@
       updated: 'Aktualizacja', summary: 'Podsumowanie', current: 'Wybrany tydzień',
       open: 'Cena otwarcia', entryTarget: 'Cena docelowa wejścia', close: 'Cena zamknięcia', price: 'Cena teraz', lastPrice: 'Ostatni dostępny kurs', priceTime: 'Stan na',
       status: 'Status', pnl: 'Wynik', notional: 'Nominał', sl: 'Stop Loss', tp: 'Take Profit',
-      rr: 'Risk/Reward', closed: 'zamknięta', active: 'otwarta pozycja', neutral: 'bez pozycji',
+      rr: 'Risk/Reward', closed: 'zamknięta', active: 'otwarta pozycja', neutral: 'bez pozycji', flat: 'Brak otwartej pozycji',
       planned: 'oczekuje na otwarcie', history: 'Historia pozycji', week: 'Tydzień',
       instrument: 'Instrument', position: 'Pozycja', result: 'Wynik', points: 'pkt',
       stale: 'Dane rynkowe są opóźnione. Pokazujemy ostatnią zapisaną cenę wraz z godziną jej aktualizacji.',
@@ -24,7 +24,7 @@
       updated: 'Updated', summary: 'Summary', current: 'Selected week',
       open: 'Open price', entryTarget: 'Entry target', close: 'Close price', price: 'Price now', lastPrice: 'Last available quote', priceTime: 'As of',
       status: 'Status', pnl: 'Result', notional: 'Notional', sl: 'Stop Loss', tp: 'Take Profit',
-      rr: 'Risk/Reward', closed: 'closed', active: 'open position', neutral: 'no position',
+      rr: 'Risk/Reward', closed: 'closed', active: 'open position', neutral: 'no position', flat: 'No open position',
       planned: 'waiting for entry', history: 'Position history', week: 'Week',
       instrument: 'Instrument', position: 'Position', result: 'Result', points: 'pts',
       stale: 'Market data is delayed. The last stored price is shown together with its update time.',
@@ -353,7 +353,7 @@
     if (!closed && !open) {
       // No entry price, direction, nominal, risk, status or plan on an empty ticket.
       // The live quote remains independent of the trade lifecycle.
-      return `<article class="card neutral" data-executed-state="flat"><div class="head"><div><p>${esc(label(item))}</p></div></div>${quote}</article>`;
+      return `<article class="card neutral" data-executed-state="flat"><div class="head"><div><p>${esc(label(item))}</p><h3>${esc(T.flat)}</h3></div></div>${quote}</article>`;
     }
     const cardDirection = executedDir(item);
     const cardDirectionText = executedDirText(item);

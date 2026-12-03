@@ -39,7 +39,7 @@ class WeeklyBrowserLiveContractTests(unittest.TestCase):
         for path in PAGES:
             html = path.read_text(encoding="utf-8")
             self.assertNotIn("eurusd-cb-risk-public.js", html)
-            self.assertIn("investments-weekly-public.js?v=weekly-executed-only-20261203", html)
+            self.assertIn("investments-weekly-public.js?v=weekly-flat-label-20261203", html)
             self.assertIn("investments-wes-public.js?v=weekly-executed-only-20261203", html)
             self.assertIn("investments-weekly-position-state.js?v=weekly-tickets-only-20261120", html)
 
