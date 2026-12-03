@@ -1,35 +1,35 @@
 {
   "layer_version": "5.9.1-experimental",
-  "checked_at": "2026-12-02T18:28:20+01:00",
+  "checked_at": "2026-12-03T06:01:21+01:00",
   "actions": [
     {
       "instrument_id": "eurusd",
       "action": "live_reauthorize_after_missed_execution_window",
       "direction": "short",
       "strategy_id": "weekly_trend",
-      "authorized_at": "2026-12-02T18:28:20+01:00",
-      "expires_at": "2026-12-02T19:28:20+01:00"
+      "authorized_at": "2026-12-03T06:01:21+01:00",
+      "expires_at": "2026-12-03T07:01:21+01:00"
     },
     {
       "instrument_id": "eurusd",
       "action": "wait_for_market_entry",
       "direction": "short",
-      "target_price": 1.08682416,
-      "reference_price": 1.08401084,
+      "target_price": 1.08479594,
+      "reference_price": 1.08201683,
       "order_type": "market",
-      "expires_at": "2026-12-02T18:43:20+01:00",
-      "overextension_score": 0.65572,
+      "expires_at": "2026-12-03T07:01:21+01:00",
+      "overextension_score": 0.66833,
       "market_entry_diagnostics": {
         "version": "WES-1.3.1",
-        "scoring_model": "weekly_primary_daily_confirmation_modifier",
+        "scoring_model": "weekly_participation_paper_market_preference",
         "direction": "short",
-        "daily_score": -72.0,
+        "daily_score": -74.0,
         "weekly_score": -100.0,
-        "selected_utility": 19.4909,
+        "selected_utility": 19.8464,
         "confirmations": 4,
-        "ret5_pct": -1.1144,
-        "ret20_pct": -3.2759,
-        "overextension_score": 0.65572,
+        "ret5_pct": -1.3666,
+        "ret20_pct": -3.6918,
+        "overextension_score": 0.66833,
         "daily_aligned": true,
         "weekly_aligned": true,
         "daily_opposed": false,
@@ -43,8 +43,8 @@
           "momentum": 1.0
         },
         "primary_market_score": 1.0,
-        "overextension_penalty": 0.1311,
-        "score_before_daily_modifier": 0.8689,
+        "overextension_penalty": 0.1337,
+        "score_before_daily_modifier": 0.8663,
         "daily_confirmation_modifier": 0.08,
         "daily_confirmation_state": "aligned_bonus",
         "daily_modifier_bounds": {
@@ -52,27 +52,83 @@
           "opposed_penalty_max": 0.1,
           "strong_opposition_veto_abs_score": 55.0
         },
-        "market_score": 0.9489,
+        "market_score": 0.9463,
         "minimum_market_score": 0.6,
         "eligible": true,
-        "reasons": []
+        "reasons": [],
+        "participation_policy": "WEEKLY_PAPER_PARTICIPATION_V1"
       }
     },
     {
       "instrument_id": "sp500_futures",
-      "action": "no_trade",
-      "reason": "gate_or_reentry_lock"
+      "action": "monitor_no_trade",
+      "reason": "weekly_participation_not_qualified",
+      "reason_codes": [
+        "weekly_participation_missing_or_conflicting_valid_evidence"
+      ]
     },
     {
       "instrument_id": "btcusd",
-      "action": "no_trade",
-      "reason": "gate_or_reentry_lock"
+      "action": "live_reauthorize_after_missed_execution_window",
+      "direction": "short",
+      "strategy_id": "weekly_trend",
+      "authorized_at": "2026-12-03T06:01:21+01:00",
+      "expires_at": "2026-12-03T07:01:21+01:00"
+    },
+    {
+      "instrument_id": "btcusd",
+      "action": "wait_for_market_entry",
+      "direction": "short",
+      "target_price": 59766.38331103,
+      "reference_price": 58581.0703125,
+      "order_type": "market",
+      "expires_at": "2026-12-03T07:01:21+01:00",
+      "overextension_score": 0.598325,
+      "market_entry_diagnostics": {
+        "version": "WES-1.3.1",
+        "scoring_model": "weekly_participation_paper_market_preference",
+        "direction": "short",
+        "daily_score": -64.0,
+        "weekly_score": -75.0,
+        "selected_utility": 10.0038,
+        "confirmations": 2,
+        "ret5_pct": -2.1469,
+        "ret20_pct": -17.8881,
+        "overextension_score": 0.598325,
+        "daily_aligned": true,
+        "weekly_aligned": true,
+        "daily_opposed": false,
+        "weekly_opposed": false,
+        "momentum_aligned": true,
+        "momentum_opposed": false,
+        "primary_score_components": {
+          "weekly": 1.0,
+          "utility": 0.7146,
+          "confirmations": 0.5,
+          "momentum": 1.0
+        },
+        "primary_market_score": 0.8536,
+        "overextension_penalty": 0.1197,
+        "score_before_daily_modifier": 0.734,
+        "daily_confirmation_modifier": 0.08,
+        "daily_confirmation_state": "aligned_bonus",
+        "daily_modifier_bounds": {
+          "aligned_bonus_max": 0.08,
+          "opposed_penalty_max": 0.1,
+          "strong_opposition_veto_abs_score": 55.0
+        },
+        "market_score": 0.814,
+        "minimum_market_score": 0.6,
+        "eligible": true,
+        "reasons": [],
+        "participation_policy": "WEEKLY_PAPER_PARTICIPATION_V1"
+      }
     }
   ],
   "status": "completed",
   "eurusd_central_bank_event_risk": {
     "event_id": null,
-    "evaluated_at": "2026-12-02T17:28:20.581835Z",
+    "evaluated_at": "2026-12-03T05:01:21.389020Z",
     "scope": "EURUSD_WEEKLY",
     "position_id": null,
     "action": "HOLD",
@@ -312,10 +368,10 @@
       "latest_headline": "Piero Cipollone: Interview with The Banker",
       "latest_official_document": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html",
       "speaker_verified": false,
-      "source_age_seconds": 36852.581835,
+      "source_age_seconds": 78433.38902,
       "wire_health": "STALE",
       "producer_wire_health": "FRESH",
-      "latest_decision_headline_age_seconds": 120500.581835,
+      "latest_decision_headline_age_seconds": 162081.38902,
       "position_profit_pips": null,
       "current_net_R": null,
       "profit_at_risk_pips": null,
@@ -326,9 +382,9 @@
       "mfe_R": null,
       "remaining_upside_R": null,
       "reward_to_downside": null,
-      "quote_age_seconds": 46.581835,
+      "quote_age_seconds": 49.38902,
       "current_executable_exit_price": null,
-      "paper_proxy_price": 1.0840108394622803,
+      "paper_proxy_price": 1.0820168256759644,
       "paper_proxy_uncertain": true,
       "spread_pips": null,
       "spread_multiple": null,
@@ -379,19 +435,19 @@
       "data_as_of": "2026-12-02T07:14:08Z",
       "first_seen_at": "2026-12-01T09:33:51Z",
       "producer_sha": "2757fd0398f652de3bf0237068626ffd369118d8",
-      "consumer_sha": "8841fa592e02bf319acc59faf14202108ddc46ce",
+      "consumer_sha": "870163ad611d67390cd98cfc5ed02692b6fb7e11",
       "snapshot_sha256": "3a63b46ae3922f9b511aefa05d8cabd79af657847c905213e29ca27d4793d27d",
       "executed_at": null,
       "execution_price_source": null,
       "execution_authorized": false,
       "latency_breakdown": {
         "source_to_seen_seconds": 5631.0,
-        "snapshot_to_consumer_seconds": 36852.581835,
+        "snapshot_to_consumer_seconds": 78433.38902,
         "decision_to_execution_seconds": null
       },
       "risk_model_sample_sha256": null,
       "consumer_code_sha256": "8534f322c8cd8f5defd1c1ca3fa8dec93f485be401eecaac3c369cc23a9098c1",
-      "immutable_id": "19e3f23926cae68f60e72dc650c86fcc351b5b7df94fb8e59326fc6d1231e302"
+      "immutable_id": "a85aba06fc4afeb0c4904566348e3e3cba1a31b579feffe4e28fb01e36a58154"
     },
     "decision_mode": "SHADOW",
     "decision": "HOLD",
@@ -402,7 +458,7 @@
       "NO_EXECUTABLE_QUOTE",
       "EXECUTION_COSTS_UNKNOWN"
     ],
-    "immutable_id": "19e3f23926cae68f60e72dc650c86fcc351b5b7df94fb8e59326fc6d1231e302",
+    "immutable_id": "a85aba06fc4afeb0c4904566348e3e3cba1a31b579feffe4e28fb01e36a58154",
     "executed_at": null,
     "execution_price_source": null,
     "execution_authority": false,
@@ -416,15 +472,15 @@
       "exit_price": null
     },
     "entry_guard_enabled": true,
-    "consumer_sha": "8841fa592e02bf319acc59faf14202108ddc46ce",
+    "consumer_sha": "870163ad611d67390cd98cfc5ed02692b6fb7e11",
     "consumer_code_sha256": "f6f2e41ea17d983296cbad4072601d0875443b3eb739e1c98b3e2a384ffad20f",
     "price_watchdog": {
       "instrument_id": "eurusd",
-      "price_observed_at": "2026-12-02T18:27:34+01:00",
-      "price_age_seconds": 46.581835,
+      "price_observed_at": "2026-12-03T06:00:32+01:00",
+      "price_age_seconds": 49.38902,
       "fresh_for_display_mark": true,
       "fresh_for_execution": false,
-      "last_known_price": 1.0840108394622803,
+      "last_known_price": 1.0820168256759644,
       "status": "FRESH",
       "alerts": [],
       "recovery_required": false
