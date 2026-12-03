@@ -42,7 +42,7 @@ function validWeek() {
   };
 }
 
-async function renderWithLive({ updatedAt, week = validWeek(), quarantine = { records: [] }, exposure = {} }) {
+async function renderWithLive({ updatedAt, week = validWeek(), quarantine = { records: [] }, exposure = {}, lang = 'pl' }) {
   const classes = new Set();
   const elements = {
     updated: {
@@ -63,7 +63,7 @@ async function renderWithLive({ updatedAt, week = validWeek(), quarantine = { re
       btcusd: { price: 64946.88 },
     },
   };
-  const window = { BR_WEEKLY: { lang: 'pl' } };
+  const window = { BR_WEEKLY: { lang } };
   const context = vm.createContext({
     console,
     document: {
@@ -253,8 +253,9 @@ test('pending BTC re-entry keeps the closed SHORT result publishable and separat
   const html = elements.app.innerHTML;
 
   assert.doesNotMatch(html, /DANE W AUDYCIE/);
-  assert.ok(html.includes('<h3>LONG</h3>'));
-  assert.match(html, /Poprzedni wynik/);
+  assert.ok(html.includes('<h3>SHORT</h3>'));
+  assert.doesNotMatch(html, /<h3>LONG<\/h3>|Poprzedni wynik/);
+  assert.match(html, /data-executed-state="closed"/);
   assert.match(html, /-297,86 USD · -2,98%/);
   assert.ok(html.includes('<td>SHORT</td>'));
   assert.equal(window.BR_WEEKLY_INTEGRITY.executedDir(week.instruments[0]), 'short');
@@ -264,7 +265,7 @@ test('pending BTC re-entry keeps the closed SHORT result publishable and separat
   );
 });
 
-test('WES 1.2 pending entry publishes the frozen target instead of a fake open price', async () => {
+test('WES 1.2 pending entry exposes no trade ticket before actual execution', async () => {
   const week = validWeek();
   week.method_version = '5.8.0-experimental';
   week.market_window = { exit_target_local: '2099-09-25T22:00:00+02:00' };
@@ -293,8 +294,8 @@ test('WES 1.2 pending entry publishes the frozen target instead of a fake open p
   const { elements } = await renderWithLive({ updatedAt: new Date().toISOString(), week });
   const html = elements.app.innerHTML;
   assert.doesNotMatch(html, /DANE W AUDYCIE/);
-  assert.match(html, /Cena docelowa wejścia/);
-  assert.match(html, /82(?:\s|&nbsp;|\u00a0)460,25/);
+  assert.doesNotMatch(html, /Cena docelowa wejścia|82(?:\s|&nbsp;|\u00a0)460,25/);
+  assertFlatCard(html);
   assert.doesNotMatch(html, /<dt>Cena otwarcia<\/dt><dd>84/);
 });
 
@@ -321,8 +322,8 @@ test('EURUSD MARKET pending cannot display archived LIMIT target as executable',
   }];
   const { elements } = await renderWithLive({ updatedAt: new Date().toISOString(), week });
   const html = elements.app.innerHTML;
-  assert.match(html, /<dt>Typ wejścia<\/dt><dd>MARKET<\/dd>/);
-  assert.match(html, /Oczekiwanie na potwierdzone wykonanie EPE/);
+  assert.doesNotMatch(html, /Typ wejścia|MARKET|Oczekiwanie na potwierdzone wykonanie EPE/);
+  assertFlatCard(html);
   assert.doesNotMatch(html, /Cena docelowa wejścia/);
   assert.doesNotMatch(html, /1,10029/);
 });
@@ -345,12 +346,14 @@ test('EURUSD expired or CB-blocked entry suppresses a stale target', async () =>
   };
   week.instruments = [item];
   const expired = await renderWithLive({ updatedAt: new Date().toISOString(), week });
-  assert.match(expired.elements.app.innerHTML, /Plan wejścia wygasł/);
+  assertFlatCard(expired.elements.app.innerHTML);
+  assert.doesNotMatch(expired.elements.app.innerHTML, /Plan wejścia wygasł/);
   assert.doesNotMatch(expired.elements.app.innerHTML, /1,10029/);
 
   item.next_entry_status = 'blocked_by_central_bank_event_risk';
   const blocked = await renderWithLive({ updatedAt: new Date().toISOString(), week });
-  assert.match(blocked.elements.app.innerHTML, /BLOKADA — ryzyko FED\/ECB/);
+  assertFlatCard(blocked.elements.app.innerHTML);
+  assert.doesNotMatch(blocked.elements.app.innerHTML, /BLOKADA — ryzyko FED\/ECB/);
   assert.doesNotMatch(blocked.elements.app.innerHTML, /1,10029/);
 });
 
@@ -426,7 +429,7 @@ test('directional forecast without pending decision is a valid planned lifecycle
   }];
   const { elements, window } = await renderWithLive({ updatedAt: new Date().toISOString(), week });
   assert.doesNotMatch(elements.app.innerHTML, /DANE W AUDYCIE/);
-  assert.match(elements.app.innerHTML, /oczekuje na otwarcie/);
+  assertFlatCard(elements.app.innerHTML);
   assert.deepEqual(Array.from(window.BR_WEEKLY_INTEGRITY.integrityIssues(week.instruments[0], week.method_version, week)), []);
 });
 
@@ -450,8 +453,8 @@ test('authorized pending entry remains publishable while waiting for its first e
   }];
   const { elements, window } = await renderWithLive({ updatedAt: new Date().toISOString(), week });
   assert.doesNotMatch(elements.app.innerHTML, /DANE W AUDYCIE/);
-  assert.match(elements.app.innerHTML, /oczekuje na otwarcie/);
-  assert.match(elements.app.innerHTML, /<h3>LONG<\/h3>/);
+  assertFlatCard(elements.app.innerHTML);
+  assert.doesNotMatch(elements.app.innerHTML, /<h3>LONG<\/h3>/);
   assert.deepEqual(Array.from(window.BR_WEEKLY_INTEGRITY.integrityIssues(week.instruments[0], week.method_version, week)), []);
 });
 
@@ -507,4 +510,36 @@ test('open state without entry price remains fail-closed', async () => {
     Array.from(window.BR_WEEKLY_INTEGRITY.integrityIssues(week.instruments[0], week.method_version, week)),
     ['directional_missing_entry'],
   );
+});
+
+function assertFlatCard(html) {
+  const cards = [...html.matchAll(/<article class="card neutral" data-executed-state="flat">([\s\S]*?)<\/article>/g)];
+  assert.ok(cards.length > 0);
+  for (const [, card] of cards) {
+    assert.match(card, /<div class="now">/);
+    assert.doesNotMatch(card, /<h3>|<dl|<dt>|MARKET|LONG|SHORT|NO TRADE|10000|10[\s,]000/);
+  }
+  return cards.length;
+}
+
+test('PL and EN: flat EURUSD MARKET, BTC LIMIT and SPX monitoring show only instrument and live quote', async () => {
+  const week = validWeek();
+  week.market_window = { exit_target_local: '2099-09-25T22:00:00Z' };
+  week.instruments = ['eurusd', 'btcusd', 'sp500_futures'].map((instrument_id, index) => ({
+    instrument_id, label_pl: instrument_id, label_en: instrument_id,
+    direction: 'short', trade_status: index === 2 ? 'no_trade' : 'pending',
+    entry_price: null, exit_price: null, notional_eur: 10000, notional_usd: 10000,
+    risk_plan: { stop_loss_price: 90, take_profit_price: 80, reward_to_risk: 1.64 },
+    ...(index === 2 ? { wes_status: 'no_trade_monitoring_trigger' } : {
+      pending_entry_decision: {
+        decided_at: '2026-11-19T11:00:00+01:00', entry_not_before: '2026-11-19T11:00:00+01:00',
+        decision: { direction: 'short' },
+        entry_price_plan: { execution_mode: index === 0 ? 'market_now' : 'limit_pullback', target_price: 12345.67 }
+      }
+    })
+  }));
+  for (const lang of ['pl', 'en']) {
+    const { elements } = await renderWithLive({ updatedAt: new Date().toISOString(), week, lang });
+    assert.equal(assertFlatCard(elements.app.innerHTML), 3);
+  }
 });

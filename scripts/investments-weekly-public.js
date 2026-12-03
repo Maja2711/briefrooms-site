@@ -344,81 +344,25 @@
       return `<article class="card ${esc(dir(item))} integrity-withheld"><div class="head"><div><p>${esc(label(item))}</p><h3>${esc(dirText(item))}</h3></div></div><dl class="grid"><div class="cell big"><dt>${T.pnl}</dt><dd class="neutral">${esc(T.withheld)}</dd></div><div class="cell"><dt>${T.status}</dt><dd>${esc(T.audit)}</dd></div><div class="cell big"><dt>${T.audit}</dt><dd>${esc(state.reason)}</dd></div></dl></article>`;
     }
     item = state.item;
-    // EURUSD may have a CLOSED executed leg and a separate pending re-entry.
-    // Preserve the actual leg's direction, prices, risk and result.
-    const eurClosed = item.instrument_id === 'eurusd' && hasClose(item);
-    const cardDirection = eurClosed ? executedDir(item) : dir(item);
-    const cardDirectionText = eurClosed ? executedDirText(item) : dirText(item);
-    const neutral = cardDirection === 'neutral';
-    const pendingDirection = String(item?.pending_entry_decision?.decision?.direction || '').toLowerCase();
-    const pendingPlan = item?.pending_entry_decision?.entry_price_plan || {};
-    const pendingTarget = good(pendingPlan?.target_price);
-    const pendingEntry = tradeStatus(item) === 'pending'
-      && ['long', 'short'].includes(pendingDirection)
-      && pendingTarget !== null;
-    const pendingReentry = tradeStatus(item) === 'pending'
-      && ['long', 'short'].includes(pendingDirection)
-      && good(item.entry_price) !== null
-      && good(item.exit_price) !== null;
-    const mark = hasClose(item) ? item.exit_price : current;
+    // Public tickets report executions, never internal plans or pending re-entries.
+    // Preserve a verified closed leg even if the engine is considering another entry.
+    const closed = hasClose(item);
+    const open = tradeStatus(item) === 'open' && good(item.entry_price) !== null
+      && parseTime(item.entry_captured_at) !== null && executedDir(item) !== 'neutral';
+    const quote = `<div class="now"><span>${currentLabel}</span><strong>${esc(fmt(current, item.instrument_id))}</strong><small>${currentTime ? esc(`${T.priceTime}: ${currentTime}`) : T.no}</small></div>`;
+    if (!closed && !open) {
+      // No entry price, direction, nominal, risk, status or plan on an empty ticket.
+      // The live quote remains independent of the trade lifecycle.
+      return `<article class="card neutral" data-executed-state="flat"><div class="head"><div><p>${esc(label(item))}</p></div></div>${quote}</article>`;
+    }
+    const cardDirection = executedDir(item);
+    const cardDirectionText = executedDirText(item);
+    const mark = closed ? item.exit_price : current;
     const result = metrics(item, mark);
     const value = result?.value ?? null;
-    const risk = pendingReentry && !eurClosed ? { sl: null, tp: null, rr: null } : riskPlan(item);
-    // EUR/USD MARKET does not have a resting LIMIT price. The historical
-    // target_price is immutable audit evidence, NOT an executable entry quote.
-    // A frozen LIMIT is displayed only while both plan and authorization live.
-    const eurPending = item.instrument_id === 'eurusd' && pendingEntry;
-    const marketMode = eurPending && pendingPlan.execution_mode === 'market_now';
-    const nowMs = Date.now();
-    const expiresAt = parseTime(pendingPlan.expires_at);
-    const auth = item.wes_entry_authorization || {};
-    const authExpiresAt = parseTime(auth.expires_at);
-    const planLive = Boolean(expiresAt && expiresAt.getTime() > nowMs
-      && authExpiresAt && authExpiresAt.getTime() > nowMs
-      && auth.directional_admission_passed === true);
-    const exposureAt = parseTime(exposureCache.checked_at);
-    const exposureFresh = exposureCache.week_id === selectedWeekId && exposureAt
-      && nowMs >= exposureAt.getTime() && nowMs - exposureAt.getTime() <= 25 * 60_000;
-    const blockedByCb = eurPending && (
-      item.next_entry_status === 'blocked_by_central_bank_event_risk'
-      || (exposureFresh && Array.isArray(exposureCache.actions)
-        && exposureCache.actions.some((action) => action.instrument_id === 'eurusd'
-          && action.action === 'block_new_entry')));
-    const blockedByCbError = eurPending && item.next_entry_status === 'blocked_cb_monitor_error';
-    let openLabel = pendingEntry ? T.entryTarget : T.open;
-    let openValue = pendingEntry ? esc(fmt(pendingTarget, item.instrument_id))
-      : (neutral ? T.no : esc(fmt(item.entry_price, item.instrument_id)));
-    let currentStatus = status(item);
-    if (eurPending) {
-      if (blockedByCb || blockedByCbError) {
-        openLabel = L === 'pl' ? 'Wejście wstrzymane' : 'Entry paused';
-        openValue = T.no;
-        currentStatus = blockedByCb
-          ? (L === 'pl' ? 'BLOKADA — ryzyko FED/ECB; oczekiwanie na weryfikację' : 'BLOCKED — Fed/ECB event risk; verification required')
-          : (L === 'pl' ? 'BLOKADA — awaria monitoringu FED/ECB' : 'BLOCKED — Fed/ECB monitor failure');
-      } else if (!planLive) {
-        openLabel = L === 'pl' ? 'Cena wejścia' : 'Entry price';
-        openValue = T.no;
-        currentStatus = L === 'pl'
-          ? 'Plan wejścia wygasł — wymagany nowy przegląd'
-          : 'Entry plan expired — new review required';
-      } else if (marketMode) {
-        openLabel = L === 'pl' ? 'Typ wejścia' : 'Entry mode';
-        openValue = 'MARKET';
-        currentStatus = L === 'pl'
-          ? 'Oczekiwanie na potwierdzone wykonanie EPE'
-          : 'Awaiting EPE-verified market execution';
-      }
-    }
-    if (eurClosed) {
-      // Public tickets show executed trades only, never internal reentry plans.
-      openLabel = T.open;
-      openValue = esc(fmt(item.entry_price, item.instrument_id));
-      currentStatus = T.closed;
-    }
-    const closeValue = pendingReentry && !eurClosed ? T.no : (hasClose(item) ? esc(fmt(item.exit_price, item.instrument_id)) : T.no);
-    const resultLabel = pendingReentry && !eurClosed ? T.previousResult : T.pnl;
-    return `<article class="card ${esc(cardDirection)}"${eurClosed ? ' data-executed-state="closed"' : ''}><div class="head"><div><p>${esc(label(item))}</p><h3>${esc(cardDirectionText)}</h3></div></div><div class="now"><span>${currentLabel}</span><strong>${esc(fmt(current, item.instrument_id))}</strong><small>${currentTime ? esc(`${T.priceTime}: ${currentTime}`) : T.no}</small></div><dl class="grid"><div class="cell"><dt>${openLabel}</dt><dd>${openValue}</dd></div><div class="cell"><dt>${T.close}</dt><dd>${closeValue}</dd></div><div class="cell"><dt>${T.notional}</dt><dd>${neutral ? T.no : esc(notionalText(item))}</dd></div><div class="cell"><dt>${T.status}</dt><dd>${esc(currentStatus)}</dd></div><div class="cell"><dt>${T.sl}</dt><dd>${neutral ? T.no : esc(fmt(risk.sl, item.instrument_id))}</dd></div><div class="cell"><dt>${T.tp}</dt><dd>${neutral ? T.no : esc(fmt(risk.tp, item.instrument_id))}</dd></div><div class="cell big"><dt>${T.rr}</dt><dd>${neutral ? T.no : esc(rrText(risk.rr))}</dd></div><div class="cell big"><dt>${resultLabel}</dt><dd class="${tone(value)}">${neutral ? T.no : esc(resultText(item, mark))}</dd></div></dl></article>`;
+    const risk = riskPlan(item);
+    const closeValue = closed ? esc(fmt(item.exit_price, item.instrument_id)) : T.no;
+    return `<article class="card ${esc(cardDirection)}" data-executed-state="${closed ? 'closed' : 'open'}"><div class="head"><div><p>${esc(label(item))}</p><h3>${esc(cardDirectionText)}</h3></div></div>${quote}<dl class="grid"><div class="cell"><dt>${T.open}</dt><dd>${esc(fmt(item.entry_price, item.instrument_id))}</dd></div><div class="cell"><dt>${T.close}</dt><dd>${closeValue}</dd></div><div class="cell"><dt>${T.notional}</dt><dd>${esc(notionalText(item))}</dd></div><div class="cell"><dt>${T.status}</dt><dd>${esc(closed ? T.closed : T.active)}</dd></div><div class="cell"><dt>${T.sl}</dt><dd>${esc(fmt(risk.sl, item.instrument_id))}</dd></div><div class="cell"><dt>${T.tp}</dt><dd>${esc(fmt(risk.tp, item.instrument_id))}</dd></div><div class="cell big"><dt>${T.rr}</dt><dd>${esc(rrText(risk.rr))}</dd></div><div class="cell big"><dt>${T.pnl}</dt><dd class="${tone(value)}">${esc(resultText(item, mark))}</dd></div></dl></article>`;
   }
 
   let weeksCache = [];
