@@ -162,6 +162,12 @@ def preflight():
             and str(existing_pending_decision.get("strategy_id") or "") == str(decision.get("strategy_id") or "")
             and base_thresholds_passed
         )
+        # Keep a still-valid paper plan and authorization stable until renewal
+        # is needed, so a completed 5m bar can actually follow the decision.
+        plan_expiry = wes.parse_dt((existing_pending.get("entry_price_plan") or {}).get("expires_at"))
+        preserve_paper_plan = bool(spx_coverage and same_pending_thesis and plan_expiry
+            and plan_expiry > now + timedelta(minutes=5)
+            and (existing_pending_decision.get("directional_admission") or {}).get("version") == admission_meta.get("version"))
         reaffirmed_pending = (
             wes.v5.reaffirm_pending_decision(
                 item,
@@ -170,7 +176,7 @@ def preflight():
                 policy,
                 week_id=str(week.get("week_id") or ""),
             )
-            if same_pending_thesis else None
+            if same_pending_thesis and not preserve_paper_plan else None
         )
         persistent_plan_reaffirmed = reaffirmed_pending is not None
         if reaffirmed_pending is not None:
@@ -234,17 +240,22 @@ def preflight():
                 if initial_plan
                 else "trigger_qualified_waiting_governed_v5_entry"
             )
-            item["wes_entry_authorization"] = {
-                "authorized_at": now.isoformat(timespec="seconds"),
-                "expires_at": (now + timedelta(minutes=int((policy.get("directional_admission") or {}).get("authorization_ttl_minutes") or 20))).isoformat(timespec="seconds"),
-                "authorization_type": authorization_type,
-                "holding_policy": lifecycle.CONTINUOUS_HOLDING_POLICY if not early_reentry else lifecycle.HOLDING_POLICY,
-                "directional_admission_passed": True,
-                "candidate": candidate,
-                "required": profile,
-                "source_exit_at": item.get("wes_early_reentry_source_exit_at") if early_reentry else None,
-                "source_exit_reason": item.get("wes_early_reentry_source_exit_reason") if early_reentry else None,
-            }
+            # A new authorization must not erase the original active window
+            # for the same versioned thesis merely because preflight ran again.
+            keep_authorization = bool(spx_coverage and (preserve_paper_plan or persistent_plan_reaffirmed)
+                and wes.v5.wes_authorization_matches(item, decision, now, policy)[0])
+            if not keep_authorization:
+                item["wes_entry_authorization"] = {
+                    "authorized_at": now.isoformat(timespec="seconds"),
+                    "expires_at": (now + timedelta(minutes=int((policy.get("directional_admission") or {}).get("authorization_ttl_minutes") or 20))).isoformat(timespec="seconds"),
+                    "authorization_type": authorization_type,
+                    "holding_policy": lifecycle.CONTINUOUS_HOLDING_POLICY if not early_reentry else lifecycle.HOLDING_POLICY,
+                    "directional_admission_passed": True,
+                    "candidate": candidate,
+                    "required": profile,
+                    "source_exit_at": item.get("wes_early_reentry_source_exit_at") if early_reentry else None,
+                    "source_exit_reason": item.get("wes_early_reentry_source_exit_reason") if early_reentry else None,
+                }
             report["actions"].append({
                 "instrument_id": iid,
                 "action": (
