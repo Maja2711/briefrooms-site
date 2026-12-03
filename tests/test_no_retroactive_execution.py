@@ -23,6 +23,60 @@ RUN = datetime(2026, 9, 17, 19, 19, tzinfo=UTC)
 
 
 class NoRetroactiveExecutionTests(unittest.TestCase):
+    def test_preexisting_sealed_weekly_plan_is_not_a_backdated_decision(self):
+        import copy
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from scripts import verify_no_retroactive_execution as guard
+        from scripts import wes_decision_ledger as ledger
+        prior_at = "2026-09-17T18:50:00Z"
+        entry_at = "2026-09-17T19:20:00Z"
+        expiry = "2026-09-17T19:50:00Z"
+        path = "data/investments/weekly/2026-W38.json"
+        admission = {"version": "WEEKLY_PAPER_PARTICIPATION_V1", "passed": True}
+        decision = {"direction": "short", "strategy_id": "weekly_trend", "execution_authority": "champion_execution",
+                    "weekly_paper_participation": {"policy": "WEEKLY_PAPER_PARTICIPATION_V1", "paper_only": True},
+                    "directional_admission": admission}
+        plan = {"direction": "short", "instrument_id": "eurusd", "execution_mode": "market_now",
+                "entry_not_before": prior_at, "expires_at": expiry}
+        with tempfile.TemporaryDirectory() as folder:
+            ledger_path = Path(folder) / "ledger.json"
+            pending = ledger.append_frozen_decision({"decided_at": prior_at, "decision": decision,
+                "entry_price_plan": plan}, week_id="2026-W38", instrument_id="eurusd", path=ledger_path)
+            baseline_ledger = ledger.verify_ledger(ledger_path)
+        before = {"week_id": "2026-W38", "instruments": [{"instrument_id": "eurusd", "entry_price": None,
+                   "pending_entry_decision": pending, "wes_entry_authorization": {
+                       "authorized_at": prior_at, "expires_at": expiry, "directional_admission_passed": True,
+                       "candidate": {"direction": "short", "strategy_id": "weekly_trend", "directional_admission": admission}}}]}
+        row = {"instrument_id": "eurusd", "direction": "short", "entry_price": 1.1, "entry_captured_at": entry_at,
+               "entry_decision_at": prior_at, "entry_decision_id": pending["decision_id"],
+               "entry_decision_payload_hash": pending["payload_hash"], "entry_decision_ledger_record_hash": pending["ledger_record_hash"],
+               "entry_price_plan_frozen": plan, "execution_price_engine": {"verified": True, "status": "VERIFIED",
+                   "direction": "short", "mode": "MARKET_NOW", "execution_price": 1.1, "observed_at": entry_at, "checked_at": entry_at}}
+        def verify(candidate, baseline=before, chain=baseline_ledger, filepath=path):
+            with patch.object(guard, "_load_worktree", return_value={"week_id": "2026-W38", "instruments": [candidate]}), \
+                 patch.object(guard, "_load_ref", side_effect=lambda p, ref: chain if p.endswith("wes_decision_ledger.json") else baseline):
+                return guard.verify_file(filepath, "HEAD", RUN)
+        self.assertEqual([], verify(row))
+        # No current-run-claimed flag, mismatched hash, stale fill, wrong price,
+        # expired authorization, or missing baseline ledger may pass.
+        for field, value in (("entry_decision_id", "wrong"), ("entry_decision_payload_hash", "wrong"),
+                             ("entry_decision_ledger_record_hash", "wrong"), ("entry_price", 1.2)):
+            with self.subTest(field=field):
+                self.assertTrue(verify({**row, field: value}))
+        self.assertTrue(verify(row, chain=None))
+        tampered = copy.deepcopy(baseline_ledger)
+        tampered["records"][0]["payload"]["decided_at"] = entry_at
+        self.assertTrue(verify(row, chain=tampered))
+        self.assertTrue(verify(row, baseline={"week_id": "2026-W38", "instruments": []}))
+        bad = copy.deepcopy(before)
+        bad["instruments"][0]["wes_entry_authorization"]["expires_at"] = "2026-09-17T19:10:00Z"
+        self.assertTrue(verify(row, baseline=bad))
+        stale = {**row, "entry_captured_at": prior_at, "execution_price_engine": {**row["execution_price_engine"], "observed_at": prior_at}}
+        self.assertTrue(verify(stale))
+        self.assertTrue(verify(row, filepath="data/investments/eurusd_daily_spot.json"))
+
     def test_exact_sp500_incident_is_blocked(self):
         with self.assertRaises(RetroactiveExecutionError):
             assert_live_fill(
