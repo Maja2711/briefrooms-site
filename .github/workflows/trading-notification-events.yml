@@ -37,7 +37,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # PR validation is read-only: only the candidate and its parent are needed.
+          # Keep the production writer's existing full-history rebase contract.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
