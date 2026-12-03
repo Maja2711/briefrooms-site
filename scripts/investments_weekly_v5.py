@@ -1486,6 +1486,49 @@ def recover_frozen_pending_touch(
     return (pending, point) if point is not None else None
 
 
+def participation_point_authorization_reason(
+    item: Dict[str, Any], pending: Dict[str, Any], point: Dict[str, Any],
+    policy: Dict[str, Any],
+) -> Optional[str]:
+    """Reject a price outside the current paper authorization and sealed decision.
+
+    A persistent LIMIT may retain its price across successor decisions, but
+    neither the next authorization nor the successor may inherit a prior fill.
+    Do not rewrite the price timestamp or relax the continuous holding check.
+    """
+    iid = str(item.get("instrument_id") or "")
+    profile = participation_profile(policy, iid)
+    if profile is None:
+        return None
+    decision = pending.get("decision") or {}
+    auth = item.get("wes_entry_authorization") or {}
+    candidate = auth.get("candidate") or {}
+    # Only apply the new contract to participation decisions/authorizations.
+    versions = {(decision.get("directional_admission") or {}).get("version"),
+                (candidate.get("directional_admission") or {}).get("version")}
+    if profile not in versions:
+        return None
+    if (not participation_decision(policy, iid, decision)
+            or (candidate.get("directional_admission") or {}).get("version") != profile
+            or auth.get("directional_admission_passed") is not True
+            or candidate.get("execution_authority") != "champion_execution"
+            or any(not decision.get(k) or decision[k] != candidate.get(k)
+                   for k in ("direction", "strategy_id"))):
+        return "participation_authorization_mismatch"
+    authorized = parse_dt(auth.get("authorized_at"))
+    expires = parse_dt(auth.get("expires_at"))
+    decided = parse_dt(pending.get("decided_at"))
+    observed = parse_dt(point.get("timestamp"))
+    bar_open = parse_dt(point.get("bar_open_at")) if point.get("bar_open_at") else observed
+    if None in (authorized, expires, decided, observed, bar_open):
+        return "participation_authorization_clock_missing"
+    if observed < max(authorized, decided) or bar_open < max(authorized, decided):
+        return "participation_price_predates_current_authorization_or_decision"
+    if observed > expires:
+        return "participation_price_after_current_authorization"
+    return None
+
+
 def epe_verified_entry_point(
     pending: Dict[str, Any],
     point: Dict[str, Any],
@@ -1627,6 +1670,10 @@ def pending_matches_wes_authorization(
             return False
     if str(candidate.get("execution_authority") or "") != "champion_execution":
         return False
+    profile = (candidate.get("directional_admission") or {}).get("version")
+    if profile in {PARTICIPATION_VERSION, "SPX_CONTINUOUS_PAPER_V1"}:
+        if (decision.get("directional_admission") or {}).get("version") != profile:
+            return False
     return True
 
 
@@ -2033,6 +2080,15 @@ def ensure_all() -> Dict[str, Any]:
         recovered = recover_frozen_pending_touch(item, str(cfg.get("symbol") or ""), now)
         if recovered is not None:
             pending, point = recovered
+            clock_reason = participation_point_authorization_reason(item, pending, point, policy)
+            if clock_reason:
+                # Revalidate the thesis below; never use a predecessor's quote
+                # to open a successor after preflight renewed authorization.
+                report["actions"].append({"instrument_id": iid,
+                    "action": "reject_preexisting_entry_authorization", "reason": clock_reason})
+                recovered = None
+        if recovered is not None:
+            pending, point = recovered
             if (iid == "eurusd" and ma_structure.band_reentry_conflicts(
                 h1_band_context, str((pending.get("decision") or {}).get("direction") or ""),
                 execution_at=parse_dt(point.get("timestamp")))):
@@ -2225,6 +2281,12 @@ def ensure_all() -> Dict[str, Any]:
                 report["actions"].append({"instrument_id": iid, "action": "wait_for_cb_safe_entry",
                     "reason": cb_fill_reason, "price_observed_at": point.get("timestamp")})
                 continue
+        clock_reason = participation_point_authorization_reason(item, pending, point, policy)
+        if clock_reason:
+            item["execution_price_engine"] = epe.blocked(clock_reason, mode=execution_mode, instrument="WES")
+            report["actions"].append({"instrument_id": iid,
+                "action": "wait_for_post_authorization_entry_evidence", "reason": clock_reason})
+            continue
         point, execution_verification = epe_verified_entry_point(pending, point, now)
         if point is None:
             item["execution_price_engine"] = execution_verification

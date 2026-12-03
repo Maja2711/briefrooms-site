@@ -58,15 +58,14 @@ permissions:
   contents: write
   actions: read
 
-concurrency:
-  group: investment-weekly-positions
-  cancel-in-progress: false
-
 jobs:
   validate-wes-push:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: weekly-engine-star-validation
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -91,6 +90,9 @@ jobs:
     if: github.event_name != 'push' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'push'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: investment-weekly-positions
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:

@@ -39,16 +39,14 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  # Serialize every WES writer so state + outbox commits cannot race.
-  group: investment-weekly-positions
-  cancel-in-progress: false
-
 jobs:
   validate-push-handoff:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: wes-live-execution-validation
+      cancel-in-progress: false
     permissions:
       contents: read
     steps:
@@ -71,12 +69,15 @@ jobs:
   execute:
     if: github.event_name != 'push' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 8
+    concurrency:
+      group: investment-weekly-positions
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

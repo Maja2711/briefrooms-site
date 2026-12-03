@@ -85,6 +85,36 @@ class SPXContinuousPaperTests(unittest.TestCase):
             self.assertIsNone(v5._canonical_live_entry_point(pending,now))
         self.assertIsNone(v5.epe_verified_entry_point(pending,{**point,"timestamp":(now-timedelta(minutes=10)).isoformat()},now)[0])
 
+    def test_participation_successor_rejects_pre_authorization_prices_all_instruments(self):
+        policy, now, fresh, weekly, decision, context = self.fixture()
+        policy["weekly_paper_participation"] = {"enabled": True, "policy": v5.PARTICIPATION_VERSION,
+            "scope": ["eurusd", "btcusd", "sp500_futures"], "real_broker_orders": False}
+        for iid in ("eurusd", "btcusd", "sp500_futures"):
+            with self.subTest(iid=iid):
+                qualified = v5.no_trade({**decision, "instrument_id": iid}, fresh, weekly, policy, context)
+                auth = {"authorized_at": now.isoformat(),
+                        "expires_at": (now + timedelta(minutes=15)).isoformat(),
+                        "directional_admission_passed": True, "candidate": qualified}
+                item = {"instrument_id": iid, "wes_entry_authorization": auth}
+                pending = {"decision": qualified, "decided_at": now.isoformat(),
+                           "decision_id": "synthetic-test-only"}
+                settled = (now + timedelta(minutes=5)).isoformat()
+                reason = v5.participation_point_authorization_reason
+                self.assertEqual("participation_price_predates_current_authorization_or_decision",
+                    reason(item, pending, {"timestamp": (now - timedelta(minutes=1)).isoformat()}, policy))
+                self.assertEqual("participation_price_predates_current_authorization_or_decision",
+                    reason(item, pending, {"timestamp": settled,
+                           "bar_open_at": (now - timedelta(minutes=1)).isoformat()}, policy))
+                self.assertEqual("participation_price_after_current_authorization",
+                    reason(item, pending, {"timestamp": (now + timedelta(minutes=16)).isoformat()}, policy))
+                self.assertIsNone(reason(item, pending, {"timestamp": settled, "bar_open_at": now.isoformat()}, policy))
+                successor = {**pending, "decided_at": (now + timedelta(minutes=7)).isoformat()}
+                self.assertEqual("participation_price_predates_current_authorization_or_decision",
+                    reason(item, successor, {"timestamp": settled}, policy))
+                wrong = {**auth, "candidate": {**qualified, "direction": "short"}}
+                self.assertEqual("participation_authorization_mismatch",
+                    reason({**item, "wes_entry_authorization": wrong}, pending, {"timestamp": settled}, policy))
+
     def test_weekly_participation_scope_and_market_price_all_three(self):
         policy,now,fresh,weekly,decision,context=self.fixture()
         policy["weekly_paper_participation"]={"enabled":True,"policy":v5.PARTICIPATION_VERSION,
