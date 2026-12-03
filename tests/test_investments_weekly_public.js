@@ -512,17 +512,18 @@ test('open state without entry price remains fail-closed', async () => {
   );
 });
 
-function assertFlatCard(html) {
+function assertFlatCard(html, lang = 'pl') {
   const cards = [...html.matchAll(/<article class="card neutral" data-executed-state="flat">([\s\S]*?)<\/article>/g)];
   assert.ok(cards.length > 0);
   for (const [, card] of cards) {
     assert.match(card, /<div class="now">/);
-    assert.doesNotMatch(card, /<h3>|<dl|<dt>|MARKET|LONG|SHORT|NO TRADE|10000|10[\s,]000/);
+    assert.match(card, lang === 'pl' ? /<h3>Brak otwartej pozycji<\/h3>/ : /<h3>No open position<\/h3>/);
+    assert.doesNotMatch(card, /<dl|<dt>|MARKET|LONG|SHORT|NO TRADE|10000|10[\s,]000/);
   }
   return cards.length;
 }
 
-test('PL and EN: flat EURUSD MARKET, BTC LIMIT and SPX monitoring show only instrument and live quote', async () => {
+test('PL and EN: flat EURUSD MARKET, BTC LIMIT and SPX monitoring show flat label, instrument and live quote', async () => {
   const week = validWeek();
   week.market_window = { exit_target_local: '2099-09-25T22:00:00Z' };
   week.instruments = ['eurusd', 'btcusd', 'sp500_futures'].map((instrument_id, index) => ({
@@ -540,6 +541,6 @@ test('PL and EN: flat EURUSD MARKET, BTC LIMIT and SPX monitoring show only inst
   }));
   for (const lang of ['pl', 'en']) {
     const { elements } = await renderWithLive({ updatedAt: new Date().toISOString(), week, lang });
-    assert.equal(assertFlatCard(elements.app.innerHTML), 3);
+    assert.equal(assertFlatCard(elements.app.innerHTML, lang), 3);
   }
 });
