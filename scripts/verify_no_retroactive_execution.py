@@ -17,7 +17,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -296,6 +298,109 @@ def _is_eurusd_open_summary(path: str, pointer: str, row: dict[str, Any]) -> boo
     return True
 
 
+def _verified_preexisting_wes_decision(
+    path: str, pointer: str, row: dict[str, Any], before: Any,
+    baseline_ref: str, run_started_at: datetime,
+) -> bool:
+    """Recognize only a previously committed, still-valid sealed Weekly plan.
+
+    All other events keep the original fail-closed clock handling. Never trust
+    a current-run flag or a timestamp alone as proof of a persisted decision.
+    """
+    match = re.fullmatch(r"data/investments/weekly/(\d{4}-W\d{2})\.json", path)
+    if not match or not re.fullmatch(r"\$\.instruments\[\d+\]", pointer):
+        return False
+    if not isinstance(before, dict) or before.get("week_id") != match[1]:
+        return False
+    iid = row.get("instrument_id")
+    if iid not in {"eurusd", "btcusd", "sp500_futures"}:
+        return False
+    prior = [x for x in before.get("instruments", []) if isinstance(x, dict) and x.get("instrument_id") == iid]
+    if len(prior) != 1 or prior[0].get("entry_price") is not None:
+        return False
+    pending = prior[0].get("pending_entry_decision")
+    auth = prior[0].get("wes_entry_authorization")
+    if not isinstance(pending, dict) or not isinstance(auth, dict):
+        return False
+    decision = pending.get("decision")
+    plan = pending.get("entry_price_plan")
+    epe = row.get("execution_price_engine")
+    if not all(isinstance(x, dict) for x in (decision, plan, epe)):
+        return False
+    policy = decision.get("weekly_paper_participation") or {}
+    admission = decision.get("directional_admission") or {}
+    auth_admission = (auth.get("candidate") or {}).get("directional_admission") or {}
+    if not (policy.get("policy") == "WEEKLY_PAPER_PARTICIPATION_V1" and policy.get("paper_only") is True
+            and admission.get("version") == "WEEKLY_PAPER_PARTICIPATION_V1" and admission.get("passed") is True
+            and decision.get("execution_authority") == "champion_execution"
+            and auth.get("directional_admission_passed") is True
+            and auth_admission.get("version") == "WEEKLY_PAPER_PARTICIPATION_V1"
+            and auth_admission.get("passed") is True):
+        return False
+    if not (row.get("direction") in {"long", "short"}
+            and row.get("direction") == decision.get("direction") == plan.get("direction")
+            == (auth.get("candidate") or {}).get("direction") == epe.get("direction")
+            and decision.get("strategy_id") and decision.get("strategy_id") == (auth.get("candidate") or {}).get("strategy_id")
+            and plan.get("instrument_id") == iid and row.get("entry_price_plan_frozen") == plan
+            and epe.get("verified") is True and epe.get("status") == "VERIFIED"):
+        return False
+    entry, decided, start, expires, authorized, auth_expires, observed = map(parse_ts, (
+        _entry_ts(row), pending.get("decided_at"), plan.get("entry_not_before"), plan.get("expires_at"),
+        auth.get("authorized_at"), auth.get("expires_at"), epe.get("observed_at")))
+    if not all((entry, decided, start, expires, authorized, auth_expires, observed)):
+        return False
+    if not (decided < run_started_at and decided == parse_ts(_decision_ts(row))
+            and entry == observed and max(start, decided, authorized) <= entry <= min(expires, auth_expires)):
+        return False
+    checked = parse_ts(epe.get("checked_at"))
+    if not checked or checked < max(entry, run_started_at):
+        return False
+    if epe.get("bar_open_at") and (parse_ts(epe["bar_open_at"]) is None
+            or parse_ts(epe["bar_open_at"]) < max(start, decided, authorized)):
+        return False
+    try:
+        price = float(row["entry_price"])
+        if not math.isfinite(price) or price <= 0:
+            return False
+        if plan.get("execution_mode") == "market_now":
+            if epe.get("mode") != "MARKET_NOW" or float(epe["execution_price"]) != price:
+                return False
+        elif plan.get("execution_mode") == "limit_pullback":
+            if epe.get("mode") != "CANONICAL_LIVE_TARGET" or float(epe["target_price"]) != price or float(plan["target_price"]) != price:
+                return False
+        else:
+            return False
+    except (TypeError, ValueError, KeyError):
+        return False
+    keys = (("entry_decision_id", "decision_id"), ("entry_decision_payload_hash", "payload_hash"),
+            ("entry_decision_ledger_record_hash", "ledger_record_hash"))
+    if not all(pending.get(old) and row.get(new) == pending[old] for new, old in keys):
+        return False
+    # Both the pending row and its immutable hash-chain record must be present
+    # in the *baseline Git commit*, not merely in the current worktree.
+    try:
+        try:
+            from scripts import wes_decision_ledger as ledger
+        except ModuleNotFoundError:
+            import wes_decision_ledger as ledger
+        baseline_ledger = _load_ref("data/investments/wes_decision_ledger.json", baseline_ref)
+        if not isinstance(baseline_ledger, dict):
+            return False
+        ledger.verify_ledger_payload(baseline_ledger)
+        ledger.assert_pending_integrity(pending)
+        records = [x for x in baseline_ledger["records"] if x.get("decision_id") == pending["decision_id"]]
+        if len(records) != 1:
+            return False
+        record = records[0]
+        return (record.get("week_id") == match[1] and record.get("instrument_id") == iid
+                and record.get("decided_at") == pending.get("decided_at")
+                and record.get("payload_hash") == pending["payload_hash"]
+                and record.get("record_hash") == pending["ledger_record_hash"]
+                and record.get("payload") == ledger.payload_from_pending(pending))
+    except (ValueError, TypeError, KeyError, RuntimeError):
+        return False
+
+
 def verify_file(path: str, baseline_ref: str, run_started_at: datetime) -> list[str]:
     current = _load_worktree(path)
     if not _path_is_canonical(path, current):
@@ -322,7 +427,8 @@ def verify_file(path: str, baseline_ref: str, run_started_at: datetime) -> list[
                 decision_at=decision_at,
                 run_started_at=run_started_at,
                 fill_persisted_before_run=False,
-                decision_persisted_before_run=False,
+                decision_persisted_before_run=_verified_preexisting_wes_decision(
+                    path, pointer, row, before, baseline_ref, run_started_at),
                 mode="LIVE",
                 max_market_data_lag=MAX_LIVE_MARKET_DATA_LAG,
             )
