@@ -1,0 +1,268 @@
+/* Weekly Trading only — BriefRooms Data Terminal (Taste Skill).
+   Brand navy/cyan retained; the canvas uses one-line selection, quiet surfaces
+   and a compact execution blotter. The public quote/ticket DOM hooks are intact. */
+body.weekly-terminal {
+  --wt-ground: #09131e;
+  --wt-surface: #101d29;
+  --wt-raised: #142330;
+  --wt-line: #2a3a48;
+  --wt-ink: #eef5fa;
+  --wt-muted: #a4b7c8;
+  --wt-accent: #69ddd3;
+  background: var(--wt-ground);
+  color: var(--wt-ink);
+  font-variant-numeric: tabular-nums;
+}
+.weekly-terminal::before { display: none; }
+.weekly-terminal .wrap { max-width: 1320px; padding: 22px 32px 30px; }
+.weekly-terminal .hero,
+.weekly-terminal #app .panel,
+.weekly-terminal #app .card {
+  background: var(--wt-surface);
+  border: 1px solid var(--wt-line);
+  border-radius: 10px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.weekly-terminal .hero {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 20px;
+}
+.weekly-terminal .hero .pill {
+  grid-column: 1;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--wt-muted);
+  font-weight: 500;
+  font-size: 13px;
+}
+.weekly-terminal .hero h1 {
+  grid-row: 2;
+  grid-column: 1;
+  background: none;
+  color: var(--wt-ink);
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  margin: 0;
+}
+.weekly-terminal .hero .lead {
+  grid-row: 2;
+  grid-column: 2;
+  margin: 0;
+  font-size: 12px;
+  color: var(--wt-muted);
+  text-align: right;
+  max-width: 460px;
+}
+.weekly-terminal .switcher { gap: 24px; margin: 0; border-bottom: 1px solid var(--wt-line); }
+.weekly-terminal .switcher a,
+.weekly-terminal .switcher a.active,
+.weekly-terminal .switcher a:hover,
+.weekly-terminal .switcher a:active {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  color: var(--wt-muted);
+  box-shadow: none;
+  backdrop-filter: none;
+  filter: none;
+  transform: none;
+  min-height: 44px;
+  padding: 0;
+  font-weight: 550;
+}
+.weekly-terminal .switcher a::before,
+.weekly-terminal .switcher a::after { display: none; }
+.weekly-terminal .switcher a.active { color: var(--wt-ink); border-bottom-color: var(--wt-accent); }
+.weekly-terminal .switcher a:hover { color: var(--wt-ink); }
+.weekly-terminal .section-title { font-size: 20px; font-weight: 650; margin: 20px 0 12px; }
+.weekly-terminal #app .panel { padding: 16px; margin: 12px 0; }
+.weekly-terminal #app .panel h2 { font-size: 17px; font-weight: 650; margin: 0 0 12px; }
+.weekly-terminal #app .weekly-week-selector { padding: 0 10px; background: transparent; border: 0; }
+.weekly-terminal .week-tabs { gap: 6px 20px; }
+.weekly-terminal .week-tab {
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--wt-muted);
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+}
+.weekly-terminal .week-tab.active {
+  color: var(--wt-ink);
+  background: none;
+  border-bottom-color: var(--wt-accent);
+}
+.weekly-terminal .week-tab:hover { color: var(--wt-ink); border-bottom-color: var(--wt-muted); }
+.weekly-terminal :is(.week-tab, .switcher a, .history summary, .wes-about-details summary, .back):focus-visible {
+  outline: 2px solid var(--wt-accent);
+  outline-offset: 4px;
+}
+.weekly-terminal #app .weekly-positions { padding: 16px; }
+.weekly-terminal #app .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
+.weekly-terminal #app .cards > .card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr);
+  align-items: center;
+  gap: 10px 20px;
+  background: #0b1722;
+  border: 1px solid var(--wt-line);
+  padding: 14px 18px;
+  color: var(--wt-ink);
+  min-width: 0;
+}
+.weekly-terminal .card .head { margin: 0; align-self: center; }
+.weekly-terminal .card .head p {
+  text-transform: none;
+  letter-spacing: 0;
+  text-shadow: none;
+  color: var(--wt-ink);
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 650;
+  margin: 0 0 4px;
+}
+.weekly-terminal .card .head h3 { display: flex; font-size: 13px; font-weight: 550; line-height: 1.4; color: var(--wt-muted); gap: 8px; }
+.weekly-terminal .card[data-executed-state="flat"] .head h3 { display: block; color: var(--wt-muted); }
+.weekly-terminal .card[data-executed-state="open"] .head h3 { color: var(--wt-ink); }
+.weekly-terminal .card .now {
+  min-width: 0;
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: right;
+}
+.weekly-terminal .card .now span,
+.weekly-terminal .card .now small { color: var(--wt-muted); font-size: 12px; line-height: 1.3; }
+.weekly-terminal .card .now strong {
+  color: var(--wt-ink);
+  font-size: clamp(23px, 2.3vw, 30px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -.025em;
+  margin: 0;
+}
+.weekly-terminal .card .grid {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 16px;
+  border-top: 1px solid var(--wt-line);
+  padding-top: 4px;
+  margin: 0;
+}
+.weekly-terminal .card .cell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--wt-line);
+  border-radius: 0;
+  padding: 10px 0;
+  box-shadow: none;
+}
+.weekly-terminal .card .cell.big { grid-column: auto; }
+.weekly-terminal .card .cell:nth-last-child(-n+4) { border-bottom: 0; padding-bottom: 0; }
+.weekly-terminal .card .cell dt,
+.weekly-terminal .kpi span {
+  color: var(--wt-muted);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.weekly-terminal .card .cell dd { margin: 0; font-size: 15px; font-weight: 600; color: var(--wt-ink); line-height: 1.4; }
+.weekly-terminal .card .cell dd.positive, .weekly-terminal .kpi .positive { color: #82e3ab; }
+.weekly-terminal .card .cell dd.negative, .weekly-terminal .kpi .negative { color: #ff94a7; }
+.weekly-terminal .card .cell dd.neutral, .weekly-terminal .kpi .neutral { color: var(--wt-muted); }
+.weekly-terminal .card .cell .trade-time { color: var(--wt-muted); font-size: 12px; font-weight: 450; }
+.weekly-terminal .card.integrity-withheld .grid,
+.weekly-terminal .card.integrity-corrected .grid { grid-template-columns: minmax(0, 1fr); }
+.weekly-terminal .br-weekly-position-state {
+  min-height: 20px;
+  padding: 0 7px;
+  font-size: 11px;
+  letter-spacing: 0;
+  font-weight: 600;
+  background: transparent;
+  box-shadow: none;
+}
+.weekly-terminal .br-weekly-position-state::before { width: 6px; height: 6px; flex-basis: 6px; box-shadow: none; }
+.weekly-terminal .br-weekly-status-open { color: #82e3ab !important; text-shadow: none; }
+.weekly-terminal .summary-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; }
+.weekly-terminal .kpi {
+  padding: 6px 16px 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.weekly-terminal .kpi + .kpi { border-left: 1px solid var(--wt-line); padding-inline-start: 20px; }
+.weekly-terminal .kpi strong { font-size: 25px; font-weight: 600; margin: 5px 0; }
+.weekly-terminal .kpi small { font-size: 12px; color: var(--wt-muted); }
+.weekly-terminal .history { border-top: 1px solid var(--wt-line); margin-top: 12px; padding-top: 8px; }
+.weekly-terminal .history summary { margin: 0; padding: 10px 0; color: var(--wt-accent); font-size: 14px; font-weight: 550; }
+.weekly-terminal .history th { text-transform: none; letter-spacing: 0; color: var(--wt-muted); font-size: 12px; }
+.weekly-terminal .history :is(th,td):nth-child(n+4) { text-align: right; }
+.weekly-terminal #app .governance-panel { padding: 12px 16px; }
+.weekly-terminal .wes-about-details { margin: 0; padding: 0; border: 0; }
+.weekly-terminal .wes-badge { background: none; border: 1px solid var(--wt-line); color: var(--wt-accent); box-shadow: none; border-radius: 6px; font-size: 12px; padding: 6px 8px; min-width: 42px; }
+.weekly-terminal .wes-identity-copy b { font-size: 14px; font-weight: 650; }
+.weekly-terminal .wes-identity-copy small { font-size: 12px; color: var(--wt-muted); }
+.weekly-terminal .wes-about-toggle { color: var(--wt-accent); font-size: 13px; font-weight: 550; }
+.weekly-terminal .wes-about-body, .weekly-terminal .governance-rule { border-radius: 8px; background: var(--wt-ground); border-color: var(--wt-line); }
+.weekly-terminal .legal, .weekly-terminal footer { color: var(--wt-muted); }
+.weekly-terminal .back { font-weight: 550; font-size: 14px; color: var(--wt-accent); }
+@media (max-width: 1050px) {
+  .weekly-terminal .wrap { padding: 18px 22px 26px; }
+  .weekly-terminal .card .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 650px) {
+  .weekly-terminal .wrap { padding: 16px 14px 24px; }
+  .weekly-terminal .hero { display: block; }
+  .weekly-terminal .hero h1 { font-size: 24px; margin: 4px 0; }
+  .weekly-terminal .hero .lead { text-align: left; }
+  .weekly-terminal .switcher { gap: 16px; }
+  .weekly-terminal .switcher a { font-size: 12px; }
+  .weekly-terminal #app .panel { padding: 12px; }
+  .weekly-terminal #app .weekly-week-selector { padding: 0; }
+  .weekly-terminal .week-tabs { column-gap: 14px; }
+  .weekly-terminal #app .cards > .card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 12px; }
+  .weekly-terminal .card .head p { font-size: 14px; }
+  .weekly-terminal .card .head h3 { font-size: 12px; }
+  .weekly-terminal .card .now strong { font-size: 22px; overflow-wrap: anywhere; }
+  .weekly-terminal .card .now small { font-size: 12px; }
+  .weekly-terminal .card .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+  .weekly-terminal .card .cell:nth-last-child(-n+4) { border-bottom: 1px solid var(--wt-line); padding-bottom: 10px; }
+  .weekly-terminal .card .cell:nth-last-child(-n+2) { border-bottom: 0; padding-bottom: 0; }
+  .weekly-terminal .card .cell dd { font-size: 14px; }
+  .weekly-terminal .kpi strong { font-size: 21px; }
+  .weekly-terminal .kpi + .kpi { padding-inline-start: 12px; }
+  .weekly-terminal .wes-identity { gap: 8px; }
+  .weekly-terminal .wes-about-details>summary { gap: 8px; }
+  .weekly-terminal .wes-about-toggle { font-size: 12px; max-width: 74px; text-align: right; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .weekly-terminal .switcher a, .weekly-terminal .week-tab { transition: none; }
+}

@@ -544,3 +544,15 @@ test('PL and EN: flat EURUSD MARKET, BTC LIMIT and SPX monitoring show flat labe
     assert.equal(assertFlatCard(elements.app.innerHTML, lang), 3);
   }
 });
+
+test('terminal prioritizes selected-week tickets before performance history in both languages', async () => {
+  for (const lang of ['pl', 'en']) {
+    const { elements } = await renderWithLive({ updatedAt: new Date().toISOString(), lang });
+    const html = elements.app.innerHTML;
+    const selector = html.indexOf('weekly-week-selector');
+    const positions = html.indexOf('weekly-positions');
+    const performance = html.indexOf('weekly-performance');
+    assert.ok(selector >= 0 && selector < positions && positions < performance);
+    assert.match(html, /<details class="history">/);
+  }
+});
