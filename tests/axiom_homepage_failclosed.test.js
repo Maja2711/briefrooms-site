@@ -31,6 +31,7 @@ function element(tag) {
         const parent = this.querySelector(parentSelector);
         return parent?.children.find(child => child.tag === childTag) ?? null;
       }
+      if (selector === 'h1') return this.children.find(child => child.tag === 'h1') ?? null;
       if (!selector.startsWith('.')) return null;
       const className = selector.slice(1);
       const descendants = [...this.children];
@@ -44,15 +45,21 @@ function element(tag) {
   };
 }
 
-function run(fetcher) {
+function run(fetcher, lang = 'pl') {
   const head = element('main');
+  const box = element('div');
+  const heading = element('h1');
+  heading.textContent = lang === 'pl' ? 'Najnowsze briefy' : 'Latest briefs';
+  const oldEyebrow = element('span');
+  oldEyebrow.className = 'home-intelligence-eyebrow';
+  box.append(heading, oldEyebrow);
   const styles = element('head');
   const document = {
-    documentElement: { lang: 'pl' },
+    documentElement: { lang },
     body: element('body'),
     head: styles,
     getElementById() { return null; },
-    querySelector(selector) { return selector === '.main-head' ? head : null; },
+    querySelector(selector) { return selector === '.main-head' ? head : selector === '.main-head .section-head > div' ? box : null; },
     createElement: element
   };
   const calls = [];
@@ -64,7 +71,7 @@ function run(fetcher) {
       return fetcher(...args);
     }
   });
-  return { head, calls };
+  return { head, calls, heading, box, styles };
 }
 
 const today = new Intl.DateTimeFormat('en-CA', {
@@ -124,3 +131,17 @@ test('partial response never disguises a historical sentence as current', async 
   await flush();
   assert.equal(head.querySelector('.axiom-thought__signature').children[1].textContent, 'BriefRooms · Archiwum 2026-09-24');
 });
+
+for (const [lang, title] of [['pl', 'Najnowsze briefy'], ['en', 'Latest briefs']]) {
+  test(`uses one concise homepage heading and an in-flow AXIOM quote (${lang})`, async () => {
+    const { head, heading, box, styles } = run(async () => ({ok:true,json:async()=>valid}), lang);
+    await flush();
+    assert.equal(heading.textContent,title);
+    assert.equal(box.querySelector('.home-intelligence-eyebrow'),null);
+    assert.ok(head.querySelector('.axiom-thought'));
+    const css = styles.children[0].textContent;
+    assert.match(css,/grid-row:1\/span 2;position:static/);
+    assert.match(css,/@media\(max-width:1100px\)/);
+    assert.doesNotMatch(css,/\.axiom-thought\{position:absolute/);
+  });
+}
