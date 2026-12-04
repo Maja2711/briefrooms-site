@@ -1,17 +1,17 @@
 {
   "schema_version": "gpw-daily-learning-v1",
-  "updated_at": "2026-12-04T23:46:02+01:00",
-  "resolved_trades": 43,
+  "updated_at": "2026-12-05T00:42:31+01:00",
+  "resolved_trades": 44,
   "adaptation_active": true,
   "minimum_sample": 8,
   "method": "bayesian_shrinkage_historical_overlay_v1",
   "automatic_weight_changes": false,
-  "global_average_r": 0.099,
-  "recent_average_r": 0.248,
+  "global_average_r": 0.108,
+  "recent_average_r": 0.297,
   "recent_window": 20,
-  "win_rate": 0.4884,
-  "stop_rate": 0.3953,
-  "target_rate": 0.2326,
+  "win_rate": 0.5,
+  "stop_rate": 0.3864,
+  "target_rate": 0.2273,
   "sector_expectancy": [
     {
       "sector": "banki",
@@ -27,9 +27,9 @@
     },
     {
       "sector": "energia",
-      "sample": 2,
-      "average_r": 0.5,
-      "shrunk_r": 0.083
+      "sample": 3,
+      "average_r": 0.509,
+      "shrunk_r": 0.117
     },
     {
       "sector": "gry",
@@ -57,18 +57,41 @@
     }
   ],
   "last_lesson": {
-    "date": "2026-11-13",
-    "symbol": "ALE",
-    "sector": "handel internetowy",
-    "return_percent": 0.057,
-    "r_multiple": 0.142,
+    "date": "2026-12-02",
+    "symbol": "PGE",
+    "sector": "energia",
+    "return_percent": 1.95,
+    "r_multiple": 0.526,
     "exit_reason": "koniec_horyzontu",
-    "lesson": "ALE: horyzont zakończył się dodatnio (0.14R). Wynik zasila oczekiwaną skuteczność podobnych układów po shrinkage."
+    "lesson": "PGE: horyzont zakończył się dodatnio (0.53R). Wynik zasila oczekiwaną skuteczność podobnych układów po shrinkage."
   },
   "guardrails": {
     "weights_frozen": true,
     "historical_component_weight_percent": 10.0,
     "max_historical_score_adjustment": 12.0,
     "single_trade_weight_mutation": false
-  }
+  },
+  "event_expectancy": [
+    {
+      "event_type": "earnings",
+      "label": "wyniki / raport okresowy",
+      "sample": 1,
+      "minimum_sample": 6,
+      "active": false,
+      "average_r": 1.792,
+      "shrunk_r": 0.0,
+      "catalyst_adjustment": 0.0
+    },
+    {
+      "event_type": "regulatory",
+      "label": "regulacja / spór prawny",
+      "sample": 1,
+      "minimum_sample": 6,
+      "active": false,
+      "average_r": 1.799,
+      "shrunk_r": 0.0,
+      "catalyst_adjustment": 0.0
+    }
+  ],
+  "event_learning_method": "event_family_bayesian_shrinkage_v1"
 }
