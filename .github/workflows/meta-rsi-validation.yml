@@ -34,3 +34,30 @@ jobs:
           python -m unittest discover -s tests -p 'test_brs_engineering_*.py' -v
           python -m unittest -v tests.test_brs_self_healing tests.test_brs_independent_verifier tests.test_brs_release_coordinator tests.test_wes_blocker_watchdog tests.test_wes_blocker_diagnostic_classes
           python scripts/validate_architecture_bootstrap.py
+
+  stock-main-baseline:
+    if: github.event_name == 'pull_request' && github.event.pull_request.number == 1155
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d9b768385c78d091d0aedf09392c62da0f712b65
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          git rev-parse HEAD
+          python -m pip install playwright==1.54.0
+          python -m playwright install chromium
+      - name: Replay the unchanged Stock Trading UI audit on the original main base
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/stock-trading-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/pl/inwestycje/stock-trading.html >/dev/null; then break; fi
+            sleep 1
+          done
+          python -u scripts/audit_stock_trading_ui.py
