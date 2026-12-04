@@ -1,6 +1,6 @@
 # BriefRooms Canonical Architecture Map — EN
 
-**Map version:** 1.54
+**Map version:** 1.55
 
 **Snapshot date:** 2026-11-11
 
@@ -320,6 +320,12 @@ After a successful active `Stock Trading v2 Continuous Discovery` cycle, the wor
 | `LE-10` | Shared Learning Loop v2 Diagnostics | Shared read-only primitives: ex-ante decision quality, ex-post outcome quality, near-miss/shadow, calibration/model-ablation/evidence-delta diagnostics | `scripts/learning_loop_v2.py`, `scripts/learning_loop_v2_observer.py`; challenger/observer has zero production authority and does not rewrite decisions or thresholds |
 | `LE-11` | BriefRooms Evolution Controller | Canonical lifecycle above the fabric: `EvolutionCandidate -> PromotionGate -> ProductionVersion -> monitor -> RollbackEvent/retirement`; connects Belief calibration, v3, Evidence Patterns, Experience Store and trading regret without taking execution authority | `scripts/briefrooms_evolution_contracts.py`, `scripts/briefrooms_evolution_controller.py`, `.github/workflows/briefrooms-evolution-controller.yml`, `docs/BRIEFROOMS_EVOLUTION_CONTROLLER_EN.md`; bounded write for Belief overlay/v3 registry, Stock Trading only through main-owned Component Promotion |
 
+### Meta-RSI / BAES — implementation candidate #1154
+
+The existing Harness is extended: `brs_engineering_checkpoint.py` stores attempts in the SAME private SQLite database as tasks/DAG. Identity binds component, code hash, failure fingerprint, input hash and method. Reservation precedes tool invocation transactionally; unfinished/expired leases require reconciliation, and a failed method under identical conditions cannot replay. An evidenced transient permits one retry after backoff within the frozen problem budget. Builders record PARTIAL for a tested candidate, never production SUCCESS_PROVEN. Missing durable private storage blocks repair; an Actions artifact is not cross-run memory. No additional scheduler or trading writer.
+
+The #1134 verifier is a separate main-owned read-only exact-SHA consumer repeating sandbox red/green; it grants neither review nor release authority. Activation remains blocked pending authorized bootstrap, independent review/CI, branch protection, verified runner/authentication and a prospective end-to-end incident. LE-11 receives no automatic engineering-promotion adapter. TR-05/LE-08/LE-09 adds diagnostic labels only: source/authorization/execution evidence, valid FLAT and unknown economic effect. No new fills, outcomes, promotions or Daily changes. Impact, migration and rollback contract: `docs/BRs_META_RSI_IMPLEMENTATION.md`.
+
 ### Canonical evolution loop
 
 ```text
@@ -377,6 +383,8 @@ The publication layer **must not become a hidden authority source for a decision
 
 ### CT-01 — hard public-news freshness invariant
 
+**CT-01 / IN-01 — News Editorial Guardian (BRs autonomous oversight):** `scripts/news_editorial_guard.py` checks qualified PL/EN candidates before ranking (including last-good/carry), selected desks and the combined homepage/reserve. It detects matching source URLs/canonical events, known factual frames, strongly anchored paraphrases and interview previews superseded by actual attributed reporting (guest, programme, publication order, time window, attribution). Confirmed duplicates are removed by the existing publisher; underfill is preferable to blocking an edition. Hourly `validate_live_news_health.py` independently reviews emitted feeds and records evidence and publication marker in the existing health report. Existing audit/recovery retains incident and redispatch authority. No independent news writer, source/date mutation, trading authority or automatic policy promotion. One real event per card, not one card per person. Tests: `tests/test_news_editorial_guard.py`; contract `docs/NEWS_EDITORIAL_GUARDIAN.md`. `.codex/agents/news_editorial_guard.toml` is a dedicated read-only Engineering Harness reviewer, not a runtime scheduler.
+
 **Urgent news — isolated 15-minute lane:** `.github/workflows/publish-urgent-news.yml` runs `scripts/publish_urgent_news.py` at UTC minutes 02/17/32/47. Only selected PL/EN RSS feeds are sampled, applying the existing editorial quality gate, source timestamps no older than 75 minutes, material-event classification, lineage, Event Intelligence v4 and Claim Intelligence. Admission needs one direct primary institution or two independent evidence roots. Only `data/news/urgent.json` and `data/news/urgent_state.json` are updated. `scripts/urgent-news-live.js` renders up to three events in an independent rail, polled every three minutes with a 45-minute heartbeat and 90-minute exposure cap. It cannot alter the 6–15 section cards, 12-card homepage, canonical hourly publication or Belief/trading authority. No verified event means no urgent rail (fail-closed). GitHub Actions cron is best effort, not a hard 15-minute SLA.
 
 
@@ -388,6 +396,10 @@ The publication layer **must not become a hidden authority source for a decision
 Every publicly visible news card — section pages `/pl/aktualnosci` / `/en/news`, homepage, and homepage reserve — shares one exposure clock. Maximum public display time is **24 hours**. The source `published_at` must also be no older than 24 hours. Canonical fields are `news_first_seen_at` and `news_expires_at`; legacy homepage fields remain compatibility aliases only. After expiry a story is removed rather than retained to preserve card counts. **Freshness > fullness**: section/homepage underfill is allowed, stale backfill is forbidden. The guard runs server-side before static rendering and again in `news-live.js` so a failed subsequent refresh cannot keep an expired story visible in the browser.
 
 ## 9. Runtime / automation layer
+
+**BAES — integrated engineering pilot:** PR #1132 includes Harness (#1128), Guardian (#1129), Self-Healing, Persistent Orchestrator (#1133) and Release Coordinator (#1137). One DAG and persistent SQLite queue for the supervised agent-profile pilot; newsroom runtime creates bounded PRs and a separate release lane checks gates. Codex pilot is not approval or activation evidence. Contract and open gates: `docs/BRs_BAES_INTEGRATION.md`.
+
+**BRs Release Coordinator (CT-01 / IN-01 pilot, Engineering Harness tooling):** `scripts/brs_release_coordinator.py`, `.github/workflows/brs-release-coordinator.yml`. The sole dedicated automatic merge lane for owner-authorized newsroom changes: sync PR #1132 to `main`, independent auditor/architect reviews bound to current SHA, required CI and active native GitHub gates. Then observe actual main-owned workflow execution and only after runtime observation handle bounded repair PRs. Conflicts are handed to Engineering Harness, no force push, review bypass, direct main writes, data, policy/trading or promotion authority. Configuration and limitations: `docs/BRs_RELEASE_COORDINATOR.md`.
 
 `GitHub Actions` is a material part of BriefRooms runtime. Workflow families cover, among others:
 
@@ -409,6 +421,12 @@ Every publicly visible news card — section pages `/pl/aktualnosci` / `/en/news
 **Shadow Engines Observatory (`scripts/build_shadow_engines_public.py`, `.github/workflows/shadow-engines-observatory.yml`) is status-only/read-only.** It may read workflow statuses and publish the sanitized `shadow_engines_public.json` projection, but must never execute WES/Weekly, change positions, risk state or engine-owned lifecycle. An unmapped registry entry or one unavailable workflow is explicitly reported without blocking other shadow status rows. `scripts/publish_shadow_snapshot.py` writes only `data/investments/shadow_engines_public.json` with SHA-based single-file optimistic concurrency and never replaces a newer snapshot with an older one. The logically separate `.github/workflows/shadow-engines-watchdog.yml` reads remote `main` and GitHub Actions history every 5 minutes, opens a deduplicated GitHub Issue after 20 minutes of stale publication and closes it after a verified fresh report. The watchdog has `contents: read`, `actions: read`, `issues: write`; it has no execution, engine-state or promotion authority. Both workflows share GitHub Actions infrastructure, so this is not external monitoring of a total GitHub outage.
 
 **P2 source-slot recovery (`EP-05`, `EP-06`, `LE-06`, `LE-09`)**: the independent read-only watchdog may only request the existing Belief collector to collect a live, unrecorded NYSE slot from planned time +2 minutes until two minutes before its original phase ends. For regular close, attempts occur at 16:02/07/12/17 NY; the alarm still matures after +55 minutes. Queued/running collection suppresses duplicates; a completed same-phase attempt has a five-minute cooldown, while an older heartbeat cannot block a new slot. The monitor also checks failed workflow completions. Additional 20/21 UTC schedules cover EDT/EST, but GitHub Actions cannot guarantee a hard SLA. The existing collector retains exclusive source/forecast writer ownership, gates and lock. Historical gaps remain `FAIL`; no backdating, receipt overwrite, promotion, Belief writeback or execution authority. Details: `docs/P2_SHADOW_WATCHDOG_P21.md`.
+
+**CT-01 / IN-01 — Engineering Harness Self-Healing Runtime (pilot):** `scripts/brs_self_healing.py` extends `brs_engineering_loop.py` with an executable DETECT → DIAGNOSE → REPAIR → VERIFY → LEARN cycle. The main-owned hourly `brs-self-healing.yml` examines regressions and marker-matched Guardian findings; the existing Gemini adapter proposes bounded edits in only four deduplication modules plus one new test. An isolated container requires an assertion failure before repair and a passing suite after repair; a separate writer checks scope, base and exact verified commit SHA, creating only a repair PR or deduplicated escalation after at most two attempts. No automatic promotion, deployment, data, trading or main write authority. Requires PR #1128/#1129, secret configuration and independent review; see `docs/BRs_SELF_HEALING_RUNTIME.md`.
+
+**BAES — executable review bridge:** the existing Dispatcher and SQLite DAG invoke separate Gemini Audit/Architect checks for the exact scoped newsroom repair PR SHA. The main-owned read-only Release Coordinator job emits head/base and current-run-bound evidence; the writer rejects missing/stale evidence. No human approval is implied, native GitHub gates remain. Runtime is unverified until a production run.
+
+**solo-ai-v1 policy (disabled by default):** bounded newsroom repair PRs only after independently reviewed bootstrap; separate AI calls, exact SHA, CI and active native PR/status-check protection. No bypass of existing required approvals. Requires explicit owner configuration and code protection that preserves current data writers.
 
 ### State boundaries
 
