@@ -39,7 +39,7 @@ class WeeklyBrowserLiveContractTests(unittest.TestCase):
         for path in PAGES:
             html = path.read_text(encoding="utf-8")
             self.assertNotIn("eurusd-cb-risk-public.js", html)
-            self.assertIn("investments-weekly-public.js?v=weekly-flat-label-20261203", html)
+            self.assertIn("investments-weekly-public.js?v=weekly-terminal-20261203", html)
             self.assertIn("investments-wes-public.js?v=weekly-executed-only-20261203", html)
             self.assertIn("investments-weekly-position-state.js?v=weekly-tickets-only-20261120", html)
 
@@ -49,6 +49,20 @@ class WeeklyBrowserLiveContractTests(unittest.TestCase):
         self.assertNotIn("T.analysis", frontend)
         self.assertNotIn("Pokaż opis", decorator)
         self.assertNotIn("collapseAnalysis", decorator)
+
+    def test_terminal_style_is_scoped_and_bilingual(self) -> None:
+        ref = "/assets/investments-weekly-terminal.css?v=20261203-1"
+        for path in PAGES:
+            html = path.read_text(encoding="utf-8")
+            self.assertEqual(html.count(ref), 1)
+            self.assertIn('<body class="weekly-terminal">', html)
+            self.assertGreater(html.index(ref), html.index("/assets/investments-weekly-position-state.css"))
+        self.assertEqual(PAGES[0].read_bytes(), PAGES[1].read_bytes())
+        self.assertEqual(PAGES[2].read_bytes(), PAGES[3].read_bytes())
+        css = (ROOT / "assets" / "investments-weekly-terminal.css").read_text(encoding="utf-8")
+        self.assertIn('.card[data-executed-state="flat"] .head h3 { display: block;', css)
+        self.assertIn('grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start;', css)
+        self.assertIn('@media (max-width: 650px)', css)
 
     def test_browser_runtime_keeps_s_and_p_delayed_quote_visible_and_labeled(self) -> None:
         source = LIVE_SCRIPT.read_text(encoding="utf-8")
