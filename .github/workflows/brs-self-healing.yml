@@ -1,20 +1,8 @@
 name: BRs Self-Healing Runtime
 
 on:
+  # Required native status check must be emitted for every PR, not only repairs.
   pull_request:
-    paths:
-      - '.github/workflows/brs-self-healing.yml'
-      - 'scripts/brs_engineering_loop.py'
-      - 'scripts/brs_engineering_checkpoint.py'
-      - 'tests/test_brs_engineering_attempts.py'
-      - 'scripts/brs_engineering_gate.py'
-      - 'scripts/brs_self_healing.py'
-      - 'scripts/news_editorial_guard.py'
-      - 'scripts/news_semantic_event.py'
-      - 'scripts/news_story_dedupe.py'
-      - 'scripts/dedupe_home_brief_stories.py'
-      - 'tests/test_brs_self_healing.py'
-      - 'tests/test_brs_heal_*.py'
   workflow_dispatch:
   schedule:
     - cron: '51 * * * *'

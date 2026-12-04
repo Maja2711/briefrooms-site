@@ -31,6 +31,12 @@ class SelfHealingTests(unittest.TestCase):
                           "    def test_match(self):\n        self.assertTrue(match())\n",
         }
 
+    def test_native_required_controller_check_is_not_path_filtered(self):
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github/workflows/brs-self-healing.yml").read_text()
+        # A filtered workflow never emits a required check for an unrelated PR.
+        self.assertRegex(workflow, r"(?m)^  pull_request:\n  workflow_dispatch:$")
+
     def test_apply_only_scoped_source_and_new_test(self):
         plan = heal.prepare_plan(self.raw, self.root, self.sha, self.fp)
         self.assertEqual(heal.apply_plan(plan, self.root),

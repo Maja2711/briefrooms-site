@@ -70,6 +70,21 @@ negative cases, actual sandbox red/green reproduction and normal CI triggering.
 
 ## Persistent runner and read-only rehearsal
 
+**Deployment gate for the current public, personal-account repository.**
+At the 2026-12-04 preflight, `Maja2711/briefrooms-site` was public and
+owned by a User, not an Organization. GitHub's restricted runner groups are
+organization/enterprise facilities. The required group and workflow-ref ACL
+cannot be assumed to exist for this repository. Do not register an unrestricted
+repository-level self-hosted runner or replace the group with a label-only
+selector: a public PR must not be able to access the private DB or runner host.
+Keep `BRS_SELF_HEAL_RUNNER_READY` unset until an administrator demonstrates
+the required isolation. A reviewed organization runner design or a separately
+reviewed private control-plane design is required; the latter also needs
+authenticated run/artifact binding and cannot reuse a foreign receipt as proof.
+Do not transfer or change repository visibility as part of this candidate.
+[GitHub runner group documentation](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/manage-access).
+
+
 Provision a Linux runner group `brs-engineering-private` with the label
 `brs-engineering-persistent`. Restrict its use to this repository's reviewed
 `.github/workflows/brs-self-healing.yml@refs/heads/main`. On its persistent volume,

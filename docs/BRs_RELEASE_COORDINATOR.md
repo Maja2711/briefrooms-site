@@ -53,6 +53,20 @@ approve or merge its own bootstrap.
 
 ## Operational setup (owner)
 
+**2026-12-04 compatibility preflight:** Daily EUR/USD (`daily-eurusd-monitor.yml`),
+WES (`investments-wes.yml`), Stock v2 (`stock-trading-v2-production.yml`)
+and PL/EN news (`publish-news.yml`) all contain direct main pushes under
+existing production authority. These are confirmed examples, not an exhaustive
+writer inventory. Do not enforce a blanket PR-only rule until the full writer
+inventory and scoped protection design have been reviewed and exercised outside
+production. Do not add repair/release actors to a bypass list. Preserve
+risk monitoring, immutable ledgers and publication freshness during any
+migration. Required `validate-controller` now runs on every PR, with the
+existing runtime jobs remaining main-only. A required workflow with a path
+filter would otherwise leave unrelated PRs pending.
+[GitHub required checks documentation](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
+
+
 This is not active until merged, configured, and observed. The main workflow
 runs approximately every 15 minutes (GitHub cron is best effort).
 PR validation is read-only and has no release secret. Start in dry-run mode.
