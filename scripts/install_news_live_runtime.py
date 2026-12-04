@@ -18,7 +18,7 @@ VERSION = "9"
 RUNTIME_REVISION = "desk24h"
 FLOOR_VERSION = "5"
 LAB_VERSION = "1"
-INTELLIGENCE_VERSION = "1"
+INTELLIGENCE_VERSION = "2"
 TAG = f'<script src="/scripts/news-live.js?v={VERSION}&rev={RUNTIME_REVISION}" defer></script>'
 FLOOR_TAG = f'<script src="/scripts/home-card-floor.js?v={FLOOR_VERSION}" defer></script>'
 URGENT_TAG = '<script src="/scripts/urgent-news-live.js?v=1" defer></script>'
