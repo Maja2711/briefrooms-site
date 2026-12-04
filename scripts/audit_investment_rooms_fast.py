@@ -12,7 +12,7 @@ from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import sync_playwright
 
-TABS = ("overview", "portfolio", "benchmark", "agents", "projections", "rules", "brace", "analytics", "history")
+TABS = ("overview", "portfolio", "benchmark", "projections", "rules", "brace", "analytics", "history")
 BASE_URL = os.environ.get("AUDIT_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 OUTPUT_PATH = Path(os.environ.get("AUDIT_OUTPUT_PATH", "data/portfolio10k/investment_room_full_audit.json"))
 SCREENSHOT_DIR = Path(os.environ.get("AUDIT_SCREENSHOT_DIR", "artifacts/investment-room-audit"))
@@ -224,33 +224,9 @@ def audit_language(browser, language: str, url: str) -> dict:
             item = click_and_verify(page, f".i10k-side-nav [data-tab='{tab}']", tab)
             result["sidebar_tabs"].append(item)
 
-        # Test the dashboard CTA that the user actually uses to open the full tournament.
-        try:
-            page.evaluate("window.BriefRoomsInvestmentNavigation?.activate('overview', false)")
-            page.wait_for_timeout(100)
-            cta = click_and_verify(page, ".agents-wide [data-tab='agents']", "agents")
-        except PlaywrightError as exc:
-            cta = {"tab": "agents", "selector": ".agents-wide [data-tab='agents']", "passed": False, "click_error": str(exc)}
-
-        agent_cards = page.locator("#agent-cards .aitx-agent-card").count()
-        tournament_shell = page.locator("#agent-cards .aitx-shell").count()
-        agent_panel = page.locator(".i10k-panel[data-panel='agents']").first
-        agent_text = body_text(agent_panel)
         result["ai_tournament"] = {
-            "cta": cta,
-            "shells": tournament_shell,
-            "agent_cards": agent_cards,
-            "panel_visible": agent_panel.is_visible(),
-            "panel_active": "active" in (agent_panel.get_attribute("class") or "").split(),
-            "content_length": len(agent_text),
-            "has_title": "AI TOURNAMENT" in agent_text.upper(),
-            "passed": bool(
-                cta.get("passed")
-                and tournament_shell >= 1
-                and agent_cards == 5
-                and agent_panel.is_visible()
-                and "AI TOURNAMENT" in agent_text.upper()
-            ),
+            "expected_absent": True,
+            "passed": page.locator('[data-tab="agents"],[data-panel="agents"],a[href="#agents"],#agents-preview,#agent-cards').count() == 0,
         }
 
         result["passed"] = (

@@ -58,20 +58,21 @@ jobs:
             page_pl="$(curl -fsS --max-time 20 "https://briefrooms.com/pl/inwestycje/portfel-10k.html?deploy=${GITHUB_SHA}-${attempt}" || true)"
             page_en="$(curl -fsS --max-time 20 "https://briefrooms.com/en/investing/portfolio-10k.html?deploy=${GITHUB_SHA}-${attempt}" || true)"
             controller="$(curl -fsS --max-time 20 "https://briefrooms.com/scripts/portfolio-10k-dashboard.js?deploy=${GITHUB_SHA}-${attempt}" || true)"
-            if grep -q 'portfolio-10k-dashboard.js?v=9' <<<"$page_pl" \
-              && grep -q 'portfolio-10k-dashboard-en.js?v=9' <<<"$page_en" \
-              && grep -q 'ai-tournament-public.js?v=6' <<<"$page_pl" \
-              && grep -q 'ai-tournament-public.js?v=6' <<<"$page_en" \
-              && grep -q 'ai-tournament-company-profiles.js?v=2' <<<"$page_pl" \
-              && grep -q 'ai-tournament-summary.js?v=2' <<<"$page_en" \
-              && grep -q "resilient-v9" <<<"$controller"; then
-              echo "Production serves the resilient v9 controller and event-driven AI Tournament."
+            if grep -q 'portfolio-10k-dashboard.js?v=10' <<<"$page_pl" \
+              && grep -q 'portfolio-10k-dashboard-en.js?v=10' <<<"$page_en" \
+              && ! grep -q 'ai-tournament-public.js' <<<"$page_pl" \
+              && ! grep -q 'ai-tournament-public.js' <<<"$page_en" \
+              && ! grep -q 'ai-tournament-company-profiles.js' <<<"$page_pl" \
+              && ! grep -q 'ai-tournament-summary.js' <<<"$page_en" \
+              && grep -q "portfolio-10k-navigation-guard.js?v=9" <<<"$page_pl" \
+              && grep -q "portfolio-10k-navigation-guard.js?v=9" <<<"$page_en" && test -n "$controller"; then
+              echo "Production serves the 10K portfolio without AI Tournament."
               exit 0
             fi
             echo "Production not ready yet (attempt ${attempt}/30)."
             sleep 10
           done
-          echo "Production did not publish resilient v9 within five minutes."
+          echo "Production did not publish the updated 10K pages within five minutes."
           exit 1
 
       - name: Require two consecutive complete production passes

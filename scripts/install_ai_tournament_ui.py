@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install AI Tournament renderers and keep Investment Room navigation current."""
+"""Compatibility entrypoint: keep the tournament detached from Portfolio 10K."""
 from __future__ import annotations
 
 import re
@@ -15,7 +15,7 @@ SCRIPT_VERSION = "6"
 PROFILE_VERSION = "2"
 SUMMARY_VERSION = "2"
 ROOM_CONTROLLER_VERSION = "10"
-NAV_GUARD_VERSION = "8"
+NAV_GUARD_VERSION = "9"
 SCRIPT = f'<script src="/scripts/ai-tournament-public.js?v={SCRIPT_VERSION}" defer></script>'
 READINESS_SCRIPT = f'<script src="/scripts/ai-tournament-readiness.js?v={SCRIPT_VERSION}" defer></script>'
 PROFILE_SCRIPT = f'<script src="/scripts/ai-tournament-company-profiles.js?v={PROFILE_VERSION}" defer></script>'
@@ -51,8 +51,7 @@ def patch_text(source: str) -> str:
     source = NAV_GUARD_PATTERN.sub("", source)
     if "</body>" not in source:
         raise RuntimeError("portfolio page has no closing body tag")
-    scripts = SCRIPT + READINESS_SCRIPT + PROFILE_SCRIPT + SUMMARY_SCRIPT + NAV_GUARD_SCRIPT
-    return source.replace("</body>", scripts + "</body>", 1)
+    return finalize_text(source)
 
 
 def main() -> None:
