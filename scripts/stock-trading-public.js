@@ -644,6 +644,7 @@
 
     root.querySelector('[data-back-overview]')?.addEventListener('click', () => {
       state.view = 'overview';
+      state.selectedMarket = null;
       render();
       requestAnimationFrame(() => document.getElementById('str-open-section')?.scrollIntoView({behavior:'smooth',block:'start'}));
     });
