@@ -78,17 +78,19 @@ class IndependentVerifierTests(unittest.TestCase):
             (root / "tests").mkdir()
             (root / "tests/__init__.py").touch()
             impl = root / MODULES[0]
-            impl.write_text("flag = False\\n")
+            impl.write_text("flag = False\n")
             for name in SUITE:
                 (root / (name.replace(".", "/") + ".py")).write_text(
-                    "import unittest\\nclass Scope(unittest.TestCase):\\n    def test_scope(self): self.assertTrue(True)\\n")
+                    "import unittest\nclass Scope(unittest.TestCase):\n    def test_scope(self): self.assertTrue(True)\n")
             repo("add", ".")
             repo("commit", "-qm", "base")
             parent = repo("rev-parse", "HEAD").decode().strip()
-            impl.write_text("flag = True\\n")
+            impl.write_text("flag = True\n")
             module = MODULES[0][:-3].replace("/", ".")
-            (root / test_path(FP)).write_text("import unittest\\nfrom " + module + " import flag\\n"
-                "class Regression(unittest.TestCase):\\n    def test_flag(self): self.assertTrue(flag)\\n")
+            (root / test_path(FP)).write_text("import unittest\nfrom " + module + " import flag\n"
+                "class Regression(unittest.TestCase):\n    def test_flag(self): self.assertTrue(flag)\n")
+            for source in root.rglob("*.py"):
+                compile(source.read_text(), str(source), "exec")
             repo("add", ".")
             repo("commit", "-qm", "repair")
             head = repo("rev-parse", "HEAD").decode().strip()
