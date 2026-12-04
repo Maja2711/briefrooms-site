@@ -93,7 +93,7 @@ class HomepageStaticFreshnessGuardTests(unittest.TestCase):
             rendered = path.read_text(encoding='utf-8')
 
         lab_url = '/scripts/home-lab.js?v=1'
-        intelligence_url = '/scripts/home-intelligence-layout.js?v=1'
+        intelligence_url = '/scripts/home-intelligence-layout.js?v=2'
         live_url = '/scripts/news-live.js?v=9&rev=desk24h'
         floor_url = '/scripts/home-card-floor.js?v=5'
         self.assertEqual(rendered.count(lab_url), 1)
@@ -114,7 +114,12 @@ class HomepageStaticFreshnessGuardTests(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
         source = script.read_text(encoding='utf-8')
-        self.assertIn("heading:'Co dziś naprawdę ma znaczenie'", source)
+        self.assertIn("heading:'Najnowsze briefy'", source)
+        self.assertIn("heading:'Latest briefs'", source)
+        self.assertNotIn("Co dziś naprawdę ma znaczenie", source)
+        self.assertNotIn("What really matters today", source)
+        self.assertIn("grid-row:1/span 2;position:static", source)
+        self.assertNotIn(".axiom-thought{position:absolute", source)
         self.assertIn("engineWeekly:'BriefRooms Trading Engine · WEEKLY'", source)
         self.assertIn("engineStock:'BriefRooms Stock Trading · OPEN'", source)
         self.assertIn('canonicalWeekly?copy.engineWeekly:copy.engineStock', source)
