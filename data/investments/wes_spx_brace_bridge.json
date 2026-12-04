@@ -73487,8 +73487,122 @@
       },
       "pre_wes_frozen_at": "2026-12-03T17:57:01+00:00",
       "post_wes_frozen_at": "2026-12-03T17:57:03+00:00"
+    },
+    {
+      "decision_id": "wes-spx-9684848ac6f7d9f6e65c",
+      "week_id": "2026-W49",
+      "instrument_id": "sp500_futures",
+      "decision_type": "authorized_trigger",
+      "decision_at": "2026-12-04T17:08:38+01:00",
+      "first_captured_at": "2026-12-04T16:08:44+00:00",
+      "last_updated_at": "2026-12-04T16:08:46+00:00",
+      "active_decision_influence": false,
+      "evidence_cycle_id": "gha-47371738933-1",
+      "point_in_time": {
+        "eligible": true,
+        "reason": "point_in_time_valid",
+        "age_hours": 5.27
+      },
+      "brace_spx": {
+        "available": true,
+        "stance": "defensive",
+        "confidence": 0.875,
+        "reason": "g6_parallel_candidate_consensus_read_only",
+        "source": {
+          "generation_id": "spx-orthogonal-core-v6",
+          "candidate_signature": "671ef03a8e1a58ead80388072be6f701177222a96d60db27c7004b6fe7572638",
+          "updated_at": "2026-12-04T10:52:25+00:00",
+          "latest_market_date": "2026-12-04",
+          "status": "shadow_active_no_orders",
+          "observations_collected": 90,
+          "warmup_required": 70,
+          "holdout_accessed": false,
+          "live_orders": false,
+          "autonomous_trading": false
+        },
+        "family_scores": {
+          "price_trend": -0.045572,
+          "rates": -0.411719,
+          "liquidity": -0.295722,
+          "options_vix": 0.280376
+        },
+        "latest_regime": "neutral",
+        "candidate_consensus": {
+          "candidate_count": 8,
+          "mean_target_exposure_next_session": -0.1875,
+          "risk_on_votes": 0,
+          "neutral_votes": 1,
+          "defensive_votes": 7,
+          "agreement_ratio": 0.875,
+          "single_champion_selected": false
+        }
+      },
+      "relationship": {
+        "class": "STRONG_AGREEMENT",
+        "strength": 0.875,
+        "alpha_eligible": true,
+        "reason": "read_only_relationship_classification"
+      },
+      "counterfactual_overlay": {
+        "decision_without_brace_spx": "short",
+        "decision_with_brace_spx": "not_computed_until_calibration",
+        "hypothetical_role": "support",
+        "bounded_modifier_applied": false
+      },
+      "v5_counterfactual": {
+        "counterfactual_only": true,
+        "source": "governed_v5_state_before_wes_postflight",
+        "direction": "short",
+        "strategy_id": "weekly_trend",
+        "raw_score": 8.0,
+        "entry_price": null,
+        "entry_captured_at": null,
+        "risk_plan": null,
+        "frozen_risk_distance": {
+          "source": "ATR14_sqrt5_frozen_at_forecast",
+          "stop_price_distance": 170.0,
+          "take_price_distance": 260.0,
+          "stop_units": 170.0,
+          "take_units": 260.0,
+          "reward_to_risk": 1.5294
+        },
+        "frozen_symbol": "ES=F",
+        "frozen_scheduled_exit": "2026-12-04T22:00:00+01:00",
+        "frozen_cost_policy": {
+          "round_trip_cost": 1,
+          "cost_unit": "points"
+        },
+        "outcome_status": "frozen_pending_counterfactual_evaluator",
+        "net_result_percent": null,
+        "replay_contract_status": "not_applicable_no_verified_entry",
+        "replay_contract_reason": "no_baseline_fill_was_observed_at_freeze"
+      },
+      "wes_actual": {
+        "active_decision": true,
+        "brace_spx_influence": false,
+        "direction": "neutral",
+        "strategy_id": null,
+        "raw_score": null,
+        "entry_class": "no_trade_monitoring",
+        "entry_price": null,
+        "entry_captured_at": null,
+        "risk_plan": null
+      },
+      "outcome": {
+        "status": "pending",
+        "wes_net_result_percent": null,
+        "v5_counterfactual_net_result_percent": null
+      },
+      "v5_counterfactual_capture": {
+        "eligible": true,
+        "status": "frozen_point_in_time",
+        "reason": "captured_inside_pre_wes_window",
+        "decision_to_capture_delay_minutes": 0.114
+      },
+      "pre_wes_frozen_at": "2026-12-04T16:08:44+00:00",
+      "post_wes_frozen_at": "2026-12-04T16:08:46+00:00"
     }
   ],
-  "updated_at": "2026-12-03T17:57:03+00:00",
-  "content_sha256": "e38fdda2ab803898a328b3265e3bf49a19eded8bec62c23942df4953fefa95fd"
+  "updated_at": "2026-12-04T16:08:46+00:00",
+  "content_sha256": "831b8cb406a5aa65a0ca3e97e06501ea11cb4b9095a44d9c8aa2b3a46aa5f77f"
 }
