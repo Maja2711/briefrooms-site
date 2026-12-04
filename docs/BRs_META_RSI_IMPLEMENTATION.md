@@ -34,7 +34,7 @@ main-owned and subject to existing protection/review policy.
 The private engineering SQLite schema adds eng_attempt_scopes and eng_attempts.
 Reserve under BEGIN IMMEDIATE before invoking a method; finish with a fenced token.
 Identity includes component, content version, failure fingerprint and input hash.
-Budgets freeze at first reservation (default six attempts, one hour). A failed method
+Budgets freeze at first reservation (default six attempts, one hour; hourly newsroom caller uses three hours). A failed method
 cannot repeat under the same signature; changed inputs/methods share the same problem
 budget. Evidenced transient results allow at most one retry after 60..3600 seconds.
 Expired/in-flight attempts block new work until an authorized external-effect
@@ -64,20 +64,38 @@ retain private DB for incident reconciliation. Never clear memory merely to retr
 
 ## Verified blockers and unfinished scope
 
-At inspection, main branch metadata reports protected=false; the protection endpoint
-returns HTTP 403 to this integration. #1132 has no submitted reviews and is conflicted.
-These observations do not prove the absence of every ruleset; live applicable rules
-and an authorized non-bypass release route must be independently verified.
-No runner, secret availability, Codex/Gemini live authentication, human approval or
-prospective production incident is asserted verified.
+P0-A source now requires the existing private DB before detection in both rehearsal
+and operational modes. A failed preflight produces a blocked report and cannot publish
+an exhaustion issue. Read-only and operational main receipts are distinct.
 
-P0-A: bounded persistent attempt mechanism and runtime consumer implemented; independent
-review, Linux CI, trusted persistent deployment and real prospective evidence required.
-P0-B: source reconciliation and verifier integration prepared. Bootstrap activation
-remains BLOCKED. The coordinator still recognizes #1132 as bootstrap: switching lineage
-to an approved successor requires an independently reviewed release-policy update.
-Independent verifier artifact consumption as a mandatory release gate is not claimed
-complete. Do not enable BR_RELEASE_ENABLED or solo-ai-v1 on this candidate.
+P0-B source requires same-attempt red/green evidence on the exact single-parent repair
+in both policies. The coordinator only observes the original or explicitly pinned
+successor bootstrap. It cannot merge either bootstrap. See `BRs_RELEASE_COORDINATOR.md`
+and `BRs_SELF_HEALING_RUNTIME.md` for the exact variables and the read-only rehearsal.
+
+After a repair merge, advancing another repair requires a clean scoped runtime and
+fresh bilingual, marker-matched production health on the runtime commit, with a
+publication after the merge. Missing, stale, failed and already-tracked evidence
+keep the repair pending. This receipt does not prove a causal improvement.
+
+The Stock Trading browser audit was replayed on the exact main base
+`d9b768385c78d091d0aedf09392c62da0f712b65` using the same Ubuntu 24.04 image,
+Python 3.11, Playwright 1.54 and unchanged audit. On both runs it timed out after
+15 seconds waiting for `.str-overview-position` when GPW and US had zero open
+positions. The original Stock validation passed its economics checks and 61 unit
+tests before the UI failure. The repair belongs in the audit: wait for a loaded
+room, assert empty state and zero cards for flat portfolios, and retain counts
+and visibility assertions for open positions in both languages.
+[Main baseline](https://github.com/Maja2711/briefrooms-site/actions/runs/47330330234/job/145032037361)
+and [PR comparison](https://github.com/Maja2711/briefrooms-site/actions/runs/47327208386/job/145021335223).
+
+| External gate | Action and acceptance evidence |
+| --- | --- |
+| Native protection | Repository administrator must review the impact on existing main-owned publishers, enforce PRs, strict mandatory `validate-controller` and `validate-bootstrap`, two approvals with stale dismissal, admin enforcement, no bypass by release actor, force pushes or deletion. Inspect effective rules on main using an authorized account. |
+| Bootstrap reviews and merge | Two independent authorized reviewers review the final #1155 head and submit GitHub approvals tied to that SHA. The authorized release owner merges via the ordinary protected PR path after required checks pass, then selects #1155 and pins that head. |
+| Private runtime | Restrict the persistent runner group to the reviewed main workflow, mount and initialize the existing DB, verify the same checkpoint survives a restart and complete the read-only rehearsal described in the runtime document. |
+| Identities and credentials | Owner verifies separate ordinary write release and repair identities with no bypass, configures the two independent reviewer logins and scoped secrets outside Git. Verify Gemini and Codex with actual authorized test calls on their designated paths. Keep release disabled for the dry run. |
+| Operational acceptance | Record read-only main run IDs, then, after separate authorization, observe the operational main run and a real prospective newsroom incident. Preserve IDs and SHAs for diagnosis, independent red/green, GitHub review, merge, production health and lesson. A clean run establishes only a clean observation. |
 
 P1: WES diagnostic separation is implemented. Full attempt -> hypothesis -> experiment
 -> independently evaluated lesson routing and prospective paired WES economic cases

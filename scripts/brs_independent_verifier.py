@@ -147,8 +147,8 @@ def verify(number, get=api, test=independent_tests, fetch=git):
     if len(commits) != 1 or commits[0]["sha"] != head or len(commits[0]["parents"]) != 1:
         raise ValueError("repair PR must be a single-parent single commit")
     parent = commits[0]["parents"][0]["sha"]
-    if not SHA_RE.fullmatch(parent):
-        raise ValueError("invalid parent")
+    if not SHA_RE.fullmatch(parent) or parent != base:
+        raise ValueError("repair parent must equal the current main base")
     fetch("fetch", "--no-tags", "--depth=2", "https://github.com/"+REPO+".git", head)
     actual = fetch("rev-list", "--parents", "-n", "1", head).decode().strip().split()
     if actual != [head, parent]:
@@ -163,29 +163,57 @@ def verify(number, get=api, test=independent_tests, fetch=git):
             "mergeable": after.get("mergeable"), "release_authority": False}
 
 
+def review_target(review, context, verify_pr):
+    if review.get("status") in {"no_candidate", "bootstrap_pending", "sync_required", "sync_or_conflict_pending"}:
+        return []
+    number = review.get("number")
+    if (review.get("status") != "PASS" or type(number) is not int or number < 1
+            or review.get("run_id") != context["run_id"] or review.get("base") != context["workflow_sha"]
+            or not SHA_RE.fullmatch(str(review.get("head", "")))):
+        raise ValueError("missing or stale review target")
+    record = verify_pr(number)
+    if record.get("head_sha") != review["head"] or record.get("observed_main_sha") != review["base"]:
+        record["status"] = "STALE"
+    return [record]
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--report", required=True, type=Path)
-    p.add_argument("--pr", type=int, default=0)
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--pr", type=int, default=0)
+    group.add_argument("--review-target", type=Path)
     args = p.parse_args()
     if os.environ.get("GITHUB_REPOSITORY") != REPO or os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise SystemExit("independent verifier is main-owned")
-    if args.pr:
-        numbers = [args.pr]
-    else:
-        numbers = sorted(x["number"] for x in pages("/pulls?state=open&base=main")
-                         if BRANCH.fullmatch(x["head"]["ref"]) and (x["head"].get("repo") or {}).get("full_name")==REPO)
-        # One candidate per cycle, rotate so a persistent incident cannot starve others.
-        if numbers:
-            numbers = [numbers[int(datetime.now(timezone.utc).timestamp()//3600) % len(numbers)]]
-    results = []
-    for number in numbers:
+    context = {"repository": REPO, "workflow_ref": os.environ.get("GITHUB_WORKFLOW_REF"),
+               "workflow_sha": os.environ.get("GITHUB_WORKFLOW_SHA"),
+               "run_id": os.environ.get("GITHUB_RUN_ID"), "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT")}
+    if args.review_target:
+        if (context["workflow_ref"] != REPO + "/.github/workflows/brs-release-coordinator.yml@refs/heads/main"
+                or context["workflow_sha"] != os.environ.get("GITHUB_SHA")
+                or not SHA_RE.fullmatch(str(context["workflow_sha"]))):
+            raise SystemExit("invalid release workflow provenance")
         try:
-            results.append(verify(number))
+            results = review_target(json.loads(args.review_target.read_text()), context, verify)
         except Exception as exc:
-            results.append({"pr":number,"status":"ERROR","reason":type(exc).__name__,"release_authority":False})
+            results = [{"status": "ERROR", "reason": type(exc).__name__, "release_authority": False}]
+    else:
+        if args.pr:
+            numbers = [args.pr]
+        else:
+            numbers = sorted(x["number"] for x in pages("/pulls?state=open&base=main")
+                             if BRANCH.fullmatch(x["head"]["ref"]) and (x["head"].get("repo") or {}).get("full_name")==REPO)
+            if numbers:
+                numbers = [numbers[int(datetime.now(timezone.utc).timestamp()//3600) % len(numbers)]]
+        results = []
+        for number in numbers:
+            try:
+                results.append(verify(number))
+            except Exception as exc:
+                results.append({"pr": number, "status": "ERROR", "reason": type(exc).__name__, "release_authority": False})
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps({"schema":"brs-independent-verification-v1","results":results,
+    args.report.write_text(json.dumps({**context, "schema":"brs-independent-verification-v1","results":results,
                                       "checked_at":datetime.now(timezone.utc).isoformat(),
                                       "release_authority":False},indent=2))
     return int(any(x["status"] != "VERIFIED_CANDIDATE" for x in results))

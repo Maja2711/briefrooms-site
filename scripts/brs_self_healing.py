@@ -14,6 +14,9 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
+import time
+from contextlib import closing
 import subprocess
 import tempfile
 from datetime import datetime, timezone
@@ -283,8 +286,11 @@ def propose(source, evidence, feedback):
         {"role": "user", "content": json.dumps({"source": source, "evidence": evidence,
                                                "feedback": feedback}, ensure_ascii=False)},
     ]
-    return quality.request_json_completion(post=requests.post, runtime=runtime,
-        messages=messages, max_tokens=12000, temperature=0.1, review=False, timeout=95)
+    try:
+        return quality.request_json_completion(post=requests.post, runtime=runtime,
+            messages=messages, max_tokens=12000, temperature=0.1, review=False, timeout=95)
+    except requests.exceptions.Timeout as exc:
+        raise TimeoutError("approved provider timed out") from exc
 
 
 def write_report(out, status, **fields):
@@ -293,8 +299,29 @@ def write_report(out, status, **fields):
                    encoding="utf-8")
 
 
-def run(out, checkpoint=None):
+def private_checkpoint(value):
+    if not value:
+        raise ValueError("trusted persistent BRS_ENGINEERING_DB required")
+    path = Path(value)
+    forbidden = [ROOT, *(Path(os.environ[k]) for k in ("GITHUB_WORKSPACE", "RUNNER_TEMP") if os.environ.get(k))]
+    if (not path.is_absolute() or path != path.resolve() or not path.is_file()
+            or any(path.is_relative_to(folder.resolve()) for folder in forbidden)
+            or (os.name == "posix" and (path.stat().st_mode | path.parent.stat().st_mode) & 0o077)):
+        raise ValueError("pre-provisioned private persistent database outside checkout and runner temp required")
+    # Open an existing DB in read-only mode. This also detects a missing mount or a wrong schema.
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("SELECT id,revision,state FROM tasks LIMIT 0")
+    return path
+
+
+def run(out, checkpoint=None, observe_only=False):
     sha = git("rev-parse", "HEAD")
+    try:
+        checkpoint = private_checkpoint(checkpoint)
+    except (ValueError, OSError, sqlite3.Error):
+        write_report(out, "blocked", base_sha=sha, outcome="BLOCKED",
+                     feedback=["verify private persistent BRS_ENGINEERING_DB and its tasks schema"])
+        return
     if not (ROOT / MODULES[0]).is_file():
         write_report(out, "waiting_for_guardian", base_sha=sha)
         return
@@ -317,31 +344,29 @@ def run(out, checkpoint=None):
         evidence = {"failed_tests": failed, "public_pairs": observed}
         # Ignore publication-marker churn; identical evidence is one incident.
         fp = fingerprint(evidence)
+        if observe_only:
+            write_report(out, "observed", base_sha=sha, incident=fp, incident_resolved=False)
+            return
         if seen(fp):
             write_report(out, "already_tracked", incident=fp, base_sha=sha)
             return
         state = initial(fp)
         state = advance(state, {"stage": "DETECT", "sha": sha, "evidence": fp})
         source = {p: safe_file(work, p).read_text(encoding="utf-8") for p in MODULES}
-        # A local ephemeral Actions checkout cannot provide cross-run memory.
-        # Missing private persistent storage is an explicit blocker, never reset.
-        if checkpoint is None:
-            write_report(out, "exhausted", incident=fp, base_sha=sha, evidence=evidence,
-                         outcome="BLOCKED", feedback=["trusted persistent BRS_ENGINEERING_DB required"], state=state)
-            return
-        checkpoint = Path(checkpoint).resolve()
-        if ROOT == checkpoint or ROOT in checkpoint.parents or not checkpoint.parent.is_dir():
-            raise ValueError("private existing checkpoint directory outside checkout required")
         digest = lambda value: hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
         version = digest(source)
         feedback = []
         for attempt in range(MAX_ATTEMPTS):
             method = ("gemini-source-first-v1", "gemini-feedback-v1")[attempt]
             receipt = reserve_attempt(checkpoint, component="CT-01.IN-01", version=version,
-                                      failure=digest(evidence), inputs=digest(evidence),
-                                      method=method, lease_seconds=600)
+                                      failure=digest(evidence), inputs=digest([evidence, os.environ.get("BRS_ENGINEERING_CONDITIONS", "")]),
+                                      method=method, lease_seconds=600, budget_seconds=10800)
             if not receipt["allowed"]:
-                feedback.append(receipt["reason"])
+                reason = receipt["reason"]
+                if reason not in {"budget_exhausted", "method_already_attempted_change_method_or_conditions"}:
+                    write_report(out, "blocked", base_sha=sha, incident=fp, outcome="BLOCKED", feedback=[reason])
+                    return
+                feedback.append(reason)
                 continue
             previous = [r for r in attempt_history(checkpoint, receipt["problem"])
                         if r["id"] != receipt["id"]]
@@ -349,11 +374,19 @@ def run(out, checkpoint=None):
                             for r in previous[-6:])
             try:
                 raw = propose(source, evidence, feedback)
+            except TimeoutError as exc:
+                now = time.time()
+                finish_attempt(checkpoint, receipt, outcome="RETRYABLE", transient=True, retry_after=now + 300,
+                               now=now, evidence=digest(type(exc).__name__), next_step="retry-after-backoff")
+                write_report(out, "blocked", base_sha=sha, incident=fp, outcome="RETRYABLE",
+                             feedback=["provider timeout; retry after bounded backoff"])
+                return
             except Exception as exc:
                 finish_attempt(checkpoint, receipt, outcome="BLOCKED", evidence=digest(type(exc).__name__),
                                next_step="repair-provider-or-use-alternative-tool")
-                feedback.append("provider blocked: " + type(exc).__name__)
-                continue
+                write_report(out, "blocked", base_sha=sha, incident=fp, outcome="BLOCKED",
+                             feedback=["verify approved provider connectivity and authentication"])
+                return
             try:
                 plan = prepare_plan(raw, work, sha, fp)
             except (ValueError, KeyError, TypeError, SyntaxError) as exc:
@@ -421,7 +454,7 @@ def run(out, checkpoint=None):
                 state = advance(state, {"stage": "LEARN", "sha": rejected, "evidence": "rejected hypothesis"})
                 if state["stage"] == "ESCALATED":
                     break
-        write_report(out, "exhausted", incident=fp, base_sha=sha, evidence=evidence,
+        write_report(out, "exhausted", outcome="FAILED", incident=fp, base_sha=sha, evidence=evidence,
                      feedback=feedback, state=state)
 
 
@@ -432,6 +465,8 @@ def publish(report):
     if status not in {"candidate", "exhausted"}:
         print("No write required:", status)
         return
+    if status == "exhausted" and result.get("outcome") != "FAILED":
+        raise RuntimeError("exhaustion evidence required before incident publication")
     fp = result["plan"]["incident"] if status == "candidate" else result["incident"]
     if seen(fp):
         print("Incident already tracked:", fp)
@@ -478,7 +513,7 @@ def publish(report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("run", "publish", "validate"))
+    parser.add_argument("mode", choices=("observe", "run", "publish", "validate"))
     parser.add_argument("report", type=Path)
     args = parser.parse_args()
     if args.mode == "validate":
@@ -499,8 +534,10 @@ def main():
         return
     if os.environ.get("GITHUB_REPOSITORY") != REPO or os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise SystemExit("Self-healing runtime is main-owned")
-    if args.mode == "run":
-        run(args.report, os.environ.get("BRS_ENGINEERING_DB"))
+    if args.mode != "observe" and os.environ.get("BRS_SELF_HEAL_WRITER_ENABLED") != "true":
+        raise SystemExit("owner enablement required for operational self-healing")
+    if args.mode in {"observe", "run"}:
+        run(args.report, os.environ.get("BRS_ENGINEERING_DB"), observe_only=args.mode == "observe")
     else:
         publish(args.report)
 

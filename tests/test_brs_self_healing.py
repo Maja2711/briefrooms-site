@@ -172,14 +172,21 @@ class SelfHealingTests(unittest.TestCase):
         git('commit', '-qm', 'fixture')
         head = git('rev-parse', 'HEAD')
         report = self.root / 'report.json'
-        db = self.root.parent / (self.root.name + '-attempts.db')
-        self.addCleanup(lambda: db.unlink(missing_ok=True))
+        from scripts.brs_engineering_checkpoint import connect
+        storage = tempfile.TemporaryDirectory()
+        self.addCleanup(storage.cleanup)
+        db = Path(storage.name) / "attempts.db"
+        connect(db).close()
+        db.chmod(0o600)
         baseline = SimpleNamespace(returncode=0, stdout='Ran 1 test\nOK\n')
         with patch.object(heal, 'ROOT', self.root), patch.object(heal, 'git', return_value=head), \
              patch.object(heal, 'sandbox', return_value=baseline), \
              patch.object(heal, 'health_evidence', return_value=[{'reason':'fixture'}]), \
              patch.object(heal, 'seen', return_value=False), \
              patch.object(heal, 'propose', return_value={}) as propose:
+            heal.run(report, db, observe_only=True)
+            self.assertEqual(json.loads(report.read_text())["status"], "observed")
+            propose.assert_not_called()
             heal.run(report, db)
             self.assertEqual(propose.call_count, 2)
             propose.reset_mock()
@@ -201,7 +208,11 @@ class SelfHealingTests(unittest.TestCase):
             heal.run(report)
             propose.assert_not_called()
             result = json.loads(report.read_text())
+            self.assertEqual(result['status'], 'blocked')
             self.assertEqual(result['outcome'], 'BLOCKED')
+            with patch.object(heal, 'gh') as writer:
+                heal.publish(report)
+                writer.assert_not_called()
             self.assertIn('persistent', result['feedback'][0])
 
 

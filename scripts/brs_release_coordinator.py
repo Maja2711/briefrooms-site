@@ -25,44 +25,18 @@ PREFIX = "/repos/" + REPO
 SHA = re.compile(r"[0-9a-f]{40}")
 LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
 PR_BRANCH = "feature/brs-self-healing-runtime"
+BOOTSTRAPS = {1132: PR_BRANCH, 1155: "codex/meta-rsi-1154-reconciled"}
+RELEASE_WORKFLOW = REPO + "/.github/workflows/brs-release-coordinator.yml@refs/heads/main"
 REPAIR_BRANCH = re.compile(r"brs/self-heal/news-[0-9a-f]{16}")
 REPAIR_TEST = re.compile(r"tests/test_brs_heal_[0-9a-f]{16}\.py")
 REPAIR_FILES = frozenset({
     "scripts/news_editorial_guard.py", "scripts/news_semantic_event.py",
     "scripts/news_story_dedupe.py", "scripts/dedupe_home_brief_stories.py",
 })
-INTEGRATION_FILES = REPAIR_FILES | frozenset({
-    ".codex/agents/architect.toml", ".codex/agents/audit.toml",
-    ".codex/agents/builder.toml", ".codex/agents/grep.toml",
-    ".codex/agents/search.toml", ".codex/agents/tester.toml",
-    ".codex/agents/news_editorial_guard.toml", "AGENTS.md",
-    ".github/workflows/automation-health-audit.yml",
-    ".github/workflows/brs-engineering-harness-validation.yml",
-    ".github/workflows/brs-self-healing.yml",
-    ".github/workflows/news-editorial-guardian-validation.yml",
-    ".github/workflows/publish-news.yml",
-    "docs/ARCHITECTURE_MAP_EN.md", "docs/ARCHITECTURE_MAP_PL.md",
-    "docs/BRs_ENGINEERING_EXECUTOR.md", "docs/BRs_ENGINEERING_LOOP.md",
-    "docs/BRs_SELF_HEALING_RUNTIME.md", "docs/NEWS_EDITORIAL_GUARDIAN.md",
-    "scripts/brs_engineering_checkpoint.py", "scripts/brs_engineering_executor.py",
-    "scripts/brs_engineering_gate.py", "scripts/brs_engineering_graph.py",
-    "scripts/brs_engineering_loop.py", "scripts/brs_self_healing.py",
-    "scripts/publish_source_expansion_v3.py", "scripts/validate_architecture_reconciliation.py",
-    "scripts/validate_live_news_health.py", "tests/test_brs_engineering_executor.py",
-    "tests/test_brs_engineering_gate.py", "tests/test_brs_engineering_loop.py",
-    "tests/test_brs_self_healing.py", "tests/test_news_editorial_guard.py",
-    "tests/test_validate_live_news_health.py",
-})
 COMMON_CI = frozenset({
     "Architecture Bootstrap Guard", "Global Provenance Fail-Closed",
     "BRs Self-Healing Runtime",
 })
-INTEGRATION_CI = COMMON_CI | frozenset({
-    "Engineering Harness Validation", "News Publication SLA Watchdog",
-    "News Editorial Guardian Validation",
-    "Homepage News Policy Validation",
-})
-TERMINAL = {"merged", "deployed", "runtime_observed", "runtime_failed", "closed"}
 
 
 class Blocked(RuntimeError):
@@ -127,6 +101,8 @@ class Config:
     enabled: bool
     credentials_present: bool
     policy: str = "human-v1"
+    bootstrap: int = 1132
+    bootstrap_head: str = ""
 
     @classmethod
     def load(cls):
@@ -139,8 +115,44 @@ class Config:
             raise Blocked("configure two distinct independent GitHub reviewers")
         if policy == "solo-ai-v1" and any(names):
             raise Blocked("do not mix solo AI and human review policy configuration")
+        number, head = bootstrap_selection()
         return cls(*names, os.environ.get("BR_RELEASE_ENABLED") == "true",
-                   os.environ.get("BR_RELEASE_RUNTIME_SECRETS_PRESENT") == "true", policy)
+                   os.environ.get("BR_RELEASE_RUNTIME_SECRETS_PRESENT") == "true", policy, number, head)
+
+
+def bootstrap_selection():
+    choice = os.environ.get("BR_RELEASE_BOOTSTRAP_PR") or "1132"
+    pin = os.environ.get("BR_RELEASE_BOOTSTRAP_HEAD", "")
+    if choice not in {str(n) for n in BOOTSTRAPS}:
+        raise Blocked("unknown bootstrap selection")
+    if choice == "1155" or pin:
+        sha(pin)
+    return int(choice), pin
+
+
+def bootstrap_record(api, number, pin):
+    pr = api.get(f"/pulls/{number}")
+    if number not in BOOTSTRAPS or pr.get("number") != number or candidate_kind(pr) != "integration":
+        raise Blocked("bootstrap identity mismatch")
+    if number == 1155 or pin:
+        if sha(pin) != sha(pr["head"]["sha"]):
+            raise Blocked("bootstrap head differs from reviewed pin")
+    if pr.get("merged") is True:
+        head = sha(pr["head"]["sha"])
+        excluded = authors(pr, api.all(f"/pulls/{number}/commits", limit=3), "")
+        reviews = api.all(f"/pulls/{number}/reviews")
+        reviewers = {login(r.get("user")) for r in reviews if r.get("state") == "APPROVED"
+                     and r.get("commit_id") == head} - excluded - {""}
+        missing = review_status(reviews, reviewers, excluded, head)
+        authorized = {who for who in reviewers - missing
+                      if api.get(f"/collaborators/{who}/permission").get("permission") in {"write", "maintain", "admin"}}
+        if len(authorized) < 2:
+            raise Blocked("bootstrap requires two independent approvals of exact head")
+        merge = sha(pr["merge_commit_sha"])
+        main = sha(api.get("/git/ref/heads/main")["object"]["sha"])
+        if api.get(f"/compare/{merge}...{main}").get("status") not in {"ahead", "identical"}:
+            raise Blocked("selected bootstrap is not on main")
+    return pr
 
 
 def login(user):
@@ -159,7 +171,9 @@ def candidate_kind(pr):
             or (pr.get("head", {}).get("repo") or {}).get("full_name") != REPO):
         raise Blocked("foreign repository or base")
     branch = pr["head"]["ref"]
-    if pr["number"] == 1132 and branch == PR_BRANCH:
+    if pr["number"] in BOOTSTRAPS:
+        if branch != BOOTSTRAPS[pr["number"]]:
+            raise Blocked("bootstrap branch mismatch")
         return "integration"
     if REPAIR_BRANCH.fullmatch(branch):
         return "repair"
@@ -167,6 +181,8 @@ def candidate_kind(pr):
 
 
 def check_files(files, kind, count, branch):
+    if kind != "repair":
+        raise Blocked("release scope permits only newsroom repairs")
     if not files or len(files) != count:
         raise Blocked("incomplete PR file list")
     paths = set()
@@ -175,15 +191,11 @@ def check_files(files, kind, count, branch):
         if row.get("status") not in {"added", "modified"} or path in paths:
             raise Blocked("unsupported rename, deletion or duplicate path")
         paths.add(path)
-        if kind == "integration":
-            if path not in INTEGRATION_FILES:
-                raise Blocked("integration scope violation")
-        elif path not in REPAIR_FILES:
+        if path not in REPAIR_FILES:
             expected = "tests/test_brs_heal_" + branch.rsplit("-", 1)[-1] + ".py"
             if path != expected or not REPAIR_TEST.fullmatch(path) or row["status"] != "added":
                 raise Blocked("repair scope violation")
-    if kind == "repair" and (not paths.intersection(REPAIR_FILES)
-                             or sum(bool(REPAIR_TEST.fullmatch(p)) for p in paths) != 1):
+    if not paths.intersection(REPAIR_FILES) or sum(bool(REPAIR_TEST.fullmatch(p)) for p in paths) != 1:
         raise Blocked("repair missing implementation or new regression")
 
 
@@ -238,7 +250,7 @@ def check_workflows(runs, head, number, required):
     return {}
 
 
-def solo_checks(checks):
+def required_pilot_checks(checks):
     # The repair validator and architecture guard must actually be mandatory.
     # Require explicit status contexts, not just a nonempty arbitrary list.
     names = {x.get("context") for x in checks if isinstance(x, dict)}
@@ -253,13 +265,13 @@ def protection_gate(protection, policy="human-v1"):
     checks = protection.get("required_status_checks") or {}
     reviews = protection.get("required_pull_request_reviews") or {}
     if policy == "solo-ai-v1":
-        if (checks.get("strict") is not True or not solo_checks(checks.get("checks") or [])
+        if (checks.get("strict") is not True or not required_pilot_checks(checks.get("checks") or [])
                 or not isinstance(protection.get("required_pull_request_reviews"), dict)
                 or protection.get("enforce_admins", {}).get("enabled") is not True
                 or (reviews.get("required_approving_review_count", 0) > 0
                     and reviews.get("dismiss_stale_reviews") is not True)):
             raise Blocked("solo policy requires enforced PR-only main and strict mandatory repair/architecture checks")
-    elif (checks.get("strict") is not True or not (checks.get("checks") or checks.get("contexts"))
+    elif (checks.get("strict") is not True or not required_pilot_checks(checks.get("checks") or [])
             or reviews.get("dismiss_stale_reviews") is not True
             or reviews.get("required_approving_review_count", 0) < 2
             or protection.get("enforce_admins", {}).get("enabled") is not True):
@@ -279,12 +291,13 @@ def verify_protection(api, policy="human-v1"):
     types = {r.get("type") for r in rules}
     if policy == "solo-ai-v1":
         if (any(x.get("strict_required_status_checks_policy") is True
-                and solo_checks(x.get("required_status_checks") or []) for x in checks)
+                and required_pilot_checks(x.get("required_status_checks") or []) for x in checks)
                 and any(x.get("required_approving_review_count", 0) == 0
                         or x.get("dismiss_stale_reviews_on_push") is True for x in reviews)
                 and {"non_fast_forward", "deletion"} <= types):
             return
-    elif (any(x.get("strict_required_status_checks_policy") is True and x.get("required_status_checks") for x in checks)
+    elif (any(x.get("strict_required_status_checks_policy") is True
+              and required_pilot_checks(x.get("required_status_checks") or []) for x in checks)
             and any(x.get("required_approving_review_count", 0) >= 2
                     and x.get("dismiss_stale_reviews_on_push") is True for x in reviews)
             and {"non_fast_forward", "deletion"} <= types):
@@ -313,6 +326,30 @@ def incident(api, number, head, reason, enabled):
                 "preserve main changes, and obtain fresh CI and review. No release override."})
 
 
+def post_merge_health(report, merged_at, run_time, now):
+    def timestamp(value):
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            raise ValueError("timezone required")
+        return stamp
+    if not isinstance(report, dict):
+        return False
+    try:
+        checked = timestamp(report["checked_at"])
+        published = timestamp(report["published_at"])
+        recent = (timestamp(merged_at) < published <= checked <= timestamp(run_time)
+                  and 0 <= (now - checked).total_seconds() <= 7200)
+        languages = report["languages"]
+        marker = report["marker"]
+        return (recent and report.get("schema_version") == "news-live-health-v1"
+                and report.get("status") == "healthy" and report.get("production_checked") is True
+                and report.get("production_matches") is True and isinstance(marker, str) and bool(marker)
+                and all(languages[lang]["status"] == "healthy" and
+                        languages[lang]["editorial_guard"]["marker"] == marker for lang in ("pl", "en")))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+
+
 def merged_status(api, pr, config):
     merge_sha = sha(pr["merge_commit_sha"])
     main = sha(api.get("/git/ref/heads/main")["object"]["sha"])
@@ -324,7 +361,10 @@ def merged_status(api, pr, config):
                 "blocker": "runtime secret presence not confirmed"}
     # A successful PR job is never deployment evidence. Only main-owned runs
     # of the actual runtime after the merge qualify.
-    runs = api.all("/actions/workflows/brs-self-healing.yml/runs?branch=main", "workflow_runs")
+    runs = []
+    for event in ("schedule", "workflow_dispatch"):
+        latest = api.get("/actions/workflows/brs-self-healing.yml/runs?branch=main&event=" + event + "&per_page=1")
+        runs.extend(latest["workflow_runs"])
     for run in sorted(runs, key=lambda x: x.get("id", 0), reverse=True):
         if (run.get("event") not in {"schedule", "workflow_dispatch"}
                 or run.get("head_branch") != "main"
@@ -339,14 +379,36 @@ def merged_status(api, pr, config):
             return {"status": "runtime_failed", "merge_sha": merge_sha, "run_id": run["id"]}
         jobs = api.all(f"/actions/runs/{run['id']}/jobs?filter=latest", "jobs")
         by_name = {j.get("name"): j.get("conclusion") for j in jobs}
-        if by_name.get("propose") == "success" and by_name.get("validate-controller") == "success":
+        if (by_name.get("propose") == "success" and by_name.get("validate-controller") == "success"
+                and by_name.get("confirm-runtime") == "success"):
+            if candidate_kind(pr) == "repair":
+                pending = {"status": "post_repair_health_pending", "merge_sha": merge_sha, "run_id": run["id"]}
+                if by_name.get("confirm-clean") != "success":
+                    return pending
+                path = "data/system/news_live_health.json"
+                blobs = regular_blob_paths(api, runtime_sha, {path})
+                health = json.loads(read_blob(api, path, runtime_sha, blobs[path]))
+                if not post_merge_health(health, pr["merged_at"], run["created_at"], datetime.now(timezone.utc)):
+                    return pending
             # Clean runs do not exercise Gemini or the write credential.
             return {"status": "runtime_observed", "merge_sha": merge_sha,
                     "run_id": run["id"], "runtime_sha": runtime_sha,
                     "writer_exercised": by_name.get("publish-candidate") == "success"}
+        if (by_name.get("confirm-observation") == "success" and by_name.get("propose") == "success"
+                and by_name.get("validate-controller") == "success"):
+            return {"status": "runtime_dry_run", "merge_sha": merge_sha, "run_id": run["id"],
+                    "runtime_sha": runtime_sha, "writer_exercised": False}
+        if by_name.get("propose") == "skipped":
+            return {"status": "runtime_pending", "merge_sha": merge_sha, "run_id": run["id"],
+                    "blocker": "private runner has not completed an operational cycle"}
         return {"status": "runtime_failed", "merge_sha": merge_sha, "run_id": run["id"]}
     # Schedule is the existing production authority. No repeated dispatches.
     return {"status": "merged", "merge_sha": merge_sha, "blocker": "awaiting main runtime"}
+
+
+def runtime_ready(result, config):
+    return result.get("status") == "runtime_observed" or (
+        not config.enabled and result.get("status") == "runtime_dry_run")
 
 
 def regular_blob_paths(api, ref, paths):
@@ -401,7 +463,7 @@ def review_evidence(api, pr):
 
 def observe(api, run_id):
     """No release token, no mutation, independently invoke reviewer roles."""
-    bootstrap = api.get("/pulls/1132")
+    bootstrap = bootstrap_record(api, *bootstrap_selection())
     if bootstrap.get("merged") is not True:
         return {"status": "bootstrap_pending", "human_approval": False}
     prs = api.all("/pulls?state=open&base=main&sort=created&direction=asc")
@@ -449,9 +511,42 @@ def verify_ai_review(report, number, head, base, run_id):
     return True
 
 
-def coordinate(api, number, config, ai_review=None, run_id=None):
+def verify_independent(report, number, head, base, run_id, files):
+    attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "")
+    if (not isinstance(run_id, str) or not re.fullmatch(r"[1-9][0-9]*", run_id)
+            or not re.fullmatch(r"[1-9][0-9]*", attempt)
+            or os.environ.get("GITHUB_RUN_ID") != run_id
+            or os.environ.get("GITHUB_WORKFLOW_REF") != RELEASE_WORKFLOW
+            or os.environ.get("GITHUB_WORKFLOW_SHA") != base or os.environ.get("GITHUB_SHA") != base):
+        raise Blocked("independent verifier workflow context is stale or unavailable")
+    expected = {"schema": "brs-independent-verification-v1", "repository": REPO, "workflow_ref": RELEASE_WORKFLOW,
+                "workflow_sha": base, "run_id": run_id, "run_attempt": attempt}
+    if (not isinstance(report, dict) or any(report.get(k) != v for k, v in expected.items())
+            or report.get("release_authority") is not False):
+        raise Blocked("missing or stale independent verifier artifact")
+    results = report.get("results")
+    if not isinstance(results, list) or len(results) != 1 or not isinstance(results[0], dict):
+        raise Blocked("independent verifier must attest exactly one candidate")
+    proof = results[0]
+    if (type(proof.get("pr")) is not int or proof["pr"] != number
+            or proof.get("head_sha") != head or proof.get("observed_main_sha") != base
+            or proof.get("parent_sha") != base or proof.get("scope") != sorted(f["filename"] for f in files)
+            or proof.get("red") is not True or proof.get("green") is not True
+            or proof.get("release_authority") is not False or proof.get("status") != "VERIFIED_CANDIDATE"):
+        raise Blocked("independent verifier did not certify the exact candidate and scope")
+
+
+def coordinate(api, number, config, ai_review=None, run_id=None, verification=None):
+    if number in BOOTSTRAPS:
+        if number != config.bootstrap:
+            raise Blocked("unselected bootstrap")
+        pr = bootstrap_record(api, number, config.bootstrap_head)
+        if pr.get("merged") is True:
+            return merged_status(api, pr, config)
+        return {"status": "bootstrap_requires_independent_review", "head": sha(pr["head"]["sha"])}
     pr = api.get(f"/pulls/{number}")
-    kind = candidate_kind(pr)
+    if pr.get("number") != number or candidate_kind(pr) != "repair":
+        raise Blocked("expected allowlisted repair")
     if pr.get("merged") is True:
         return merged_status(api, pr, config)
     if pr.get("state") != "open":
@@ -459,13 +554,10 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
     if pr.get("draft") is not False:
         return {"status": "draft"}
     head, base = snapshot(pr)
-    # The integrated bootstrap changes the coordinator itself. No automated
-    # policy may grant this code authority to release its own bootstrap.
-    if kind == "integration" and config.policy == "solo-ai-v1":
-        return {"status": "bootstrap_requires_independent_review", "head": head}
     files = api.all(f"/pulls/{number}/files", limit=3)
-    check_files(files, kind, pr.get("changed_files"), pr["head"]["ref"])
-    if kind == "repair" and api.get("/pulls/1132").get("merged") is not True:
+    check_files(files, "repair", pr.get("changed_files"), pr["head"]["ref"])
+    bootstrap = bootstrap_record(api, config.bootstrap, config.bootstrap_head)
+    if bootstrap.get("merged") is not True or not runtime_ready(merged_status(api, bootstrap, config), config):
         return {"status": "waiting_integration", "head": head}
     actor = login(api.call("/user"))
     if not actor:
@@ -482,13 +574,12 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
         incident(api, number, head, "merge conflict; preserve both sides", config.enabled)
         return {"status": "conflict", "head": head}
     if compare.get("behind_by", 0) > 0:
-        if config.enabled:
-            api.mutate(f"/pulls/{number}/update-branch", "PUT", {"expected_head_sha": head})
-        return {"status": "sync_requested" if config.enabled else "sync_needed", "head": head}
+        return {"status": "sync_needed", "head": head,
+                "next_step": "Prepare a reviewed single-parent repair on current main"}
     if compare.get("status") != "ahead" or compare.get("behind_by") != 0:
         raise Blocked("PR ancestry not proved")
-    if kind == "repair":
-        verify_ai_review(ai_review, number, head, base, run_id)
+    verify_ai_review(ai_review, number, head, base, run_id)
+    verify_independent(verification, number, head, base, run_id, files)
     commits = api.all(f"/pulls/{number}/commits", limit=3)
     excluded = authors(pr, commits, actor)
     expected = {config.auditor, config.architect} if config.policy == "human-v1" else set()
@@ -505,8 +596,8 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
         return {"status": "review_required", "head": head, "missing": sorted(missing)}
     query = urlencode({"event": "pull_request", "head_sha": head})
     runs = api.all("/actions/runs?" + query, "workflow_runs")
-    required = INTEGRATION_CI if kind == "integration" else COMMON_CI
-    if kind == "repair" and any(f["filename"] in {"scripts/news_editorial_guard.py", "scripts/dedupe_home_brief_stories.py"} for f in files):
+    required = COMMON_CI
+    if any(f["filename"] in {"scripts/news_editorial_guard.py", "scripts/dedupe_home_brief_stories.py"} for f in files):
         required = required | {"News Editorial Guardian Validation"}
     failures = check_workflows(runs, head, number, required)
     if failures:
@@ -530,10 +621,12 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
                                head, number, required)
     if failures:
         return {"status": "ci_required", "head": head, **failures}
+    if snapshot(api.get(f"/pulls/{number}")) != (head, main) or sha(api.get("/git/ref/heads/main")["object"]["sha"]) != main:
+        return {"status": "refresh_snapshot", "head": head}
+    verify_ai_review(ai_review, number, head, main, run_id)
+    verify_independent(verification, number, head, main, run_id, files)
     if not config.enabled:
         return {"status": "ready_dry_run", "head": head}
-    if kind == "repair":
-        verify_ai_review(ai_review, number, head, main, run_id)
     # GitHub's native gate remains authoritative: a repository that still
     # requires human approvals will reject a solo-AI merge until they exist.
     response = api.mutate(f"/pulls/{number}/merge", "PUT", {"sha": head, "merge_method": "merge"})
@@ -545,27 +638,40 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
     return merged_status(api, confirmed, config)
 
 
-def run(api, config, ai_review=None, run_id=None):
-    # #1132 is the only explicitly authorized integration. #1128/#1129 are
-    # dependencies, never separate merge targets. One mutation lane at a time.
-    result = coordinate(api, 1132, config)
-    report = {"1132": result}
-    if result.get("status") != "runtime_observed":
+def latest_merged_repair(api, cutoff):
+    last = None
+    for page in range(1, 11):
+        rows = api.get("/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100&page=" + str(page))
+        for pr in rows:
+            if pr["updated_at"] < cutoff:
+                return last
+            head = pr.get("head") or {}
+            if ((pr.get("merged_at") or "") >= cutoff and (head.get("repo") or {}).get("full_name") == REPO
+                    and REPAIR_BRANCH.fullmatch(head.get("ref", ""))):
+                last, cutoff = pr, pr["merged_at"]
+        if len(rows) < 100:
+            return last
+    raise Blocked("latest merged repair cannot be proved within pagination bound")
+
+
+def run(api, config, ai_review=None, run_id=None, verification=None):
+    result = coordinate(api, config.bootstrap, config)
+    report = {str(config.bootstrap): result}
+    if not runtime_ready(result, config):
         return report
     # Retain visibility of the latest merged repair until its post-merge run
     # is observed. Do not advance the next repair during failed deployment.
-    closed = api.get("/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100")
-    repairs = [p for p in closed if p.get("merged_at") and REPAIR_BRANCH.fullmatch(p.get("head", {}).get("ref", ""))]
-    if repairs:
-        last = max(repairs, key=lambda p: p["merged_at"])
+    cutoff = api.get(f"/pulls/{config.bootstrap}")["merged_at"]
+    last = latest_merged_repair(api, cutoff)
+    if last:
         deployed = coordinate(api, last["number"], config)
         report[str(last["number"])] = deployed
-        if deployed.get("status") != "runtime_observed":
+        if not runtime_ready(deployed, config):
             return report
     prs = api.all("/pulls?state=open&base=main&sort=created&direction=asc")
     for pr in prs:
         if REPAIR_BRANCH.fullmatch(pr.get("head", {}).get("ref", "")):
-            report[str(pr["number"])] = coordinate(api, pr["number"], config, ai_review, run_id)
+            report[str(pr["number"])] = coordinate(api, pr["number"], config, ai_review, run_id, verification)
             break
     return report
 
@@ -575,6 +681,7 @@ def main():
     parser.add_argument("report", type=Path)
     parser.add_argument("--observe", action="store_true")
     parser.add_argument("--ai-review", type=Path)
+    parser.add_argument("--verification", type=Path)
     args = parser.parse_args()
     if os.environ.get("GITHUB_REPOSITORY") != REPO or os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise SystemExit("release coordinator must run on main")
@@ -586,7 +693,8 @@ def main():
             report = observe(API(os.environ.get("GH_TOKEN")), run_id)
         else:
             ai_review = json.loads(args.ai_review.read_text()) if args.ai_review else None
-            report = run(API(os.environ.get("BR_RELEASE_TOKEN")), Config.load(), ai_review, run_id)
+            verification = json.loads(args.verification.read_text()) if args.verification else None
+            report = run(API(os.environ.get("BR_RELEASE_TOKEN")), Config.load(), ai_review, run_id, verification)
         code = 0
     except Blocked as exc:
         report = {"status": "blocked", "reason": str(exc)}

@@ -21,7 +21,7 @@ proof of semantic correctness, required CI, independent human/agent approval
 or branch protection compliance. A deliberately misleading regression can
 still pass red/green; independent exact-SHA audit remains mandatory.
 
-Activation requires #1132 and this extension merged through normal review,
+Activation requires the selected integrated bootstrap merged through normal review,
 working Docker/GitHub runner access, a successful live dry-run and a real
 repair PR verification. Existing writer needs BR_SELF_HEAL_TOKEN and the
 approved Gemini runtime; the verifier receives neither. GitHub schedule is
@@ -32,3 +32,10 @@ Stop the verifier by disabling its workflow. Stop the writer separately by
 disabling brs-self-healing.yml or revoking its scoped credential. No migration
 or trading/publication state changes. Tests use synthetic API fixtures; they
 do not replace real sandbox verification.
+
+
+For a release decision, the coordinator invokes this same verifier in its own separate
+read-only job on main. The single candidate commit must descend directly from the
+checked-out main SHA. The coordinator requires the report from that workflow and attempt,
+the exact file scope and both Docker verdicts. The independent job receives no release
+or provider credentials. See `BRs_RELEASE_COORDINATOR.md` for bootstrap selection.

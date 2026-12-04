@@ -16,18 +16,20 @@ approve or merge its own bootstrap.
 
 ## One release lane
 
-- Target #1132 first. #1128 and #1129 are dependency branches, not independent
-  release targets. Do not close or overwrite them; reconcile subsequent
-  dependency changes with the integrated candidate.
-- Once #1132 has a successful main-owned runtime observation, admit only
+- Observe bootstrap #1132 by default. To select the reconciled #1155 after its external
+  reviewed merge, the owner sets `BR_RELEASE_BOOTSTRAP_PR=1155` and
+  `BR_RELEASE_BOOTSTRAP_HEAD` to the independently approved 40-character head.
+  The fixed repository, branch, exact approvals from two independent collaborators,
+  and merge ancestry on main are verified. Changes to the pin require a new review.
+- Once the selected bootstrap has a confirmed operational main run, admit only
   same-repository `brs/self-heal/news-<16 hex>` branches, with one matching
   new regression and changes restricted to the four permitted dedupe modules.
 - No rename/deletion, unapproved path, foreign repository, production data,
   trading engine, policy, secrets, or release-coordinator self-modification.
   A change outside the allowlist requires a reviewed scope revision.
-- Synchronize using GitHub update-branch with expected head SHA, never force
-  push. Nontrivial conflicts create a deduplicated handoff issue to Engineering
-  Harness; the coordinator does not guess which side of a conflict is correct.
+- If main advances, submit a fresh single-parent repair against the new base for CI
+  and review. A merge commit from updating the candidate branch fails the verifier.
+  Conflicts go to the existing Engineering Harness handoff.
 - Request actual GitHub reviews from two owner-designated independent
   collaborators (audit, architect). They must be different from the PR author,
   candidate commit authors/committers and release identity. Approval must
@@ -45,9 +47,8 @@ approve or merge its own bootstrap.
   native merge-queue integration; this v1 does not bypass strict freshness.
 - After merge, verify ancestry on main and real scheduled/manual
   `brs-self-healing.yml` runs after merge. CI is never deployment evidence.
-  A successful validator and propose job mean runtime observed; a skipped
-  writer does not prove Gemini or write credentials work. The next repair is
-  held if the latest observed release has not completed a main runtime.
+  Only a successful `confirm-runtime` job proves an operational cycle. A read-only
+  `confirm-observation` can qualify only for a dry run. Verify provider and writer access separately. The next release additionally needs a clean post-merge cycle and fresh bilingual, marker-matched live production health for a publication after the previous repair merged.
   No automatic rollback or repeated workflow dispatch.
 
 ## Operational setup (owner)
@@ -102,6 +103,18 @@ The existing dispatcher and SQLite DAG now execute two separate Gemini review ca
 
 ## Explicit solo-owner policy (not enabled by default)
 
-`BR_RELEASE_POLICY=solo-ai-v1` supports only bounded newsroom repair PRs after independently reviewed bootstrap #1132 has been merged and its runtime observed. It never releases its own bootstrap. Requires both separate main-owned automated reviews, exact SHA/base/current-run evidence, existing mandatory CI, ordinary non-admin release actor, live protection with enforced pull requests, strict required `validate-controller` and `validate-bootstrap` contexts and no force pushes or deletion. Any existing native human approvals remain enforced by GitHub. Do not remove existing protection to activate. Human-v1 remains the default. No human review is fabricated. For solo mode leave BR_RELEASE_AUDITOR/ARCHITECT unset. The owner must explicitly configure the mode and verify non-bypass protection and the current production writer paths; branch-wide strict checks may block current data publishers. Do not enable the writer until a separately reviewed protection design preserves those writers. This is not proof of independent human review or full autonomy.
+`BR_RELEASE_POLICY=solo-ai-v1` supports only bounded newsroom repair PRs after independently reviewed selected bootstrap has been merged and its runtime observed. It never releases its own bootstrap. Requires both separate main-owned automated reviews, exact SHA/base/current-run evidence, existing mandatory CI, ordinary non-admin release actor, live protection with enforced pull requests, strict required `validate-controller` and `validate-bootstrap` contexts and no force pushes or deletion. Any existing native human approvals remain enforced by GitHub. Do not remove existing protection to activate. Human-v1 remains the default. No human review is fabricated. For solo mode leave BR_RELEASE_AUDITOR/ARCHITECT unset. The owner must explicitly configure the mode and verify non-bypass protection and the current production writer paths; branch-wide strict checks may block current data publishers. Do not enable the writer until a separately reviewed protection design preserves those writers. This is not proof of independent human review or full autonomy.
 
 Set `BR_RELEASE_DRY_RUN=true` with `BR_RELEASE_ENABLED=false` to exercise the full read-only coordinator gate (requires release identity for permission inspection). Without these variables, only the read-only observation job runs. Exact Git tree mode and blob identity are verified before review; symlinks and executable files are excluded.
+
+
+## Independent reproduction at release
+
+The isolated `verify-repair` job runs trusted main code with read-only permissions. It receives
+the selected PR number and immutable snapshot from the current observation, exports the parent
+and candidate from Git, and runs the regression and scoped suite in separate Docker sandboxes.
+Only the credentialed coordinator consumes the same workflow run and attempt's immutable
+artifact. Both policies require the exact PR, parent/current main, head, changed paths and
+two successful reproduction checks before dry-run readiness or a merge. Failed, skipped,
+empty, stale or foreign evidence cannot authorize a merge. The separate hourly verifier
+provides diagnostics. Its artifact cannot substitute for this run's evidence.

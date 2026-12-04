@@ -49,9 +49,11 @@ jobs:
           python scripts/brs_self_healing.py validate "${RUNNER_TEMP}/unused.json"
 
   propose:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.BRS_SELF_HEAL_RUNNER_READY == 'true'
     needs: validate-controller
-    runs-on: ubuntu-latest
+    runs-on:
+      group: brs-engineering-private
+      labels: brs-engineering-persistent
     timeout-minutes: 28
     permissions:
       contents: read
@@ -73,12 +75,18 @@ jobs:
       - name: Detect, diagnose, reproduce, repair, verify and learn
         env:
           GH_TOKEN: ${{ github.token }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BRS_ENGINEERING_DB: ${{ vars.BRS_ENGINEERING_DB }}
+          BRS_ENGINEERING_CONDITIONS: ${{ vars.BRS_ENGINEERING_CONDITIONS }}
+          BRS_SELF_HEAL_WRITER_ENABLED: ${{ vars.BRS_SELF_HEAL_WRITER_ENABLED }}
+          GEMINI_API_KEY: ${{ vars.BRS_SELF_HEAL_WRITER_ENABLED == 'true' && secrets.GEMINI_API_KEY || '' }}
           GEMINI_GENERATION_MODEL: gemini-3.5-flash
           GEMINI_REVIEW_MODEL: gemini-3.5-flash
           GEMINI_MIN_INTERVAL_SECONDS: '8'
           PYTHONPATH: ${{ github.workspace }}/scripts
-        run: python scripts/brs_self_healing.py run "${RUNNER_TEMP}/brs-heal/report.json"
+        run: |
+          mode=observe
+          if [[ "$BRS_SELF_HEAL_WRITER_ENABLED" == "true" ]]; then mode=run; fi
+          python scripts/brs_self_healing.py "$mode" "$RUNNER_TEMP/brs-heal/report.json"
       - name: Read trusted controller result
         id: status
         run: |
@@ -87,12 +95,14 @@ jobs:
           from pathlib import Path
           p = Path(os.environ["RUNNER_TEMP"]) / "brs-heal/report.json"
           status = json.loads(p.read_text())["status"]
-          assert status in {"clean", "waiting_for_guardian", "already_tracked", "candidate", "exhausted"}
+          if status not in {"clean", "observed", "already_tracked", "candidate", "exhausted"}:
+              raise SystemExit("Runtime blocked: " + status)
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               print("status=" + status, file=f)
           print("Repair status:", status)
           PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: brs-heal-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/brs-heal/report.json
@@ -100,7 +110,7 @@ jobs:
           retention-days: 30
 
   publish-candidate:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.propose.outputs.status == 'candidate' || needs.propose.outputs.status == 'exhausted')
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.BRS_SELF_HEAL_WRITER_ENABLED == 'true' && (needs.propose.outputs.status == 'candidate' || needs.propose.outputs.status == 'exhausted')
     needs: propose
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -121,6 +131,7 @@ jobs:
       - name: Create repair branch and PR or deduplicated escalation
         env:
           GH_TOKEN: ${{ secrets.BR_SELF_HEAL_TOKEN }}
+          BRS_SELF_HEAL_WRITER_ENABLED: ${{ vars.BRS_SELF_HEAL_WRITER_ENABLED }}
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           set -euo pipefail
@@ -130,3 +141,36 @@ jobs:
           fi
           gh auth setup-git
           python scripts/brs_self_healing.py publish "${RUNNER_TEMP}/brs-heal/report.json"
+
+
+  confirm-observation:
+    needs: propose
+    if: >-
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      vars.BRS_SELF_HEAL_WRITER_ENABLED != 'true' &&
+      (needs.propose.outputs.status == 'clean' || needs.propose.outputs.status == 'observed')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: echo "Read-only observation completed with the configured checkpoint."
+
+  confirm-runtime:
+    needs: [validate-controller, propose, publish-candidate]
+    if: >-
+      always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      vars.BRS_SELF_HEAL_WRITER_ENABLED == 'true' && needs.validate-controller.result == 'success' &&
+      needs.propose.result == 'success' &&
+      (needs.propose.outputs.status == 'clean' || needs.propose.outputs.status == 'already_tracked' ||
+      (needs.propose.outputs.status == 'candidate' && needs.publish-candidate.result == 'success'))
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: echo "Operational newsroom cycle observed."
+
+  confirm-clean:
+    needs: [propose, confirm-runtime]
+    if: needs.propose.outputs.status == 'clean'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: echo "No scoped failure was observed after checking production evidence."

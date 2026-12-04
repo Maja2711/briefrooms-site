@@ -19,7 +19,7 @@ Required runtime configuration:
   no Actions/admin/workflows permission. Keep main protected from this actor.
   A normal GITHUB_TOKEN-generated push/PR may suppress required CI events;
   use the dedicated credential to trigger normal PR validation.
-- GitHub-hosted Docker runner; Python 3.11 image and existing adapter
+- GitHub-hosted CI; private main-only Docker runner for the persistent controller; Python 3.11 image and existing adapter
   dependency requests. No new provider endpoint or production data writer.
 
 Do not store credentials in repository files. Missing configuration fails
@@ -66,3 +66,26 @@ Disable workflow or revoke its dedicated credential to stop automated writes;
 close or revert an affected repair PR using ordinary reviewed GitHub process.
 No runtime data migration. Before enabling on main, independently verify
 negative cases, actual sandbox red/green reproduction and normal CI triggering.
+
+
+## Persistent runner and read-only rehearsal
+
+Provision a Linux runner group `brs-engineering-private` with the label
+`brs-engineering-persistent`. Restrict its use to this repository's reviewed
+`.github/workflows/brs-self-healing.yml@refs/heads/main`. On its persistent volume,
+create a private directory (0700), then initialize the existing Harness checkpoint as the runner
+identity with `umask 077` and `python -c "from scripts.brs_engineering_checkpoint import connect; connect('/private/path/engineering.db').close()"`.
+Use the actual durable mount instead of the example path. The file must have mode 0600
+and survive runner restarts outside the checkout and runner temp. Set the repository
+variable `BRS_ENGINEERING_DB` to its absolute path.
+
+Set `BRS_SELF_HEAL_RUNNER_READY=true` only after restricting runner access. With
+`BRS_SELF_HEAL_WRITER_ENABLED` unset, dispatch the main workflow twice across
+a runner restart and verify the same DB, report and `confirm-observation`.
+This reads the DB and tests the baseline without reserving attempts or calling Gemini.
+Infrastructure blocks suppress publication. An expired lease or an unpublished tested
+candidate requires reconciling its ID, artifact and remote branch before retry.
+For a provider configuration repair, record the verified operations change ID in
+`BRS_ENGINEERING_CONDITIONS`. It changes the input signature within the original budget.
+Only an authorized operator can separately enable the bounded repair writer after review.
+The operational receipt is `confirm-runtime`; clean runs do not exercise provider credentials.

@@ -75,17 +75,24 @@ def reserve_attempt(path, *, component, version, failure, inputs, method,
             reason = None
             if now < started:
                 reason = "clock_regressed"
-            elif now >= deadline or len(rows) >= limit:
-                reason = "budget_exhausted"
             elif any(r[3] is None for r in rows):
                 reason = "attempt_in_flight_or_expired_reconcile_external_effects"
+            elif any(r[0] == signature and r[3] == "PARTIAL" for r in rows):
+                reason = "verified_candidate_requires_handoff"
+            elif any(r[0] == signature and r[3] == "BLOCKED" and
+                     json.loads(r[4]).get("next_step") == "repair-provider-or-use-alternative-tool" for r in rows):
+                reason = "provider_requires_reconciliation"
+            elif now >= deadline or len(rows) >= limit:
+                reason = "budget_exhausted"
             else:
                 same = [r for r in rows if r[0] == signature and r[1] == method]
                 if same:
                     last = same[-1]
                     proof = json.loads(last[4])
-                    if (last[3] != "RETRYABLE" or proof.get("transient") is not True
-                            or len(same) >= 2 or now < proof["retry_after"]):
+                    if last[3] == "RETRYABLE" and proof.get("transient") is True and len(same) == 1:
+                        if now < proof["retry_after"]:
+                            reason = "transient_backoff"
+                    else:
                         reason = "method_already_attempted_change_method_or_conditions"
             if reason:
                 db.execute("COMMIT")
