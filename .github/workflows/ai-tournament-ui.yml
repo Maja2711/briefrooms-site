@@ -71,7 +71,7 @@ jobs:
           print('Tournament redesign, company profiles and distinct summary statistics are valid.')
           PY
 
-      - name: Install UI assets on PL and EN pages
+      - name: Ensure tournament is detached from PL and EN 10K
         run: |
           set -euo pipefail
           python scripts/install_ai_tournament_ui.py
@@ -79,10 +79,10 @@ jobs:
           from pathlib import Path
 
           required = (
-              'ai-tournament-public.js?v=6',
-              'ai-tournament-readiness.js?v=6',
-              'ai-tournament-company-profiles.js?v=2',
-              'ai-tournament-summary.js?v=2',
+              'ai-tournament-public.js',
+              'ai-tournament-readiness.js',
+              'ai-tournament-company-profiles.js',
+              'ai-tournament-summary.js',
           )
           for path in (
               Path('pl/inwestycje/portfel-10k.html'),
@@ -90,8 +90,8 @@ jobs:
           ):
               body = path.read_text(encoding='utf-8')
               for asset in required:
-                  assert asset in body, f'{asset} missing in {path}'
-          print('PL and EN pages load all tournament UI assets.')
+                  assert asset not in body, f'{asset} unexpectedly attached to {path}'
+          print('PL and EN 10K pages exclude tournament UI assets.')
           PY
 
       - name: Commit installed pages
@@ -154,15 +154,15 @@ jobs:
                       with urllib.request.urlopen(request, timeout=20) as response:
                           body = response.read().decode('utf-8', errors='replace')
                       required = (
-                          'ai-tournament-public.js?v=6',
-                          'ai-tournament-readiness.js?v=6',
-                          'ai-tournament-company-profiles.js?v=2',
-                          'ai-tournament-summary.js?v=2',
+                          'ai-tournament-public.js',
+                          'ai-tournament-readiness.js',
+                          'ai-tournament-company-profiles.js',
+                          'ai-tournament-summary.js',
                       )
-                      found = all(item in body for item in required)
+                      found = not any(item in body for item in required) and 'data-panel="agents"' not in body and 'agents-preview' not in body
                       observed[f'{language}_assets'] = found
                       if not found:
-                          errors.append(f'{language} page still uses older tournament assets')
+                          errors.append(f'{language} 10K page still includes tournament UI')
                   except Exception as exc:
                       errors.append(f'{language}: {exc}')
 

@@ -17,7 +17,6 @@ EXPECTED_ORDER = [
     "overview",
     "portfolio",
     "benchmark",
-    "agents",
     "analytics",
     "history",
     "rules",
@@ -85,6 +84,8 @@ class PortfolioNavigationTests(unittest.TestCase):
                 self.assertEqual(parser.panels, EXPECTED_ORDER)
                 self.assertNotIn('data-tab="brace"', html)
                 self.assertNotIn('data-panel="brace"', html)
+                for marker in ('data-tab="agents"', 'data-panel="agents"', 'href="#agents"', 'agents-preview', 'agent-cards', 'agent-log', '/scripts/ai-tournament-'):
+                    self.assertNotIn(marker, html)
 
     def test_brace_and_portfolio_analytics_share_one_panel(self) -> None:
         for language, path in PAGES.items():
@@ -104,7 +105,7 @@ class PortfolioNavigationTests(unittest.TestCase):
         guard = (ROOT / "scripts" / "portfolio-10k-navigation-guard.js").read_text(
             encoding="utf-8"
         )
-        self.assertIn("const TAB_ALIASES = Object.freeze({ brace: 'analytics' });", guard)
+        self.assertIn("const TAB_ALIASES = Object.freeze({ brace: 'analytics', agents: 'overview' });", guard)
         self.assertIn("name = normalizeTab(name);", guard)
 
     def test_misleading_brace_activity_metrics_are_not_rendered(self) -> None:
