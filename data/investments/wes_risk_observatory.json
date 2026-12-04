@@ -1,23 +1,34 @@
 {
   "schema_version": "wes-risk-observatory-v1",
   "mode": "OBSERVE_ONLY",
-  "checked_at": "2026-12-03T17:58:31.534977+00:00",
+  "checked_at": "2026-12-04T23:08:51.959157+00:00",
   "week_id": "2026-W49",
   "instruments": {
     "eurusd": {
-      "trade_status": "open",
-      "quote_fresh": true,
-      "quote_age_seconds": 62.5,
+      "trade_status": "pending",
+      "quote_fresh": false,
+      "quote_age_seconds": 2361.0,
       "quote_source": "Yahoo Finance:EURUSD=X:chart:1d:1m",
-      "state": "RISK_EVIDENCE_INCOMPLETE",
+      "state": "NO_OPEN_POSITION",
       "warnings": [
-        "CANNOT_VALIDATE_PROFIT_PROTECTION"
-      ]
+        "PENDING_ENTRY_QUOTE_STALE_OR_MISSING"
+      ],
+      "entry_funnel": {
+        "candidate_direction": "neutral",
+        "candidate_raw": 0.0,
+        "confirmations": 0,
+        "admission_passed": false,
+        "delta_gate_passed": false,
+        "epe_status": "VERIFIED",
+        "epe_reason": null,
+        "pending_authorization": true,
+        "pending_decision": true
+      }
     },
     "btcusd": {
       "trade_status": "pending",
       "quote_fresh": true,
-      "quote_age_seconds": 7.5,
+      "quote_age_seconds": 7.0,
       "quote_source": "Yahoo Finance:BTC-USD:chart:1d:1m",
       "state": "NO_OPEN_POSITION",
       "warnings": [],
@@ -34,12 +45,14 @@
       }
     },
     "sp500_futures": {
-      "trade_status": "no_trade",
+      "trade_status": "pending",
       "quote_fresh": false,
-      "quote_age_seconds": 607.5,
+      "quote_age_seconds": 4133.0,
       "quote_source": "Yahoo Finance:ES=F:chart:1d:1m",
       "state": "NO_OPEN_POSITION",
-      "warnings": [],
+      "warnings": [
+        "PENDING_ENTRY_QUOTE_STALE_OR_MISSING"
+      ],
       "entry_funnel": {
         "candidate_direction": "neutral",
         "candidate_raw": 0.0,
@@ -48,15 +61,19 @@
         "delta_gate_passed": false,
         "epe_status": null,
         "epe_reason": null,
-        "pending_authorization": false,
-        "pending_decision": false
+        "pending_authorization": true,
+        "pending_decision": true
       }
     }
   },
   "alerts": [
     {
       "instrument_id": "eurusd",
-      "code": "CANNOT_VALIDATE_PROFIT_PROTECTION"
+      "code": "PENDING_ENTRY_QUOTE_STALE_OR_MISSING"
+    },
+    {
+      "instrument_id": "sp500_futures",
+      "code": "PENDING_ENTRY_QUOTE_STALE_OR_MISSING"
     }
   ]
 }
