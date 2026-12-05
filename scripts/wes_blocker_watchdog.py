@@ -165,6 +165,30 @@ def participation_snapshot(week,history,iid,quote_fresh,now,prior):
             "missing_slots_interpolated":False,"automatic_trade_authority":False}
 
 
+def diagnostic_classes(*, item_present, quote_fresh, authorization_active,
+                       pending, executed, reasons):
+    """Orthogonal observation labels, never admission/unlock authority.
+
+    Valid FLAT and research uncertainty must not be presented as an outage.
+    These labels do not measure forgone economic benefit.
+    """
+    labels = []
+    if not item_present or not quote_fresh:
+        labels.append("SOURCE_FAILURE")
+    if pending and not authorization_active:
+        labels.append("AUTHORIZATION_FAILURE")
+    if authorization_active and pending and quote_fresh and any(
+            "EXECUTION_EVIDENCE_MISSING" in r for r in reasons):
+        labels.append("EXECUTION_EVIDENCE_FAILURE")
+    if not executed and not labels:
+        labels.append("VALID_FLAT")
+    if not executed:
+        labels.append("RESEARCH_REQUIRED_ECONOMIC_EFFECT_UNKNOWN")
+    if executed:
+        labels.append("ACTUAL_EXPOSURE_OBSERVED")
+    return labels
+
+
 def evaluate(
     week: Mapping[str, Any], prices: Mapping[str, Any], exposure: Mapping[str, Any],
     history: list[dict], *, now: datetime, spx_coverage_enabled: bool=False,
@@ -322,6 +346,10 @@ def evaluate(
                     recovery.append(iid+":WEEKLY_PARTICIPATION_ADMISSION_REVIEW")
         # Stale quotes cannot be used to justify any release or hypothetical fill.
         results[iid] = {
+            "diagnostic_classes": diagnostic_classes(
+                item_present=bool(item), quote_fresh=quote_fresh,
+                authorization_active=authorization_active, pending=bool(pending),
+                executed=executed, reasons=reasons),
             **({"weekly_participation":sample} if sample is not None else {}),
             "status": ("TRADE_OR_CARRY" if executed else "NO_TRADE_UNDER_REVIEW"),
             "executed_this_week_or_carried": executed,
