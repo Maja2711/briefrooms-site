@@ -1,9 +1,9 @@
 {
   "instrument": "EUR/USD",
-  "timestamp": "2026-12-07T06:27:56.463256Z",
+  "timestamp": "2026-12-07T06:40:21.388397Z",
   "direction": "FLAT",
-  "score": 47.76,
-  "confidence": 0.3255,
+  "score": 49.99,
+  "confidence": 0.3102,
   "entry": null,
   "stop": null,
   "target": null,
@@ -12,7 +12,7 @@
   "status": "NO_TRADE",
   "decision_mode": "WITH",
   "metadata": {
-    "market_snapshot_sha256": "dd1edef1c86b893a7be577cb9eead9204d6db6a87a6b19e9106f0d76f8b3095d",
+    "market_snapshot_sha256": "cb027d3b88be3a85784e7f30ea9e73507e753ca6796ccea83d924e426717fa51",
     "bollinger_h1": {
       "available": false,
       "allowed": false,
@@ -48,7 +48,7 @@
     "band_reversal_review": {
       "schema_version": "eurusd-daily-band-reversal-review-v1",
       "mode": "RESEARCH_ONLY",
-      "observed_at": "2026-12-07T06:27:56.463256+00:00",
+      "observed_at": "2026-12-07T06:40:21.388397+00:00",
       "native_belief_direction": "FLAT",
       "hypothesis": null,
       "status": "NO_D1_BAND_EXTENSION",
@@ -138,7 +138,7 @@
           "touched_at": "2026-11-11T14:01:00+00:00",
           "touched_price": 1.1100010871887207
         },
-        "last_processed_at": "2026-12-07T06:26:00+00:00"
+        "last_processed_at": "2026-12-07T06:39:00+00:00"
       }
     },
     "market": "FX_SPOT",
@@ -175,8 +175,8 @@
       "decision_source": "NATIVE_BELIEF_FIRST",
       "epistemic_source": "BELIEF_CORE_CF07",
       "direction": "FLAT",
-      "score": 47.76,
-      "confidence": 0.3255,
+      "score": 49.99,
+      "confidence": 0.3102,
       "thresholds": {
         "long": 56.0,
         "short": 44.0
@@ -190,39 +190,40 @@
         "minimum_confidence": 0.25,
         "minimum_aligned_beliefs": 3,
         "alignment_margin": 0.02,
-        "aligned_long_beliefs": [],
+        "aligned_long_beliefs": [
+          "eurusd.trend.bullish"
+        ],
         "aligned_short_beliefs": [
-          "eurusd.trend.bullish",
           "eurusd.usd_environment.supportive"
         ],
         "long_ready": false,
         "short_ready": false,
         "rule": "Narrower Daily participation band applies only to an authoritative, sufficiently covered/confident state with at least three aligned beliefs including the EURUSD trend anchor."
       },
-      "coverage_weight": 0.638721,
+      "coverage_weight": 0.637916,
       "minimum_coverage_weight": 0.45,
       "required_anchor_belief": "eurusd.trend.bullish",
       "used_beliefs": [
         {
           "belief_id": "eurusd.trend.bullish",
-          "probability": 0.475607,
-          "confidence": 0.474211,
-          "directional_support": -0.048786,
-          "effective_support": -0.023135,
+          "probability": 0.527382,
+          "confidence": 0.474212,
+          "directional_support": 0.054764,
+          "effective_support": 0.02597,
           "weight": 0.45,
-          "observed_at": "2026-12-07T05:56:10Z",
-          "age_hours": 0.5296,
+          "observed_at": "2026-12-07T06:31:10Z",
+          "age_hours": 0.1532,
           "source_evidence": [
             {
-              "evidence_id": "ev-26042b7916cf0e546a4f",
-              "observed_at": "2026-12-07T05:56:10Z",
+              "evidence_id": "ev-d2c9afa5d03103eec72c",
+              "observed_at": "2026-12-07T06:31:10Z",
               "release": {
                 "adapter": "wes_asset_evidence",
-                "observation_id": "obs-7d6f8f4554ca3de4511b",
+                "observation_id": "obs-7619fed63768500aa444",
                 "observation_metric": "eurusd_trend_composite"
               },
               "source": "Derived from Yahoo Finance OHLCV",
-              "source_ref": "derived:yahoo:EURUSD:2026-12-07T05:56:10Z:1.2.0:eurusd_trend_composite",
+              "source_ref": "derived:yahoo:EURUSD:2026-12-07T06:31:10Z:1.2.0:eurusd_trend_composite",
               "source_type": "derived"
             }
           ],
@@ -232,13 +233,13 @@
         },
         {
           "belief_id": "eurusd.usd_environment.supportive",
-          "probability": 0.369286,
-          "confidence": 0.609254,
-          "directional_support": -0.261428,
-          "effective_support": -0.159276,
+          "probability": 0.41738,
+          "confidence": 0.507672,
+          "directional_support": -0.16524,
+          "effective_support": -0.083888,
           "weight": 0.3,
-          "observed_at": "2026-12-07T05:46:43Z",
-          "age_hours": 0.6871,
+          "observed_at": "2026-12-07T06:21:44Z",
+          "age_hours": 0.3104,
           "source_evidence": [
             {
               "evidence_id": "ev-034e493163e9fe0369fc",
@@ -265,6 +266,18 @@
               "source_type": "derived"
             },
             {
+              "evidence_id": "ev-3d33d4338910ac6cfb9b",
+              "observed_at": "2026-12-07T06:21:44Z",
+              "release": {
+                "adapter": "wes_asset_evidence",
+                "observation_id": "obs-27bc2861c04e8ab08d97",
+                "observation_metric": "broad_usd_intraday_support_for_eurusd"
+              },
+              "source": "Derived from Yahoo Finance OHLCV",
+              "source_ref": "derived:yahoo:EURUSD:2026-12-07T06:21:44Z:1.2.0:broad_usd_intraday_support_for_eurusd",
+              "source_type": "derived"
+            },
+            {
               "evidence_id": "ev-410c917bb6878c9692f0",
               "observed_at": "2026-12-06T13:18:32.582884Z",
               "release": {
@@ -275,18 +288,6 @@
               "source": "Gemini interpretation of U.S. Bureau of Labor Statistics Public Data API",
               "source_ref": "derived:obs-25dc93616cd6acb9bfb7",
               "source_type": "derived"
-            },
-            {
-              "evidence_id": "ev-53e62602f00c19f0df9b",
-              "observed_at": "2026-12-07T05:46:43Z",
-              "release": {
-                "adapter": "wes_asset_evidence",
-                "observation_id": "obs-6a4ee38cd5dc3a6bc5a9",
-                "observation_metric": "broad_usd_intraday_support_for_eurusd"
-              },
-              "source": "Derived from Yahoo Finance OHLCV",
-              "source_ref": "derived:yahoo:EURUSD:2026-12-07T05:46:43Z:1.2.0:broad_usd_intraday_support_for_eurusd",
-              "source_type": "derived"
             }
           ],
           "timestamp_basis": [
@@ -295,13 +296,13 @@
         },
         {
           "belief_id": "eurusd.us_rates_pressure.supportive",
-          "probability": 0.493835,
-          "confidence": 0.526026,
-          "directional_support": -0.01233,
-          "effective_support": -0.006486,
+          "probability": 0.496851,
+          "confidence": 0.503555,
+          "directional_support": -0.006298,
+          "effective_support": -0.003171,
           "weight": 0.15,
-          "observed_at": "2026-12-07T05:44:59Z",
-          "age_hours": 0.716,
+          "observed_at": "2026-12-07T06:21:12Z",
+          "age_hours": 0.3193,
           "source_evidence": [
             {
               "evidence_id": "ev-18f205d6c6d8ea92ffda",
@@ -388,18 +389,6 @@
               "source_type": "derived"
             },
             {
-              "evidence_id": "ev-cc479bd3b590c26f48b8",
-              "observed_at": "2026-12-07T05:41:36Z",
-              "release": {
-                "adapter": "wes_asset_evidence",
-                "observation_id": "obs-405d1460be5ac0652100",
-                "observation_metric": "us_rates_intraday_futures_support_for_eurusd"
-              },
-              "source": "Derived from Yahoo Finance OHLCV",
-              "source_ref": "derived:yahoo:EURUSD:2026-12-07T05:41:36Z:1.2.0:us_rates_intraday_futures_support_for_eurusd",
-              "source_type": "derived"
-            },
-            {
               "evidence_id": "ev-cd45348d9e3475739568",
               "observed_at": "2026-11-14T08:55:10.819913Z",
               "release": {
@@ -409,6 +398,18 @@
               },
               "source": "Gemini interpretation of U.S. Bureau of Labor Statistics Public Data API",
               "source_ref": "derived:obs-f0369c4aca6c90bca25c",
+              "source_type": "derived"
+            },
+            {
+              "evidence_id": "ev-f2f210c1f93a6b1ab76b",
+              "observed_at": "2026-12-07T06:21:12Z",
+              "release": {
+                "adapter": "wes_asset_evidence",
+                "observation_id": "obs-2dd821c5ebd676b8be8d",
+                "observation_metric": "us_rates_intraday_futures_support_for_eurusd"
+              },
+              "source": "Derived from Yahoo Finance OHLCV",
+              "source_ref": "derived:yahoo:EURUSD:2026-12-07T06:21:12Z:1.2.0:us_rates_intraday_futures_support_for_eurusd",
               "source_type": "derived"
             }
           ],
@@ -421,13 +422,13 @@
         {
           "belief_id": "eurusd.macro_surprise.supportive",
           "reason": "stale_or_future_evidence",
-          "age_hours": 1200.1062,
+          "age_hours": 1200.1081,
           "max_age_hours": 12.0
         },
         {
           "belief_id": "eurusd.policy_differential.supportive",
           "reason": "stale_or_future_evidence",
-          "age_hours": 1800.1062,
+          "age_hours": 1800.1081,
           "max_age_hours": 18.0
         }
       ],
@@ -451,16 +452,16 @@
         "consumer": "DAILY_EURUSD",
         "available": true,
         "reason": "authoritative_daily_eurusd_epistemic_projection",
-        "source_created_at": "2026-12-07T06:21:34.243614Z",
-        "age_hours": 0.106172,
-        "source_sha256": "ce3f6df86ca5cb7b9bfd71292d637214065211ff804cbd17d137caef92c9f5c3",
+        "source_created_at": "2026-12-07T06:33:52.356789Z",
+        "age_hours": 0.108064,
+        "source_sha256": "c64b23335f1cf6c1d25ab4acd84d89f1c74f99d83ae209323b778b7340ccc7b4",
         "aggregate_authoritative": true,
         "consumer_may_override_probability": false,
         "belief_core_writeback_enabled": false,
         "state_count": 5,
-        "aggregate_probability": 0.477565,
-        "aggregate_confidence": 0.325522,
-        "coverage_weight": 0.638721,
+        "aggregate_probability": 0.49995,
+        "aggregate_confidence": 0.310229,
+        "coverage_weight": 0.637916,
         "qualified_state_count": 3,
         "qualified_belief_ids": [
           "eurusd.trend.bullish",
@@ -470,34 +471,34 @@
       },
       "provenance": {
         "schema_version": "briefrooms-provenance-contract-v1",
-        "artifact_id": "daily-eurusd-decision:4529d163b2fa5c629cf37a75",
+        "artifact_id": "daily-eurusd-decision:8214a62b17a701025778afae",
         "artifact_type": "decision",
         "engine_id": "daily_eurusd",
         "engine_version": "belief-first-v1.9",
-        "created_at": "2026-12-07T06:27:56.463256Z",
+        "created_at": "2026-12-07T06:40:21.388397Z",
         "parent_artifact_ids": [
-          "epistemic:estate-34aa14115c3aa8174a7c",
-          "epistemic:estate-864e2320fab81f4b7e20",
-          "epistemic:estate-9ae8c8a993f73ce71c80"
+          "epistemic:estate-34c743b315c6df1c0048",
+          "epistemic:estate-551abbd1588b19e2a977",
+          "epistemic:estate-72e6cb5abb9c35231d9e"
         ],
         "source_ids": [
           "BELIEF_CORE_CF07",
           "NATIVE_BELIEF_FIRST"
         ],
         "evidence_ids": [
-          "epistemic:estate-34aa14115c3aa8174a7c",
-          "epistemic:estate-864e2320fab81f4b7e20",
-          "epistemic:estate-9ae8c8a993f73ce71c80"
+          "epistemic:estate-34c743b315c6df1c0048",
+          "epistemic:estate-551abbd1588b19e2a977",
+          "epistemic:estate-72e6cb5abb9c35231d9e"
         ],
         "belief_ids": [
           "eurusd.trend.bullish",
           "eurusd.us_rates_pressure.supportive",
           "eurusd.usd_environment.supportive"
         ],
-        "decision_id": "daily-eurusd-decision:4529d163b2fa5c629cf37a75",
+        "decision_id": "daily-eurusd-decision:8214a62b17a701025778afae",
         "forecast_id": null,
         "verification_id": null,
-        "payload_hash": "4529d163b2fa5c629cf37a7535617ec7373034ae81e3211c983d639dcc37110a",
+        "payload_hash": "8214a62b17a701025778afae3e1265db7f9cb85aa2d5a94f635c640bcb1cccc2",
         "authority": "decision",
         "prospective": true,
         "domain_provenance": {
@@ -510,8 +511,8 @@
     "candidate": {
       "source": "NATIVE",
       "direction": "FLAT",
-      "score": 47.76,
-      "confidence": 0.3255,
+      "score": 49.99,
+      "confidence": 0.3102,
       "accepted": false,
       "gate_reasons": [
         "belief_score_neutral"
@@ -613,9 +614,9 @@
       "recursive_improvement_mode": "AGGRESSIVE_BOUNDED"
     },
     "risk": {
-      "market_observed_at": "2026-12-07T06:27:10Z",
-      "market_reference_mid": 1.0833063125610352,
-      "atr_30m_at_decision": 0.0004962499325092023,
+      "market_observed_at": "2026-12-07T06:40:10Z",
+      "market_reference_mid": 1.0830715894699097,
+      "atr_30m_at_decision": 0.0004826784133911133,
       "atr_30m_window": 26,
       "atr_multiple": 1.35,
       "risk_floor_percent": 0.0027,
@@ -640,29 +641,29 @@
     "belief_macro": {
       "enabled": true,
       "available": true,
-      "score": -0.6574,
+      "score": -0.1551,
       "direction": "short",
       "beliefs": [
         {
           "belief_id": "eurusd.trend.bullish",
-          "probability": 0.475607,
-          "confidence": 0.474211,
-          "age_hours": 0.53,
-          "updated_at": "2026-12-07T05:56:10Z"
+          "probability": 0.527382,
+          "confidence": 0.474212,
+          "age_hours": 0.153,
+          "updated_at": "2026-12-07T06:31:10Z"
         },
         {
           "belief_id": "eurusd.usd_environment.supportive",
-          "probability": 0.369286,
-          "confidence": 0.609254,
-          "age_hours": 0.687,
-          "updated_at": "2026-12-07T05:46:43Z"
+          "probability": 0.41738,
+          "confidence": 0.507672,
+          "age_hours": 0.31,
+          "updated_at": "2026-12-07T06:21:44Z"
         },
         {
           "belief_id": "eurusd.us_rates_pressure.supportive",
-          "probability": 0.493835,
-          "confidence": 0.526026,
-          "age_hours": 0.716,
-          "updated_at": "2026-12-07T05:44:59Z"
+          "probability": 0.496851,
+          "confidence": 0.503555,
+          "age_hours": 0.319,
+          "updated_at": "2026-12-07T06:21:12Z"
         }
       ],
       "freshness_max_hours": 8.0,
@@ -689,7 +690,7 @@
     },
     "central_bank_event_risk": {
       "event_id": null,
-      "evaluated_at": "2026-12-07T06:27:56.463256Z",
+      "evaluated_at": "2026-12-07T06:40:21.388397Z",
       "scope": "EURUSD_DAILY",
       "position_id": null,
       "action": "HOLD",
@@ -955,10 +956,10 @@
         "latest_headline": "Philip R. Lane: The next decade of the EU’s economic governance framework: the role of independent fiscal institutions (IFIs)",
         "latest_official_document": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html",
         "speaker_verified": false,
-        "source_age_seconds": 182057.463256,
+        "source_age_seconds": 182802.388397,
         "wire_health": "STALE",
         "producer_wire_health": "FRESH",
-        "latest_decision_headline_age_seconds": 235676.463256,
+        "latest_decision_headline_age_seconds": 236421.388397,
         "position_profit_pips": null,
         "current_net_R": null,
         "profit_at_risk_pips": null,
@@ -969,9 +970,9 @@
         "mfe_R": null,
         "remaining_upside_R": null,
         "reward_to_downside": null,
-        "quote_age_seconds": 46.463256,
+        "quote_age_seconds": 11.388397,
         "current_executable_exit_price": null,
-        "paper_proxy_price": 1.0833063125610352,
+        "paper_proxy_price": 1.0830715894699097,
         "paper_proxy_uncertain": true,
         "spread_pips": null,
         "spread_multiple": null,
@@ -1022,19 +1023,19 @@
         "data_as_of": "2026-12-05T03:53:39Z",
         "first_seen_at": "2026-12-04T15:46:49Z",
         "producer_sha": "af26e8fbef0729440145275cd38431552f6b7eda",
-        "consumer_sha": "987bcaf1bfbee287f6baf5c5b0fab8a5e024f0ec",
+        "consumer_sha": "4bc817f2877809c3271699bf04a8f6c2a61d2b09",
         "snapshot_sha256": "f81495fcbed201b39b50e2093be451390ab9e7c8156ceb2db0d29e0ef6ce3abf",
         "executed_at": null,
         "execution_price_source": null,
         "execution_authorized": false,
         "latency_breakdown": {
           "source_to_seen_seconds": 10009.0,
-          "snapshot_to_consumer_seconds": 182057.463256,
+          "snapshot_to_consumer_seconds": 182802.388397,
           "decision_to_execution_seconds": null
         },
         "risk_model_sample_sha256": null,
         "consumer_code_sha256": "8534f322c8cd8f5defd1c1ca3fa8dec93f485be401eecaac3c369cc23a9098c1",
-        "immutable_id": "e13bf7e1b46650f8b77ea2e3ab5f3fe493e9c667454b4401e862bdf729103ccd"
+        "immutable_id": "bd296e0429732195f82e8801cabb9d6d277b5cede8d7560f1f378954fb483cfe"
       },
       "decision_mode": "SHADOW",
       "decision": "HOLD",
@@ -1044,9 +1045,9 @@
         "NO_EXECUTABLE_QUOTE",
         "EXECUTION_COSTS_UNKNOWN"
       ],
-      "immutable_id": "e13bf7e1b46650f8b77ea2e3ab5f3fe493e9c667454b4401e862bdf729103ccd",
+      "immutable_id": "bd296e0429732195f82e8801cabb9d6d277b5cede8d7560f1f378954fb483cfe",
       "wire_snapshot_sha256": "f81495fcbed201b39b50e2093be451390ab9e7c8156ceb2db0d29e0ef6ce3abf",
-      "decision_id": "e13bf7e1b46650f8b77ea2e3ab5f3fe493e9c667454b4401e862bdf729103ccd",
+      "decision_id": "bd296e0429732195f82e8801cabb9d6d277b5cede8d7560f1f378954fb483cfe",
       "engine": "EURUSD_DAILY",
       "lifecycle": "v1.9.1",
       "direction_authority": false,
@@ -1088,8 +1089,8 @@
       "schema_version": "eurusd-production-decision-manifest-v1",
       "engine_version": "eurusd-daily-spot-v1.9.1",
       "instrument": "EUR/USD",
-      "decision_at": "2026-12-07T06:27:56.463256Z",
-      "native_decision_id": "daily-eurusd-decision:4529d163b2fa5c629cf37a75",
+      "decision_at": "2026-12-07T06:40:21.388397Z",
+      "native_decision_id": "daily-eurusd-decision:8214a62b17a701025778afae",
       "policy_version_id": "eurusd-policy-b36bdb62278edbd39faee3b9",
       "policy_sha256": "64fbaf973cfd65c15044b846d9eec0650cfc22eafdafc0ef55ec145191578d2b",
       "policy": {
@@ -1134,17 +1135,17 @@
         }
       },
       "runtime_code_sha256": "0e669e7cc1942ca705ea11fcfa3fb00c9968e1c35ab2a3c0138c93604d7f415e",
-      "market_snapshot_sha256": "dd1edef1c86b893a7be577cb9eead9204d6db6a87a6b19e9106f0d76f8b3095d",
-      "epistemic_snapshot_sha256": "ce3f6df86ca5cb7b9bfd71292d637214065211ff804cbd17d137caef92c9f5c3",
-      "decision_sha256": "99ee0cf4fd0e1bc8e9c7ec7bab996a9e126f64c2287e1d7b1fdae317f3bf1afa",
+      "market_snapshot_sha256": "cb027d3b88be3a85784e7f30ea9e73507e753ca6796ccea83d924e426717fa51",
+      "epistemic_snapshot_sha256": "c64b23335f1cf6c1d25ab4acd84d89f1c74f99d83ae209323b778b7340ccc7b4",
+      "decision_sha256": "7fadfb015cdf74453af961301541d21b60021bca0fc94ad895314d4ca17aa453",
       "final_decision": {
         "schema_version": "daily-eurusd-belief-decision-v1",
         "owner": "NATIVE_DAILY_EURUSD_BELIEF_FIRST_DECISION_ENGINE",
         "decision_source": "NATIVE_BELIEF_FIRST",
         "epistemic_source": "BELIEF_CORE_CF07",
         "direction": "FLAT",
-        "score": 47.76,
-        "confidence": 0.3255,
+        "score": 49.99,
+        "confidence": 0.3102,
         "thresholds": {
           "long": 56.0,
           "short": 44.0
@@ -1158,39 +1159,40 @@
           "minimum_confidence": 0.25,
           "minimum_aligned_beliefs": 3,
           "alignment_margin": 0.02,
-          "aligned_long_beliefs": [],
+          "aligned_long_beliefs": [
+            "eurusd.trend.bullish"
+          ],
           "aligned_short_beliefs": [
-            "eurusd.trend.bullish",
             "eurusd.usd_environment.supportive"
           ],
           "long_ready": false,
           "short_ready": false,
           "rule": "Narrower Daily participation band applies only to an authoritative, sufficiently covered/confident state with at least three aligned beliefs including the EURUSD trend anchor."
         },
-        "coverage_weight": 0.638721,
+        "coverage_weight": 0.637916,
         "minimum_coverage_weight": 0.45,
         "required_anchor_belief": "eurusd.trend.bullish",
         "used_beliefs": [
           {
             "belief_id": "eurusd.trend.bullish",
-            "probability": 0.475607,
-            "confidence": 0.474211,
-            "directional_support": -0.048786,
-            "effective_support": -0.023135,
+            "probability": 0.527382,
+            "confidence": 0.474212,
+            "directional_support": 0.054764,
+            "effective_support": 0.02597,
             "weight": 0.45,
-            "observed_at": "2026-12-07T05:56:10Z",
-            "age_hours": 0.5296,
+            "observed_at": "2026-12-07T06:31:10Z",
+            "age_hours": 0.1532,
             "source_evidence": [
               {
-                "evidence_id": "ev-26042b7916cf0e546a4f",
-                "observed_at": "2026-12-07T05:56:10Z",
+                "evidence_id": "ev-d2c9afa5d03103eec72c",
+                "observed_at": "2026-12-07T06:31:10Z",
                 "release": {
                   "adapter": "wes_asset_evidence",
-                  "observation_id": "obs-7d6f8f4554ca3de4511b",
+                  "observation_id": "obs-7619fed63768500aa444",
                   "observation_metric": "eurusd_trend_composite"
                 },
                 "source": "Derived from Yahoo Finance OHLCV",
-                "source_ref": "derived:yahoo:EURUSD:2026-12-07T05:56:10Z:1.2.0:eurusd_trend_composite",
+                "source_ref": "derived:yahoo:EURUSD:2026-12-07T06:31:10Z:1.2.0:eurusd_trend_composite",
                 "source_type": "derived"
               }
             ],
@@ -1200,13 +1202,13 @@
           },
           {
             "belief_id": "eurusd.usd_environment.supportive",
-            "probability": 0.369286,
-            "confidence": 0.609254,
-            "directional_support": -0.261428,
-            "effective_support": -0.159276,
+            "probability": 0.41738,
+            "confidence": 0.507672,
+            "directional_support": -0.16524,
+            "effective_support": -0.083888,
             "weight": 0.3,
-            "observed_at": "2026-12-07T05:46:43Z",
-            "age_hours": 0.6871,
+            "observed_at": "2026-12-07T06:21:44Z",
+            "age_hours": 0.3104,
             "source_evidence": [
               {
                 "evidence_id": "ev-034e493163e9fe0369fc",
@@ -1233,6 +1235,18 @@
                 "source_type": "derived"
               },
               {
+                "evidence_id": "ev-3d33d4338910ac6cfb9b",
+                "observed_at": "2026-12-07T06:21:44Z",
+                "release": {
+                  "adapter": "wes_asset_evidence",
+                  "observation_id": "obs-27bc2861c04e8ab08d97",
+                  "observation_metric": "broad_usd_intraday_support_for_eurusd"
+                },
+                "source": "Derived from Yahoo Finance OHLCV",
+                "source_ref": "derived:yahoo:EURUSD:2026-12-07T06:21:44Z:1.2.0:broad_usd_intraday_support_for_eurusd",
+                "source_type": "derived"
+              },
+              {
                 "evidence_id": "ev-410c917bb6878c9692f0",
                 "observed_at": "2026-12-06T13:18:32.582884Z",
                 "release": {
@@ -1243,18 +1257,6 @@
                 "source": "Gemini interpretation of U.S. Bureau of Labor Statistics Public Data API",
                 "source_ref": "derived:obs-25dc93616cd6acb9bfb7",
                 "source_type": "derived"
-              },
-              {
-                "evidence_id": "ev-53e62602f00c19f0df9b",
-                "observed_at": "2026-12-07T05:46:43Z",
-                "release": {
-                  "adapter": "wes_asset_evidence",
-                  "observation_id": "obs-6a4ee38cd5dc3a6bc5a9",
-                  "observation_metric": "broad_usd_intraday_support_for_eurusd"
-                },
-                "source": "Derived from Yahoo Finance OHLCV",
-                "source_ref": "derived:yahoo:EURUSD:2026-12-07T05:46:43Z:1.2.0:broad_usd_intraday_support_for_eurusd",
-                "source_type": "derived"
               }
             ],
             "timestamp_basis": [
@@ -1263,13 +1265,13 @@
           },
           {
             "belief_id": "eurusd.us_rates_pressure.supportive",
-            "probability": 0.493835,
-            "confidence": 0.526026,
-            "directional_support": -0.01233,
-            "effective_support": -0.006486,
+            "probability": 0.496851,
+            "confidence": 0.503555,
+            "directional_support": -0.006298,
+            "effective_support": -0.003171,
             "weight": 0.15,
-            "observed_at": "2026-12-07T05:44:59Z",
-            "age_hours": 0.716,
+            "observed_at": "2026-12-07T06:21:12Z",
+            "age_hours": 0.3193,
             "source_evidence": [
               {
                 "evidence_id": "ev-18f205d6c6d8ea92ffda",
@@ -1356,18 +1358,6 @@
                 "source_type": "derived"
               },
               {
-                "evidence_id": "ev-cc479bd3b590c26f48b8",
-                "observed_at": "2026-12-07T05:41:36Z",
-                "release": {
-                  "adapter": "wes_asset_evidence",
-                  "observation_id": "obs-405d1460be5ac0652100",
-                  "observation_metric": "us_rates_intraday_futures_support_for_eurusd"
-                },
-                "source": "Derived from Yahoo Finance OHLCV",
-                "source_ref": "derived:yahoo:EURUSD:2026-12-07T05:41:36Z:1.2.0:us_rates_intraday_futures_support_for_eurusd",
-                "source_type": "derived"
-              },
-              {
                 "evidence_id": "ev-cd45348d9e3475739568",
                 "observed_at": "2026-11-14T08:55:10.819913Z",
                 "release": {
@@ -1377,6 +1367,18 @@
                 },
                 "source": "Gemini interpretation of U.S. Bureau of Labor Statistics Public Data API",
                 "source_ref": "derived:obs-f0369c4aca6c90bca25c",
+                "source_type": "derived"
+              },
+              {
+                "evidence_id": "ev-f2f210c1f93a6b1ab76b",
+                "observed_at": "2026-12-07T06:21:12Z",
+                "release": {
+                  "adapter": "wes_asset_evidence",
+                  "observation_id": "obs-2dd821c5ebd676b8be8d",
+                  "observation_metric": "us_rates_intraday_futures_support_for_eurusd"
+                },
+                "source": "Derived from Yahoo Finance OHLCV",
+                "source_ref": "derived:yahoo:EURUSD:2026-12-07T06:21:12Z:1.2.0:us_rates_intraday_futures_support_for_eurusd",
                 "source_type": "derived"
               }
             ],
@@ -1389,13 +1391,13 @@
           {
             "belief_id": "eurusd.macro_surprise.supportive",
             "reason": "stale_or_future_evidence",
-            "age_hours": 1200.1062,
+            "age_hours": 1200.1081,
             "max_age_hours": 12.0
           },
           {
             "belief_id": "eurusd.policy_differential.supportive",
             "reason": "stale_or_future_evidence",
-            "age_hours": 1800.1062,
+            "age_hours": 1800.1081,
             "max_age_hours": 18.0
           }
         ],
@@ -1419,16 +1421,16 @@
           "consumer": "DAILY_EURUSD",
           "available": true,
           "reason": "authoritative_daily_eurusd_epistemic_projection",
-          "source_created_at": "2026-12-07T06:21:34.243614Z",
-          "age_hours": 0.106172,
-          "source_sha256": "ce3f6df86ca5cb7b9bfd71292d637214065211ff804cbd17d137caef92c9f5c3",
+          "source_created_at": "2026-12-07T06:33:52.356789Z",
+          "age_hours": 0.108064,
+          "source_sha256": "c64b23335f1cf6c1d25ab4acd84d89f1c74f99d83ae209323b778b7340ccc7b4",
           "aggregate_authoritative": true,
           "consumer_may_override_probability": false,
           "belief_core_writeback_enabled": false,
           "state_count": 5,
-          "aggregate_probability": 0.477565,
-          "aggregate_confidence": 0.325522,
-          "coverage_weight": 0.638721,
+          "aggregate_probability": 0.49995,
+          "aggregate_confidence": 0.310229,
+          "coverage_weight": 0.637916,
           "qualified_state_count": 3,
           "qualified_belief_ids": [
             "eurusd.trend.bullish",
@@ -1438,34 +1440,34 @@
         },
         "provenance": {
           "schema_version": "briefrooms-provenance-contract-v1",
-          "artifact_id": "daily-eurusd-decision:4529d163b2fa5c629cf37a75",
+          "artifact_id": "daily-eurusd-decision:8214a62b17a701025778afae",
           "artifact_type": "decision",
           "engine_id": "daily_eurusd",
           "engine_version": "belief-first-v1.9",
-          "created_at": "2026-12-07T06:27:56.463256Z",
+          "created_at": "2026-12-07T06:40:21.388397Z",
           "parent_artifact_ids": [
-            "epistemic:estate-34aa14115c3aa8174a7c",
-            "epistemic:estate-864e2320fab81f4b7e20",
-            "epistemic:estate-9ae8c8a993f73ce71c80"
+            "epistemic:estate-34c743b315c6df1c0048",
+            "epistemic:estate-551abbd1588b19e2a977",
+            "epistemic:estate-72e6cb5abb9c35231d9e"
           ],
           "source_ids": [
             "BELIEF_CORE_CF07",
             "NATIVE_BELIEF_FIRST"
           ],
           "evidence_ids": [
-            "epistemic:estate-34aa14115c3aa8174a7c",
-            "epistemic:estate-864e2320fab81f4b7e20",
-            "epistemic:estate-9ae8c8a993f73ce71c80"
+            "epistemic:estate-34c743b315c6df1c0048",
+            "epistemic:estate-551abbd1588b19e2a977",
+            "epistemic:estate-72e6cb5abb9c35231d9e"
           ],
           "belief_ids": [
             "eurusd.trend.bullish",
             "eurusd.us_rates_pressure.supportive",
             "eurusd.usd_environment.supportive"
           ],
-          "decision_id": "daily-eurusd-decision:4529d163b2fa5c629cf37a75",
+          "decision_id": "daily-eurusd-decision:8214a62b17a701025778afae",
           "forecast_id": null,
           "verification_id": null,
-          "payload_hash": "4529d163b2fa5c629cf37a7535617ec7373034ae81e3211c983d639dcc37110a",
+          "payload_hash": "8214a62b17a701025778afae3e1265db7f9cb85aa2d5a94f635c640bcb1cccc2",
           "authority": "decision",
           "prospective": true,
           "domain_provenance": {
@@ -1478,9 +1480,9 @@
       "execution_admission": {},
       "execution_price_engine": {},
       "risk": {
-        "market_observed_at": "2026-12-07T06:27:10Z",
-        "market_reference_mid": 1.0833063125610352,
-        "atr_30m_at_decision": 0.0004962499325092023,
+        "market_observed_at": "2026-12-07T06:40:10Z",
+        "market_reference_mid": 1.0830715894699097,
+        "atr_30m_at_decision": 0.0004826784133911133,
         "atr_30m_window": 26,
         "atr_multiple": 1.35,
         "risk_floor_percent": 0.0027,
@@ -1504,8 +1506,8 @@
       },
       "prospective": true,
       "historical_backfill": false,
-      "decision_id": "eurusd-production-decision:a84f84135b25dcadd7ba1249",
-      "manifest_sha256": "d12d196f87eb6007ca881e416e9a50e03e1a1db0a8fdb02e0ee32fbe249c8fb7"
+      "decision_id": "eurusd-production-decision:3d4c2d6b67f5629cb59bf288",
+      "manifest_sha256": "d719ce44685939fc24e9ea2b6c770d8556e9d1664e8b7567f815f7c4fdf84361"
     },
     "production_policy_loop": {
       "schema_version": "eurusd-production-policy-runtime-v1",
