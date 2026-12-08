@@ -320,6 +320,8 @@ Po udanym aktywnym cyklu `Stock Trading v2 Continuous Discovery` workflow wykonu
 | `LE-10` | Shared Learning Loop v2 Diagnostics | Wspólne read-only primitive: ex-ante decision quality, ex-post outcome quality, near-miss/shadow, calibration/model-ablation/evidence-delta diagnostics | `scripts/learning_loop_v2.py`, `scripts/learning_loop_v2_observer.py`; challenger/observer ma zero production authority i nie przepisuje decyzji ani progów |
 | `LE-11` | BriefRooms Evolution Controller | Kanoniczny lifecycle ponad fabric: `EvolutionCandidate -> PromotionGate -> ProductionVersion -> monitor -> RollbackEvent/retirement`; łączy Belief calibration, v3, Evidence Patterns, Experience Store i trading regret bez przejmowania execution authority | `scripts/briefrooms_evolution_contracts.py`, `scripts/briefrooms_evolution_controller.py`, `.github/workflows/briefrooms-evolution-controller.yml`, `docs/BRIEFROOMS_EVOLUTION_CONTROLLER_PL.md`; bounded write dla Belief overlay/v3 registry, Stock Trading wyłącznie przez main-owned Component Promotion |
 
+**LE-11 — niepowtarzanie wycofanej kalibracji:** RollbackEvent i istniejąca historia polityki blokują ponowne automatyczne promowanie tego samego zamrożonego kandydata Belief calibration. Nowa tożsamość kandydata nadal wymaga własnej prospektywnej bramki. Bez zmiany execution authority, danych historycznych lub progów.
+
 ### Kanoniczna pętla ewolucji
 
 ```text
