@@ -105,11 +105,12 @@ jobs:
           for cb_path in data/investments/eurusd_weekly_cb_event_risk.json data/investments/eurusd_cb_audit/weekly; do
             if [ -e "$cb_path" ]; then git add -- "$cb_path"; fi
           done
-          git add data/investments/live_prices.json data/investments/weekly data/investments/intraday_risk_audit.json data/investments/multi_instrument_exposure_report_v5.json data/investments/multi_instrument_exposure_state_v5.json data/notifications/wes-event-outbox.json
+          git add data/investments/live_prices.json data/investments/weekly data/investments/intraday_risk_audit.json data/investments/multi_instrument_exposure_report_v5.json data/investments/multi_instrument_exposure_state_v5.json data/investments/wes_decision_ledger.json data/investments/wes_v5_history_seal_manifest.json data/notifications/wes-event-outbox.json
           if ! git diff --cached --quiet; then
             python scripts/verify_no_retroactive_execution.py --baseline-ref HEAD --run-start "$NO_RETROACTIVE_RUN_STARTED_AT"
             git commit -m "Execute WES live ENTRY SL TP"
             git -c rebase.autoStash=true pull --rebase origin main
+            python scripts/verify_no_retroactive_execution.py --baseline-ref HEAD^ --run-start "$NO_RETROACTIVE_RUN_STARTED_AT"
             git push origin HEAD:main
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
