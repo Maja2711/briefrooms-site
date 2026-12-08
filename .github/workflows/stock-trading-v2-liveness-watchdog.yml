@@ -160,13 +160,51 @@ jobs:
           REQUESTED_MARKET: ${{ steps.liveness.outputs.requested }}
         run: |
           set -euo pipefail
-          RUNNING="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100" --jq '[.workflow_runs[] | select(.name == "Stock Trading v2 Continuous Discovery" and (.status == "queued" or .status == "in_progress"))] | length')"
-          if [[ "$RUNNING" != "0" ]]; then
-            echo "Continuous discovery already queued/running; watchdog will not duplicate it."
-            exit 0
-          fi
-          echo "Dispatching Stock Trading v2 discovery for ${REQUESTED_MARKET}."
-          gh workflow run stock-trading-v2-continuous-discovery.yml --ref main -f market="${REQUESTED_MARKET}"
+          # An abandoned checkout must not monopolize the research writer for 35 minutes.
+          # Never cancel a collector or a writer: only a job still in the explicitly named checkout step.
+          python - <<'PY'
+          import json, os, subprocess
+          from datetime import datetime, timezone
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          base = f"repos/{repo}/actions"
+          def api(path):
+              return json.loads(subprocess.check_output(["gh", "api", path], text=True))
+          def active_runs():
+              runs = []
+              for status in ("queued", "in_progress"):
+                  payload = api(f"{base}/workflows/stock-trading-v2-continuous-discovery.yml/runs?status={status}&per_page=100")
+                  runs.extend(run for run in payload["workflow_runs"] if run.get("event") == "workflow_dispatch" or run.get("event") == "schedule")
+              return runs
+          def stuck_checkout(run_id):
+              payload = api(f"{base}/runs/{run_id}/jobs?per_page=100")
+              for job in payload["jobs"]:
+                  if job.get("name") != "discover" or job.get("status") != "in_progress":
+                      continue
+                  steps = job.get("steps") or []
+                  for index, step in enumerate(steps):
+                      if step.get("name") != "Check out Stock Trading v2" or step.get("status") != "in_progress":
+                          continue
+                      if any(later.get("status") not in ("queued", "pending", None) for later in steps[index+1:]):
+                          return False
+                      start = step.get("started_at")
+                      if start:
+                          age = (datetime.now(timezone.utc) - datetime.fromisoformat(start.replace("Z", "+00:00"))).total_seconds()
+                          return age >= 360
+              return False
+
+          for run in active_runs():
+              run_id = run["id"]
+              if run["status"] == "in_progress" and stuck_checkout(run_id) and stuck_checkout(run_id):
+                  subprocess.run(["gh", "api", "-X", "POST", f"{base}/runs/{run_id}/cancel"], check=True)
+                  print(f"CHECKOUT_TIMEOUT_RECOVERY cancelled discovery {run_id} before market collection; next heartbeat retries shallow checkout.")
+          if active_runs():
+              print("Continuous discovery already queued/running; watchdog will not duplicate it.")
+          else:
+              market = os.environ["REQUESTED_MARKET"]
+              subprocess.run(["gh", "workflow", "run", "stock-trading-v2-continuous-discovery.yml", "--ref", "main", "-f", f"market={market}"], check=True)
+              print(f"Dispatched Stock Trading v2 discovery for {market}.")
+          PY
 
       - name: Recover production bridge if discovery is fresh but production lagged
         if: steps.liveness.outputs.requested == 'NONE' && steps.liveness.outputs.production_due == 'true'
