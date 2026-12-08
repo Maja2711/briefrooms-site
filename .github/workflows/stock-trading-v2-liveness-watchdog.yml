@@ -27,24 +27,26 @@ permissions:
 
 concurrency:
   group: stock-trading-v2-liveness-watchdog
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   watchdog:
     if: github.event_name != 'push' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'push'))
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
+          # Only the current main tree and v2 frontier are used by this watchdog.
+          fetch-depth: 1
+          fetch-tags: false
 
       - name: Read v2 branch and evaluate liveness
         id: liveness
         run: |
           set -euo pipefail
-          git fetch origin stock-trading-v2
+          git fetch --depth=1 --no-tags origin +refs/heads/stock-trading-v2:refs/remotes/origin/stock-trading-v2
           python - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           import subprocess
