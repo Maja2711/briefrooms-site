@@ -262,14 +262,13 @@ jobs:
           set -euo pipefail
 
           dispatch_idle() {
-            local workflow="$1" status count
-            for status in queued in_progress waiting pending requested; do
-              count="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow}/runs?branch=main&status=${status}&per_page=1" --jq .total_count)" || return 1
-              if [[ "$count" != "0" ]]; then
-                echo "HEARTBEAT_ALREADY_ACTIVE workflow=$workflow status=$status"
-                return 0
-              fi
-            done
+            local workflow="$1" active
+            # Inspect actual recent run rows, not a potentially stale aggregate count.
+            active="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow}/runs?branch=main&per_page=30" --jq '[.workflow_runs[] | select(.event != "push" and (.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending" or .status == "requested")) | {id,status,created_at}]')" || return 1
+            if [[ "$(jq 'length' <<< "$active")" != "0" ]]; then
+              echo "HEARTBEAT_ALREADY_ACTIVE workflow=$workflow runs=$active"
+              return 0
+            fi
             gh workflow run "$workflow" --ref main --repo "$GITHUB_REPOSITORY" || return 1
             echo "HEARTBEAT_DISPATCHED workflow=$workflow"
           }
