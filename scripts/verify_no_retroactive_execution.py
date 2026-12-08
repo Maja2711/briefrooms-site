@@ -396,6 +396,46 @@ def _wes_persisted_frozen_decision(
             and records[0].get("payload") == wes_ledger.payload_from_pending(pending))
 
 
+def _is_persisted_weekly_cb_position_reference(
+    path: str, pointer: str, row: dict[str, Any], payload: Any,
+    baseline_ref: str,
+) -> bool:
+    """A read-only CB audit can reference an already persisted live position.
+
+    Do not exempt the audit file or its other nested events. Only the exact
+    four-field, explicitly non-executable reference must match the canonical
+    Weekly position in the baseline commit.
+    """
+    if (not re.fullmatch(r"data/investments/eurusd_cb_audit/weekly/[0-9a-f]{64}\.json", path)
+            or pointer != "$.source_position_ref"
+            or not isinstance(payload, dict)
+            or payload.get("source_position_ref") != row
+            or payload.get("mode") != "SHADOW"
+            or payload.get("decision_mode") != "SHADOW"
+            or payload.get("execution_authority") is not False
+            or payload.get("event_exit_request_created") is not False
+            or payload.get("executed_at") is not None
+            or payload.get("execution_price_source") is not None
+            or payload.get("instrument_id") != "eurusd"):
+        return False
+    week_id = payload.get("week_id")
+    if not isinstance(week_id, str) or not re.fullmatch(r"\d{4}-W\d{2}", week_id):
+        return False
+    keys = {"entry_price", "entry_captured_at", "direction", "exit_price"}
+    if set(row) != keys:
+        return False
+    weekly = _load_ref(f"data/investments/weekly/{week_id}.json", baseline_ref)
+    if not isinstance(weekly, dict) or weekly.get("week_id") != week_id:
+        return False
+    matches = [
+        item for item in weekly.get("instruments", [])
+        if isinstance(item, dict) and item.get("instrument_id") == "eurusd"
+        and all(item.get(key) == row[key] for key in keys)
+        and _is_execution_event(item)
+    ]
+    return len(matches) == 1
+
+
 def verify_file(path: str, baseline_ref: str, run_started_at: datetime) -> list[str]:
     current = _load_worktree(path)
     if not _path_is_canonical(path, current):
@@ -406,6 +446,8 @@ def verify_file(path: str, baseline_ref: str, run_started_at: datetime) -> list[
     baseline_ledger = None
     for identity, (pointer, row) in _events(current).items():
         if _is_eurusd_open_summary(path, pointer, row):
+            continue
+        if _is_persisted_weekly_cb_position_reference(path, pointer, row, current, baseline_ref):
             continue
         if identity in previous:
             continue
