@@ -302,17 +302,19 @@ jobs:
               frontier_path=Path(f'data/investments/stock_trading_v2_frontier/{market}.json')
               evidence_path=Path(f'data/investments/stock_trading_v2_evidence/{market}.json')
               fundamentals_path=Path(f'data/investments/stock_trading_v2_fundamentals/{market}.json')
-              if fundamentals_path.exists():
-                  fundamentals=json.loads(fundamentals_path.read_text(encoding='utf-8'))
-                  validate_fundamentals(fundamentals)
-                  assert fundamentals['source_frontier_sha256'] == frontier['frontier_sha256']
               opportunity_path=Path(f'data/investments/stock_trading_v2_opportunity/{market}.json')
               if not frontier_path.exists():
+                  assert not any(path.exists() for path in (fundamentals_path, evidence_path, opportunity_path)), f'{market}: orphan derived artifacts without frontier'
                   continue
               frontier=json.loads(frontier_path.read_text(encoding='utf-8'))
               validate_frontier(frontier)
               assert frontier['global_selection_cutoff'] is None
               assert frontier['governance']['production_decision_influence'] is False
+              # Each market must validate against its own loaded frontier.
+              if fundamentals_path.exists():
+                  fundamentals=json.loads(fundamentals_path.read_text(encoding='utf-8'))
+                  validate_fundamentals(fundamentals)
+                  assert fundamentals['source_frontier_sha256'] == frontier['frontier_sha256']
               if market == 'us':
                   from scripts.briefrooms_market_relationship_trigger import load_config as load_trigger_config, validate_snapshot as validate_trigger_snapshot
                   from scripts.briefrooms_trigger_deep_belief import validate_snapshot as validate_trigger_deep_belief_snapshot
