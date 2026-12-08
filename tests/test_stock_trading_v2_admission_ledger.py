@@ -109,6 +109,30 @@ class StockTradingV2AdmissionLedgerTests(unittest.TestCase):
             self.assertEqual(result["retrospective_excluded"], 0)
             self.assertEqual(admission.verify(root)["formal_count"], 1)
 
+    def test_batch_freeze_validates_source_index_once_without_mutating_existing_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root, store = base / "admission", base / "experience"
+            policy = deepcopy(POLICY)
+            policy["schema_version"] = "stock-trading-policy-v1"
+            policy_path = base / "policy.json"
+            policy_path.write_text(json.dumps(policy), encoding="utf-8")
+            admission.ensure_epoch(root, policy, now="2026-10-23T09:00:00Z")
+            store.mkdir()
+            for minute in ("00", "01", "02"):
+                source = formal_event(decision_at=f"2026-10-23T10:{minute}:00Z",
+                                      recorded_at=f"2026-10-23T10:{minute}:01Z")
+                (store / f"{minute}.json").write_text(json.dumps(source), encoding="utf-8")
+            with patch.object(admission, "iter_observations", wraps=admission.iter_observations) as read_index:
+                first = admission.freeze_all(experience_root=store, admission_root=root, policy_path=policy_path, now="2026-10-23T10:03:00Z")
+                self.assertEqual(read_index.call_count, 1)
+            self.assertEqual(first["observations_written"], 3)
+            self.assertEqual(admission.verify(root)["formal_count"], 3)
+            before = {p: p.read_bytes() for p in root.rglob("*.json")}
+            second = admission.freeze_all(experience_root=store, admission_root=root, policy_path=policy_path, now="2026-10-23T10:04:00Z")
+            self.assertEqual(second["observations_written"], 0)
+            self.assertEqual({p: p.read_bytes() for p in root.rglob("*.json")}, before)
+
     def test_real_1059_experiences_and_2078_admissions_keep_original_bytes(self):
         fixture_data = Path(os.environ.get("STOCK_TRADING_LEGACY_FIXTURE_ROOT", experience.DEFAULT_STORE_ROOT.parent))
         original_store = fixture_data / experience.DEFAULT_STORE_ROOT.name
