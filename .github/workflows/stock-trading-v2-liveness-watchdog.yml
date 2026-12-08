@@ -172,7 +172,7 @@ jobs:
               return json.loads(subprocess.check_output(["gh", "api", path], text=True))
           def active_runs():
               runs = []
-              for status in ("queued", "in_progress"):
+              for status in ("queued", "pending", "waiting", "in_progress"):
                   payload = api(f"{base}/workflows/stock-trading-v2-continuous-discovery.yml/runs?status={status}&per_page=100")
                   runs.extend(run for run in payload["workflow_runs"] if run.get("event") == "workflow_dispatch" or run.get("event") == "schedule")
               return runs
@@ -213,7 +213,7 @@ jobs:
         run: |
           set -euo pipefail
           RUNNING=0
-          for status in queued in_progress; do
+          for status in queued pending waiting in_progress; do
             count="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/stock-trading-v2-production.yml/runs?status=$status&per_page=100" --jq '[.workflow_runs[] | select(.event != "push")] | length')"
             RUNNING=$((RUNNING + count))
           done
