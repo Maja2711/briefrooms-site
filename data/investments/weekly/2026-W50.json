@@ -3908,7 +3908,61 @@
       "wes_continuous_entry_qualified": true,
       "wes_weekend_carry_allowed": true,
       "wes_holding_policy": "wes_continuous_7_calendar_days",
-      "wes_holding_deadline_local": "2026-12-15T19:50:00+01:00"
+      "wes_holding_deadline_local": "2026-12-15T19:50:00+01:00",
+      "daily_reviews": [
+        {
+          "review_date": "2026-12-08",
+          "reviewed_at": "2026-12-08T23:18:06+01:00",
+          "review_trigger": "scheduled_daily_model_review",
+          "position_review_key": "2026-W50:sp500_futures:2026-12-08T19:50:00+01:00",
+          "observation_mode": "LIVE",
+          "formal_learning_eligible": false,
+          "missing_review_is_hold": false,
+          "original_direction": "short",
+          "fresh_direction": "neutral",
+          "fresh_score": -33,
+          "fresh_signal_strength": 0.33,
+          "weekly_score": -23,
+          "weekly_regime": "trend_flat:vol_high",
+          "macro_context": {
+            "enabled": false,
+            "instrument_id": "sp500_futures",
+            "data_quality": "not_applicable",
+            "score": 0.0,
+            "ma_structure": {
+              "enabled": false,
+              "instrument_id": "sp500_futures",
+              "data_quality": "not_applicable",
+              "score": 0.0
+            }
+          },
+          "combined_review_score": -24.55,
+          "positive_groups": 0,
+          "negative_groups": 3,
+          "data_quality": "passed",
+          "decision": "keep",
+          "reason": "keep_original_thesis_not_invalidated"
+        }
+      ],
+      "last_daily_review_at": "2026-12-08T23:18:06+01:00",
+      "last_daily_review_decision": "keep",
+      "last_daily_review_reason": "keep_original_thesis_not_invalidated",
+      "latest_macro_context": {
+        "as_of": null,
+        "data_quality": "not_applicable",
+        "macro_score": 0.0,
+        "macro_direction": null,
+        "position_direction": "short",
+        "aligned": true,
+        "observations": null,
+        "ma_structure": {
+          "enabled": false,
+          "instrument_id": "sp500_futures",
+          "data_quality": "not_applicable",
+          "score": 0.0
+        },
+        "rule": "Context is recorded immediately; an open weekly position is changed only by the governed review rules."
+      }
     },
     {
       "instrument_id": "btcusd",
@@ -4857,7 +4911,21 @@
     "missing_review_is_hold": false,
     "historical_backfill_allowed": false,
     "last_completeness_checked_at": "2026-12-08T17:45:35+01:00",
-    "last_completeness_status": "NOT_DUE"
+    "last_completeness_status": "NOT_DUE",
+    "last_review_date": "2026-12-08",
+    "last_reviewed_at": "2026-12-08T23:18:06+01:00",
+    "local_time": "23:00 Europe/Warsaw",
+    "exit_rules": {
+      "confirmed_opposite_signal": true,
+      "directional_invalidation_score": 15,
+      "opposing_groups_required": 2,
+      "weekly_candles_included": true,
+      "eurusd_oil_us10y_context_included": true,
+      "material_event_close_only": true,
+      "data_quality_failure_action": "keep_position_unless_material_event_request",
+      "execution": "last_completed_5m_bar",
+      "same_week_reentry": false
+    }
   },
   "base_method_version": "2.0.0",
   "base_forecast_hash": "0601685c74f47929267875ebb7a80f1bacb1110f697aa8ef54ccc5f4da18fbae",
