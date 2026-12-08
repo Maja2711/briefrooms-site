@@ -25,9 +25,15 @@
   "horizons": {
     "15": {
       "forecast": {
-        "n": 45,
-        "p": null,
-        "status": "NO_FRESH_ELIGIBLE_DOWNSWING"
+        "effective_neighbors": 8.343669,
+        "n": 43,
+        "negative": 31,
+        "p": 0.251288,
+        "positive": 12,
+        "shrinkage_prior_weight": 20.0,
+        "status": "RESEARCH_UNCALIBRATED",
+        "training_days": 21,
+        "unconditional_rate": 0.27907
       },
       "frozen_prospective_oos": {
         "brier": 0.109073,
@@ -51,9 +57,15 @@
     },
     "30": {
       "forecast": {
-        "n": 45,
-        "p": null,
-        "status": "NO_FRESH_ELIGIBLE_DOWNSWING"
+        "effective_neighbors": 8.343669,
+        "n": 43,
+        "negative": 22,
+        "p": 0.47279,
+        "positive": 21,
+        "shrinkage_prior_weight": 20.0,
+        "status": "RESEARCH_UNCALIBRATED",
+        "training_days": 21,
+        "unconditional_rate": 0.488372
       },
       "frozen_prospective_oos": {
         "brier": 0.282234,
@@ -77,9 +89,15 @@
     },
     "5": {
       "forecast": {
-        "n": 45,
-        "p": null,
-        "status": "NO_FRESH_ELIGIBLE_DOWNSWING"
+        "effective_neighbors": 8.402968,
+        "n": 44,
+        "negative": 42,
+        "p": 0.051915,
+        "positive": 2,
+        "shrinkage_prior_weight": 20.0,
+        "status": "RESEARCH_UNCALIBRATED",
+        "training_days": 21,
+        "unconditional_rate": 0.045455
       },
       "frozen_prospective_oos": {
         "brier": 0.012192,
@@ -103,9 +121,23 @@
     }
   },
   "instrument": "EUR/USD",
-  "latest_market_observation": null,
+  "latest_market_observation": {
+    "at": "2026-12-08T12:32:00Z",
+    "features": {
+      "bounce_from_low_pips": 1.174212,
+      "ema20_minus_ema60_pips": -3.08863,
+      "impulse_minutes": 82.0,
+      "impulse_pips": 22.367239,
+      "momentum_5m_pips": -1.175404,
+      "realized_abs_change_1m_pips": 0.727257,
+      "time_since_low_min": 1.0,
+      "utc_session": "US_OVERLAP"
+    },
+    "spot_mid": 1.084011,
+    "threshold_pips": 5.59181
+  },
   "mode": "PROSPECTIVE_PLUS_MARKET_REPLAY_SHADOW",
-  "prospective_episode_count": 24,
+  "prospective_episode_count": 25,
   "prospective_episodes": [
     {
       "cohort": "PROSPECTIVE_OBSERVED",
@@ -2014,15 +2046,85 @@
       "source_bar_closed_at": "2026-12-07T02:44:00Z",
       "spot_mid": 1.082134,
       "target_rebound_pips": 3.810525
+    },
+    {
+      "cohort": "PROSPECTIVE_OBSERVED",
+      "date_utc": "2026-12-08",
+      "direction": "DOWNSWING",
+      "features": {
+        "bounce_from_low_pips": 1.174212,
+        "ema20_minus_ema60_pips": -3.08863,
+        "impulse_minutes": 82.0,
+        "impulse_pips": 22.367239,
+        "momentum_5m_pips": -1.175404,
+        "realized_abs_change_1m_pips": 0.727257,
+        "time_since_low_min": 1.0,
+        "utc_session": "US_OVERLAP"
+      },
+      "frozen_forecasts": {
+        "15": {
+          "effective_neighbors": 8.343669,
+          "n": 43,
+          "negative": 31,
+          "p": 0.251288,
+          "positive": 12,
+          "shrinkage_prior_weight": 20.0,
+          "status": "RESEARCH_UNCALIBRATED",
+          "training_days": 21,
+          "unconditional_rate": 0.27907
+        },
+        "30": {
+          "effective_neighbors": 8.343669,
+          "n": 43,
+          "negative": 22,
+          "p": 0.47279,
+          "positive": 21,
+          "shrinkage_prior_weight": 20.0,
+          "status": "RESEARCH_UNCALIBRATED",
+          "training_days": 21,
+          "unconditional_rate": 0.488372
+        },
+        "5": {
+          "effective_neighbors": 8.402968,
+          "n": 44,
+          "negative": 42,
+          "p": 0.051915,
+          "positive": 2,
+          "shrinkage_prior_weight": 20.0,
+          "status": "RESEARCH_UNCALIBRATED",
+          "training_days": 21,
+          "unconditional_rate": 0.045455
+        }
+      },
+      "id": "eurusd-correction:2026-12-08T12:32:00Z",
+      "observation_slot": "2026-12-08T12:30",
+      "observed_at": "2026-12-08T12:32:00Z",
+      "outcomes": {
+        "15": {
+          "status": "PENDING"
+        },
+        "30": {
+          "status": "PENDING"
+        },
+        "5": {
+          "status": "PENDING"
+        }
+      },
+      "signal_uses_future": false,
+      "source": "YAHOO_EURUSD_1M_CLOSED_BAR",
+      "source_bar_at": "2026-12-08T12:31:00Z",
+      "source_bar_closed_at": "2026-12-08T12:32:00Z",
+      "spot_mid": 1.084011,
+      "target_rebound_pips": 5.59181
     }
   ],
   "replay_coverage": {
-    "dates": 4,
+    "dates": 5,
     "first": "2026-12-02T11:00:00Z",
-    "last": "2026-12-07T14:30:00Z"
+    "last": "2026-12-08T12:30:00Z"
   },
-  "replay_episode_count": 21,
+  "replay_episode_count": 24,
   "research_note": "NO calibrated probability or trading exit claim until prospective OOS, sufficient days and risk validation",
   "schema_version": "eurusd-correction-probability-shadow-v1",
-  "updated_at": "2026-12-08T01:56:59Z"
+  "updated_at": "2026-12-08T12:32:45Z"
 }
