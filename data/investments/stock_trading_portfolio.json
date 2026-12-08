@@ -1,7 +1,7 @@
 {
   "schema_version": "stock-trading-portfolio-v1",
   "policy_version": "stock-trading-v2-fixed-notional-v1",
-  "updated_at": "2026-12-08T06:59:31+00:00",
+  "updated_at": "2026-12-08T19:20:18+00:00",
   "objective": "maximize_net_expectancy_not_trade_frequency",
   "fixed_holding_deadline": null,
   "markets": {
@@ -5737,8 +5737,8 @@
       "quote_session": {
         "market_state": "CLOSED",
         "state_source": "clock_fallback",
-        "as_of": "2026-12-08T06:59:50+00:00",
-        "received_at": "2026-12-08T06:59:50+00:00",
+        "as_of": "2026-12-08T19:20:36+00:00",
+        "received_at": "2026-12-08T19:20:36+00:00",
         "provider": null,
         "delay_status": "unverified",
         "delay_minutes": null,
@@ -5750,7 +5750,804 @@
     },
     "US": {
       "max_open_positions": 3,
-      "open_positions": [],
+      "open_positions": [
+        {
+          "position_id": "us:20261208T142036:NDAQ",
+          "market": "US",
+          "status": "OPEN",
+          "symbol": "NDAQ",
+          "ticker": "NDAQ",
+          "name": "Nasdaq, Inc. - Common Stock",
+          "sector": null,
+          "opened_at": "2026-12-08T14:20:36-05:00",
+          "source_candidate_date": "2026-12-08",
+          "source_candidate_generated_at": "2026-12-08T18:54:28.901910Z",
+          "entry": 116.52999878,
+          "sizing_policy_version": "FIXED_NOTIONAL_V1",
+          "position_currency": "USD",
+          "target_position_notional": 5000.0,
+          "quantity": 42.90740627,
+          "entry_notional": 5000.0,
+          "fractional_quantity": true,
+          "stop": 113.62339102,
+          "target": 128.15642982,
+          "initial_risk_amount": 2.90660776,
+          "initial_risk_cash": 124.72,
+          "strategic_target_rr": 4.0,
+          "risk_percent": 0.024943,
+          "reward_risk": 4.0,
+          "entry_score": 93.033339,
+          "last_mark": 116.52999878,
+          "last_reviewed_at": "2026-12-08T14:20:36-05:00",
+          "risk_last_changed_at": "2026-12-08T14:20:36-05:00",
+          "risk_review_date": "2026-12-08",
+          "holding_policy": "OPEN_ENDED_MODEL_CONTROLLED",
+          "take_profit_mode": "THESIS_RUNNER_CHECKPOINT",
+          "profit_runner_enabled": true,
+          "profit_runner_upside_cap_percent": null,
+          "scheduled_exit": null,
+          "valid_until": null,
+          "time_stop": null,
+          "thesis_status": "ACTIVE",
+          "risk_reviews": [],
+          "peak_mark": 116.52999878,
+          "peak_thesis_score": 93.033339,
+          "sector_provenance": {},
+          "transaction_cost_model": {
+            "version": "STOCK_PAPER_COST_STRESS_V1",
+            "kind": "ASSUMPTION_NOT_BROKER_FILL",
+            "commission_bps_per_side": 0.0,
+            "half_spread_bps_per_side": 2.5,
+            "slippage_bps_per_side": 2.5,
+            "fixed_fee_per_side": 0.0
+          },
+          "cost_model_version": "STOCK_PAPER_COST_STRESS_V1",
+          "entry_cost_amount": 2.5,
+          "cost_basis": "FROZEN_PAPER_ASSUMPTION_NOT_BROKER_ACTUAL",
+          "portfolio_risk_at_admission": {
+            "allowed": true,
+            "reason": "portfolio_risk_within_limits",
+            "market": "US",
+            "currency": "USD",
+            "risk_basis": "CURRENT_MARK_TO_STOP_PLUS_REMAINING_COSTS",
+            "aggregate_stop_loss_cash": 0.0,
+            "candidate_stop_loss_cash": 129.6526,
+            "proposed_aggregate_stop_loss_cash": 129.6526,
+            "candidate_sector": "finance",
+            "sector_positions": {},
+            "proposed_sector_positions": {
+              "finance": 1
+            },
+            "unknown_sector_positions": 0,
+            "missing_risk_position_ids": [],
+            "current_sector_observation_ids": {
+              "NDAQ": "c35675be7ea18e6065067b291c4150c0109e34e7fbdbdde2cde9046bfa55a71b"
+            },
+            "remaining_exit_cost_basis": {},
+            "limits": {
+              "enabled": true,
+              "max_aggregate_stop_loss_cash": 1050.0,
+              "max_sector_positions": 2,
+              "max_unknown_sector_positions": 3
+            }
+          },
+          "source_engine": "stock_trading_v2",
+          "champion_role": "FULL",
+          "v2_deep_rank": 1,
+          "v2_utility": 93.033339,
+          "v2_evidence_status": "COMPLETE",
+          "entry_validation": {
+            "price": 116.52999878,
+            "market_state": "REGULAR",
+            "state_source": "provider.currentTradingPeriod",
+            "price_kind": "regular",
+            "observed_at": "2026-12-08T14:20:23-05:00",
+            "received_at": "2026-12-08T19:20:35.752768+00:00",
+            "provider": "Yahoo Finance chart",
+            "delay_status": "unverified",
+            "delay_minutes": null,
+            "is_realtime": false,
+            "source_verified": true,
+            "capture_age_seconds": 12.752768,
+            "spread_observation": {
+              "status": "UNAVAILABLE",
+              "measurement": "PROVIDER_BID_ASK_NOT_BROKER_FILL",
+              "source": "Yahoo Finance chart",
+              "symbol": "NDAQ",
+              "market": "US",
+              "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/NDAQ",
+              "received_at": "2026-12-08T19:20:35+00:00",
+              "reason": "provider_bid_ask_or_explicit_bbo_timestamp_missing"
+            },
+            "session_periods": {
+              "PRE": {
+                "start": "2026-12-08T04:00:00-05:00",
+                "end": "2026-12-08T09:30:00-05:00"
+              },
+              "REGULAR": {
+                "start": "2026-12-08T09:30:00-05:00",
+                "end": "2026-12-08T16:00:00-05:00"
+              },
+              "POST": {
+                "start": "2026-12-08T16:00:00-05:00",
+                "end": "2026-12-08T20:00:00-05:00"
+              }
+            },
+            "execution_mode": "PAPER",
+            "execution_quote_policy": {
+              "maximum_age_seconds": 120,
+              "provider_candidates": [
+                {
+                  "provider": "Yahoo Finance chart",
+                  "status": "ok",
+                  "market_state": "REGULAR",
+                  "observed_at": "2026-12-08T14:20:23-05:00",
+                  "capture_age_seconds": 12,
+                  "delay_minutes": null
+                }
+              ],
+              "selected_provider": "Yahoo Finance chart",
+              "execution_mode": "PAPER"
+            },
+            "decision_at": "2026-12-08T19:20:36.235631+00:00",
+            "decision_age_seconds": 13.235631
+          },
+          "source_opportunity_sha256": "34811c6ac961d043f31896cc9d271b0ff425afb67cb05d5c3078820f76982d19",
+          "source_evidence_sha256": "8978922ffef37a55fb1530236bbd51e0c9e77716508a6e691023925abeb4b0c8",
+          "entry_policy_sha256": "468c53b138acdaf97d1a9dc44c9000afc7919670604d2487122e6370965154f9",
+          "entry_cash_utility": 50.0,
+          "entry_minimum_cash_edge_points": 5.0,
+          "entry_manifest": {
+            "components": {
+              "entry": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "exit": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "meta_label": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "portfolio": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "ranking": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "regime": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "risk": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "universe": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              }
+            },
+            "previous_revision": null,
+            "promotion_id": null,
+            "revision": 1,
+            "schema_version": "stock-trading-champion-manifest-v1",
+            "status": "ACTIVE",
+            "updated_at": "2026-09-16T00:00:00Z"
+          },
+          "current_mark": {
+            "price": 116.52999878,
+            "market_state": "REGULAR",
+            "state_source": "provider.currentTradingPeriod",
+            "price_kind": "regular",
+            "observed_at": "2026-12-08T14:20:23-05:00",
+            "received_at": "2026-12-08T19:20:36+00:00",
+            "provider": "Yahoo Finance chart",
+            "delay_status": "unverified",
+            "delay_minutes": null,
+            "is_realtime": false,
+            "source_verified": true,
+            "capture_age_seconds": 13,
+            "spread_observation": {
+              "status": "UNAVAILABLE",
+              "measurement": "PROVIDER_BID_ASK_NOT_BROKER_FILL",
+              "source": "Yahoo Finance chart",
+              "symbol": "NDAQ",
+              "market": "US",
+              "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/NDAQ",
+              "received_at": "2026-12-08T19:20:36+00:00",
+              "reason": "provider_bid_ask_or_explicit_bbo_timestamp_missing"
+            },
+            "session_periods": {
+              "PRE": {
+                "start": "2026-12-08T04:00:00-05:00",
+                "end": "2026-12-08T09:30:00-05:00"
+              },
+              "REGULAR": {
+                "start": "2026-12-08T09:30:00-05:00",
+                "end": "2026-12-08T16:00:00-05:00"
+              },
+              "POST": {
+                "start": "2026-12-08T16:00:00-05:00",
+                "end": "2026-12-08T20:00:00-05:00"
+              }
+            }
+          },
+          "quote_refresh_error": null
+        },
+        {
+          "position_id": "us:20261208T142036:NAVN",
+          "market": "US",
+          "status": "OPEN",
+          "symbol": "NAVN",
+          "ticker": "NAVN",
+          "name": "Navan, Inc. - Class A Common Stock",
+          "sector": null,
+          "opened_at": "2026-12-08T14:20:36-05:00",
+          "source_candidate_date": "2026-12-08",
+          "source_candidate_generated_at": "2026-12-08T18:54:28.901910Z",
+          "entry": 28.82500076,
+          "sizing_policy_version": "FIXED_NOTIONAL_V1",
+          "position_currency": "USD",
+          "target_position_notional": 5000.0,
+          "quantity": 173.46053315,
+          "entry_notional": 5000.0,
+          "fractional_quantity": true,
+          "stop": 27.34261745,
+          "target": 34.754534,
+          "initial_risk_amount": 1.48238331,
+          "initial_risk_cash": 257.13,
+          "strategic_target_rr": 4.0,
+          "risk_percent": 0.051427,
+          "reward_risk": 4.0,
+          "entry_score": 85.872886,
+          "last_mark": 28.82500076,
+          "last_reviewed_at": "2026-12-08T14:20:36-05:00",
+          "risk_last_changed_at": "2026-12-08T14:20:36-05:00",
+          "risk_review_date": "2026-12-08",
+          "holding_policy": "OPEN_ENDED_MODEL_CONTROLLED",
+          "take_profit_mode": "THESIS_RUNNER_CHECKPOINT",
+          "profit_runner_enabled": true,
+          "profit_runner_upside_cap_percent": null,
+          "scheduled_exit": null,
+          "valid_until": null,
+          "time_stop": null,
+          "thesis_status": "ACTIVE",
+          "risk_reviews": [],
+          "peak_mark": 28.82500076,
+          "peak_thesis_score": 85.872886,
+          "sector_provenance": {},
+          "transaction_cost_model": {
+            "version": "STOCK_PAPER_COST_STRESS_V1",
+            "kind": "ASSUMPTION_NOT_BROKER_FILL",
+            "commission_bps_per_side": 0.0,
+            "half_spread_bps_per_side": 2.5,
+            "slippage_bps_per_side": 2.5,
+            "fixed_fee_per_side": 0.0
+          },
+          "cost_model_version": "STOCK_PAPER_COST_STRESS_V1",
+          "entry_cost_amount": 2.5,
+          "cost_basis": "FROZEN_PAPER_ASSUMPTION_NOT_BROKER_ACTUAL",
+          "portfolio_risk_at_admission": {
+            "allowed": true,
+            "reason": "portfolio_risk_within_limits",
+            "market": "US",
+            "currency": "USD",
+            "risk_basis": "CURRENT_MARK_TO_STOP_PLUS_REMAINING_COSTS",
+            "aggregate_stop_loss_cash": 127.1526,
+            "candidate_stop_loss_cash": 262.0064,
+            "proposed_aggregate_stop_loss_cash": 389.1591,
+            "candidate_sector": "technology",
+            "sector_positions": {
+              "finance": 1
+            },
+            "proposed_sector_positions": {
+              "finance": 1,
+              "technology": 1
+            },
+            "unknown_sector_positions": 0,
+            "missing_risk_position_ids": [],
+            "current_sector_observation_ids": {
+              "us:20261208T142036:NDAQ": "c35675be7ea18e6065067b291c4150c0109e34e7fbdbdde2cde9046bfa55a71b",
+              "NAVN": "54519f846f81787a8332c77f4031c93f351dcc8fc4f95fe79631c930af7b69e0"
+            },
+            "remaining_exit_cost_basis": {
+              "us:20261208T142036:NDAQ": "FROZEN_ENTRY_PAPER_ASSUMPTION"
+            },
+            "limits": {
+              "enabled": true,
+              "max_aggregate_stop_loss_cash": 1050.0,
+              "max_sector_positions": 2,
+              "max_unknown_sector_positions": 3
+            }
+          },
+          "source_engine": "stock_trading_v2",
+          "champion_role": "FULL",
+          "v2_deep_rank": 2,
+          "v2_utility": 85.872886,
+          "v2_evidence_status": "COMPLETE",
+          "entry_validation": {
+            "price": 28.82500076,
+            "market_state": "REGULAR",
+            "state_source": "provider.currentTradingPeriod",
+            "price_kind": "regular",
+            "observed_at": "2026-12-08T14:20:19-05:00",
+            "received_at": "2026-12-08T19:20:35.821335+00:00",
+            "provider": "Yahoo Finance chart",
+            "delay_status": "unverified",
+            "delay_minutes": null,
+            "is_realtime": false,
+            "source_verified": true,
+            "capture_age_seconds": 16.821335,
+            "spread_observation": {
+              "status": "UNAVAILABLE",
+              "measurement": "PROVIDER_BID_ASK_NOT_BROKER_FILL",
+              "source": "Yahoo Finance chart",
+              "symbol": "NAVN",
+              "market": "US",
+              "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/NAVN",
+              "received_at": "2026-12-08T19:20:35+00:00",
+              "reason": "provider_bid_ask_or_explicit_bbo_timestamp_missing"
+            },
+            "session_periods": {
+              "PRE": {
+                "start": "2026-12-08T04:00:00-05:00",
+                "end": "2026-12-08T09:30:00-05:00"
+              },
+              "REGULAR": {
+                "start": "2026-12-08T09:30:00-05:00",
+                "end": "2026-12-08T16:00:00-05:00"
+              },
+              "POST": {
+                "start": "2026-12-08T16:00:00-05:00",
+                "end": "2026-12-08T20:00:00-05:00"
+              }
+            },
+            "execution_mode": "PAPER",
+            "execution_quote_policy": {
+              "maximum_age_seconds": 120,
+              "provider_candidates": [
+                {
+                  "provider": "Yahoo Finance chart",
+                  "status": "ok",
+                  "market_state": "REGULAR",
+                  "observed_at": "2026-12-08T14:20:19-05:00",
+                  "capture_age_seconds": 16,
+                  "delay_minutes": null
+                }
+              ],
+              "selected_provider": "Yahoo Finance chart",
+              "execution_mode": "PAPER"
+            },
+            "decision_at": "2026-12-08T19:20:36.246740+00:00",
+            "decision_age_seconds": 17.24674
+          },
+          "source_opportunity_sha256": "34811c6ac961d043f31896cc9d271b0ff425afb67cb05d5c3078820f76982d19",
+          "source_evidence_sha256": "8978922ffef37a55fb1530236bbd51e0c9e77716508a6e691023925abeb4b0c8",
+          "entry_policy_sha256": "468c53b138acdaf97d1a9dc44c9000afc7919670604d2487122e6370965154f9",
+          "entry_cash_utility": 50.0,
+          "entry_minimum_cash_edge_points": 5.0,
+          "entry_manifest": {
+            "components": {
+              "entry": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "exit": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "meta_label": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "portfolio": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "ranking": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "regime": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "risk": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "universe": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              }
+            },
+            "previous_revision": null,
+            "promotion_id": null,
+            "revision": 1,
+            "schema_version": "stock-trading-champion-manifest-v1",
+            "status": "ACTIVE",
+            "updated_at": "2026-09-16T00:00:00Z"
+          },
+          "current_mark": {
+            "price": 28.82500076,
+            "market_state": "REGULAR",
+            "state_source": "provider.currentTradingPeriod",
+            "price_kind": "regular",
+            "observed_at": "2026-12-08T14:20:19-05:00",
+            "received_at": "2026-12-08T19:20:36+00:00",
+            "provider": "Yahoo Finance chart",
+            "delay_status": "unverified",
+            "delay_minutes": null,
+            "is_realtime": false,
+            "source_verified": true,
+            "capture_age_seconds": 17,
+            "spread_observation": {
+              "status": "UNAVAILABLE",
+              "measurement": "PROVIDER_BID_ASK_NOT_BROKER_FILL",
+              "source": "Yahoo Finance chart",
+              "symbol": "NAVN",
+              "market": "US",
+              "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/NAVN",
+              "received_at": "2026-12-08T19:20:36+00:00",
+              "reason": "provider_bid_ask_or_explicit_bbo_timestamp_missing"
+            },
+            "session_periods": {
+              "PRE": {
+                "start": "2026-12-08T04:00:00-05:00",
+                "end": "2026-12-08T09:30:00-05:00"
+              },
+              "REGULAR": {
+                "start": "2026-12-08T09:30:00-05:00",
+                "end": "2026-12-08T16:00:00-05:00"
+              },
+              "POST": {
+                "start": "2026-12-08T16:00:00-05:00",
+                "end": "2026-12-08T20:00:00-05:00"
+              }
+            }
+          },
+          "quote_refresh_error": null
+        },
+        {
+          "position_id": "us:20261208T142036:NOC",
+          "market": "US",
+          "status": "OPEN",
+          "symbol": "NOC",
+          "ticker": "NOC",
+          "name": "Northrop Grumman Corporation Common Stock",
+          "sector": null,
+          "opened_at": "2026-12-08T14:20:36-05:00",
+          "source_candidate_date": "2026-12-08",
+          "source_candidate_generated_at": "2026-12-08T18:54:28.901910Z",
+          "entry": 574.5,
+          "sizing_policy_version": "FIXED_NOTIONAL_V1",
+          "position_currency": "USD",
+          "target_position_notional": 5000.0,
+          "quantity": 8.70322019,
+          "entry_notional": 5000.0,
+          "fractional_quantity": true,
+          "stop": 560.7930045,
+          "target": 629.327982,
+          "initial_risk_amount": 13.7069955,
+          "initial_risk_cash": 119.29,
+          "strategic_target_rr": 4.0,
+          "risk_percent": 0.023859,
+          "reward_risk": 4.0,
+          "entry_score": 84.533004,
+          "last_mark": 574.5,
+          "last_reviewed_at": "2026-12-08T14:20:36-05:00",
+          "risk_last_changed_at": "2026-12-08T14:20:36-05:00",
+          "risk_review_date": "2026-12-08",
+          "holding_policy": "OPEN_ENDED_MODEL_CONTROLLED",
+          "take_profit_mode": "THESIS_RUNNER_CHECKPOINT",
+          "profit_runner_enabled": true,
+          "profit_runner_upside_cap_percent": null,
+          "scheduled_exit": null,
+          "valid_until": null,
+          "time_stop": null,
+          "thesis_status": "ACTIVE",
+          "risk_reviews": [],
+          "peak_mark": 574.5,
+          "peak_thesis_score": 84.533004,
+          "sector_provenance": {},
+          "transaction_cost_model": {
+            "version": "STOCK_PAPER_COST_STRESS_V1",
+            "kind": "ASSUMPTION_NOT_BROKER_FILL",
+            "commission_bps_per_side": 0.0,
+            "half_spread_bps_per_side": 2.5,
+            "slippage_bps_per_side": 2.5,
+            "fixed_fee_per_side": 0.0
+          },
+          "cost_model_version": "STOCK_PAPER_COST_STRESS_V1",
+          "entry_cost_amount": 2.5,
+          "cost_basis": "FROZEN_PAPER_ASSUMPTION_NOT_BROKER_ACTUAL",
+          "portfolio_risk_at_admission": {
+            "allowed": true,
+            "reason": "portfolio_risk_within_limits",
+            "market": "US",
+            "currency": "USD",
+            "risk_basis": "CURRENT_MARK_TO_STOP_PLUS_REMAINING_COSTS",
+            "aggregate_stop_loss_cash": 386.6591,
+            "candidate_stop_loss_cash": 124.2354,
+            "proposed_aggregate_stop_loss_cash": 510.8944,
+            "candidate_sector": "industrials",
+            "sector_positions": {
+              "finance": 1,
+              "technology": 1
+            },
+            "proposed_sector_positions": {
+              "finance": 1,
+              "technology": 1,
+              "industrials": 1
+            },
+            "unknown_sector_positions": 0,
+            "missing_risk_position_ids": [],
+            "current_sector_observation_ids": {
+              "us:20261208T142036:NDAQ": "c35675be7ea18e6065067b291c4150c0109e34e7fbdbdde2cde9046bfa55a71b",
+              "us:20261208T142036:NAVN": "54519f846f81787a8332c77f4031c93f351dcc8fc4f95fe79631c930af7b69e0",
+              "NOC": "0fc90b9db1d0916029952343ecda1d5edcbbfc43965016bb9934cfa3c7e5f980"
+            },
+            "remaining_exit_cost_basis": {
+              "us:20261208T142036:NDAQ": "FROZEN_ENTRY_PAPER_ASSUMPTION",
+              "us:20261208T142036:NAVN": "FROZEN_ENTRY_PAPER_ASSUMPTION"
+            },
+            "limits": {
+              "enabled": true,
+              "max_aggregate_stop_loss_cash": 1050.0,
+              "max_sector_positions": 2,
+              "max_unknown_sector_positions": 3
+            }
+          },
+          "source_engine": "stock_trading_v2",
+          "champion_role": "FULL",
+          "v2_deep_rank": 3,
+          "v2_utility": 84.533004,
+          "v2_evidence_status": "COMPLETE",
+          "entry_validation": {
+            "price": 574.5,
+            "market_state": "REGULAR",
+            "state_source": "provider.currentTradingPeriod",
+            "price_kind": "regular",
+            "observed_at": "2026-12-08T14:20:26-05:00",
+            "received_at": "2026-12-08T19:20:35.901347+00:00",
+            "provider": "Yahoo Finance chart",
+            "delay_status": "unverified",
+            "delay_minutes": null,
+            "is_realtime": false,
+            "source_verified": true,
+            "capture_age_seconds": 9.901347,
+            "spread_observation": {
+              "status": "UNAVAILABLE",
+              "measurement": "PROVIDER_BID_ASK_NOT_BROKER_FILL",
+              "source": "Yahoo Finance chart",
+              "symbol": "NOC",
+              "market": "US",
+              "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/NOC",
+              "received_at": "2026-12-08T19:20:35+00:00",
+              "reason": "provider_bid_ask_or_explicit_bbo_timestamp_missing"
+            },
+            "session_periods": {
+              "PRE": {
+                "start": "2026-12-08T04:00:00-05:00",
+                "end": "2026-12-08T09:30:00-05:00"
+              },
+              "REGULAR": {
+                "start": "2026-12-08T09:30:00-05:00",
+                "end": "2026-12-08T16:00:00-05:00"
+              },
+              "POST": {
+                "start": "2026-12-08T16:00:00-05:00",
+                "end": "2026-12-08T20:00:00-05:00"
+              }
+            },
+            "execution_mode": "PAPER",
+            "execution_quote_policy": {
+              "maximum_age_seconds": 120,
+              "provider_candidates": [
+                {
+                  "provider": "Yahoo Finance chart",
+                  "status": "ok",
+                  "market_state": "REGULAR",
+                  "observed_at": "2026-12-08T14:20:26-05:00",
+                  "capture_age_seconds": 9,
+                  "delay_minutes": null
+                }
+              ],
+              "selected_provider": "Yahoo Finance chart",
+              "execution_mode": "PAPER"
+            },
+            "decision_at": "2026-12-08T19:20:36.260958+00:00",
+            "decision_age_seconds": 10.260958
+          },
+          "source_opportunity_sha256": "34811c6ac961d043f31896cc9d271b0ff425afb67cb05d5c3078820f76982d19",
+          "source_evidence_sha256": "8978922ffef37a55fb1530236bbd51e0c9e77716508a6e691023925abeb4b0c8",
+          "entry_policy_sha256": "468c53b138acdaf97d1a9dc44c9000afc7919670604d2487122e6370965154f9",
+          "entry_cash_utility": 50.0,
+          "entry_minimum_cash_edge_points": 5.0,
+          "entry_manifest": {
+            "components": {
+              "entry": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "exit": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "meta_label": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "portfolio": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "ranking": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "regime": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "risk": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              },
+              "universe": {
+                "challenger_id": null,
+                "deployment_id": null,
+                "evidence_sha256": null,
+                "promoted_at": null,
+                "source": "legacy",
+                "version": "v1"
+              }
+            },
+            "previous_revision": null,
+            "promotion_id": null,
+            "revision": 1,
+            "schema_version": "stock-trading-champion-manifest-v1",
+            "status": "ACTIVE",
+            "updated_at": "2026-09-16T00:00:00Z"
+          },
+          "current_mark": {
+            "price": 574.59997559,
+            "market_state": "REGULAR",
+            "state_source": "provider.currentTradingPeriod",
+            "price_kind": "regular",
+            "observed_at": "2026-12-08T14:20:34-05:00",
+            "received_at": "2026-12-08T19:20:36+00:00",
+            "provider": "Yahoo Finance chart",
+            "delay_status": "unverified",
+            "delay_minutes": null,
+            "is_realtime": false,
+            "source_verified": true,
+            "capture_age_seconds": 2,
+            "spread_observation": {
+              "status": "UNAVAILABLE",
+              "measurement": "PROVIDER_BID_ASK_NOT_BROKER_FILL",
+              "source": "Yahoo Finance chart",
+              "symbol": "NOC",
+              "market": "US",
+              "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/NOC",
+              "received_at": "2026-12-08T19:20:36+00:00",
+              "reason": "provider_bid_ask_or_explicit_bbo_timestamp_missing"
+            },
+            "session_periods": {
+              "PRE": {
+                "start": "2026-12-08T04:00:00-05:00",
+                "end": "2026-12-08T09:30:00-05:00"
+              },
+              "REGULAR": {
+                "start": "2026-12-08T09:30:00-05:00",
+                "end": "2026-12-08T16:00:00-05:00"
+              },
+              "POST": {
+                "start": "2026-12-08T16:00:00-05:00",
+                "end": "2026-12-08T20:00:00-05:00"
+              }
+            }
+          },
+          "quote_refresh_error": null
+        }
+      ],
       "closed_positions": [
         {
           "position_id": "us:2026-09-08:MU",
@@ -13801,17 +14598,17 @@
           "history_normalized_pnl_amount": -6.46
         }
       ],
-      "last_candidate_key": "2026-11-18:2026-11-18T15:45:01.527725Z:GME",
+      "last_candidate_key": "2026-12-08:2026-12-08T18:54:28.901910Z:NOC",
       "last_candidate_decision": "ADMIT",
       "last_candidate_reason": "qualified_high_expectancy_candidate",
       "last_portfolio_review_at": "2026-12-07T21:48:52-05:00",
-      "last_candidate_reviewed_at": "2026-11-18T11:12:31-05:00",
+      "last_candidate_reviewed_at": "2026-12-08T14:20:36-05:00",
       "quote_session": {
-        "market_state": "CLOSED",
-        "state_source": "clock_fallback",
-        "as_of": "2026-12-08T06:59:50+00:00",
-        "received_at": "2026-12-08T06:59:50+00:00",
-        "provider": null,
+        "market_state": "REGULAR",
+        "state_source": "provider.currentTradingPeriod",
+        "as_of": "2026-12-08T14:20:34-05:00",
+        "received_at": "2026-12-08T19:20:36+00:00",
+        "provider": "Yahoo Finance chart",
         "delay_status": "unverified",
         "delay_minutes": null,
         "is_realtime": false
@@ -13821,5 +14618,5 @@
       "sizing_policy_version": "FIXED_NOTIONAL_V1"
     }
   },
-  "quote_enriched_at": "2026-12-08T06:59:50+00:00"
+  "quote_enriched_at": "2026-12-08T19:20:36+00:00"
 }
