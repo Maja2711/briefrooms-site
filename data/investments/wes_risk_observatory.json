@@ -1,23 +1,26 @@
 {
   "schema_version": "wes-risk-observatory-v1",
   "mode": "OBSERVE_ONLY",
-  "checked_at": "2026-12-08T18:47:08.446702+00:00",
+  "checked_at": "2026-12-08T18:58:19.027114+00:00",
   "week_id": "2026-W50",
   "instruments": {
     "eurusd": {
       "trade_status": "open",
       "quote_fresh": true,
-      "quote_age_seconds": 57.4,
+      "quote_age_seconds": 8.0,
       "quote_source": "Yahoo Finance:EURUSD=X:chart:1d:1m",
-      "state": "RISK_EVIDENCE_INCOMPLETE",
-      "warnings": [
-        "CANNOT_VALIDATE_PROFIT_PROTECTION"
-      ]
+      "state": "MONITORING",
+      "warnings": [],
+      "position_identity": "2026-W50|eurusd|2026-12-08T19:46:11+01:00|1.0866022109985352",
+      "price_observed_at": "2026-12-08T18:58:11+00:00",
+      "current_R": -0.0173,
+      "peak_favorable_R": -0.0173,
+      "giveback_R": 0
     },
     "btcusd": {
       "trade_status": "pending",
       "quote_fresh": true,
-      "quote_age_seconds": 10.4,
+      "quote_age_seconds": 8.0,
       "quote_source": "Yahoo Finance:BTC-USD:chart:1d:1m",
       "state": "NO_OPEN_POSITION",
       "warnings": [],
@@ -34,35 +37,20 @@
       }
     },
     "sp500_futures": {
-      "trade_status": "pending",
+      "trade_status": "open",
       "quote_fresh": false,
-      "quote_age_seconds": 609.4,
+      "quote_age_seconds": 608.0,
       "quote_source": "Yahoo Finance:ES=F:chart:1d:1m",
-      "state": "NO_OPEN_POSITION",
+      "state": "PRICE_UNVERIFIED",
       "warnings": [
-        "PENDING_ENTRY_QUOTE_STALE_OR_MISSING"
-      ],
-      "entry_funnel": {
-        "candidate_direction": null,
-        "candidate_raw": null,
-        "confirmations": null,
-        "admission_passed": null,
-        "delta_gate_passed": null,
-        "epe_status": null,
-        "epe_reason": null,
-        "pending_authorization": true,
-        "pending_decision": true
-      }
+        "OPEN_POSITION_QUOTE_STALE_OR_MISSING"
+      ]
     }
   },
   "alerts": [
     {
-      "instrument_id": "eurusd",
-      "code": "CANNOT_VALIDATE_PROFIT_PROTECTION"
-    },
-    {
       "instrument_id": "sp500_futures",
-      "code": "PENDING_ENTRY_QUOTE_STALE_OR_MISSING"
+      "code": "OPEN_POSITION_QUOTE_STALE_OR_MISSING"
     }
   ]
 }
