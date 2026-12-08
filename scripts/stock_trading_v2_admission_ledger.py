@@ -334,26 +334,15 @@ def observation_path(root: Path, payload: Mapping[str, Any]) -> Path:
 
 
 def persist(root: Path, payload: Mapping[str, Any]) -> bool:
-    return _persist(root, payload)
-
-
-def _persist(root: Path, payload: Mapping[str, Any], *,
-             source_index: Mapping[str, set[str]] | None = None) -> bool:
     validate_observation(payload)
     path = observation_path(root, payload)
     if is_formal_observation(payload):
         epoch_path = root.parent / (root.name + "_epochs") / "prospective-v2.json"
         if not epoch_path.exists() or _read_json(epoch_path) != payload.get("epoch"):
             raise contracts.ContractError("formal admission does not bind the persisted epoch")
-        if source_index is None:
-            prior_ids = {prior["observation_id"] for prior in iter_observations(root)
-                         if prior["source_event_id"] == payload["source_event_id"]}
-        else:
-            # freeze_all is the serialized research writer. It has read and
-            # validated every immutable observation before creating this index.
-            prior_ids = source_index.get(payload["source_event_id"], set())
-        if prior_ids - {payload["observation_id"]}:
-            raise ImmutableAdmissionConflict("source event already has a frozen Champion baseline")
+        for prior in iter_observations(root):
+            if prior["source_event_id"] == payload["source_event_id"] and prior["observation_id"] != payload["observation_id"]:
+                raise ImmutableAdmissionConflict("source event already has a frozen Champion baseline")
     if path.exists():
         existing = _read_json(path)
         validate_observation(existing)
@@ -405,12 +394,7 @@ def freeze_all(
     policy = portfolio.load_policy(policy_path)
     stamp = now or contracts.iso_utc()
     epoch = ensure_epoch(admission_root, policy, now=stamp)
-    frozen = {}
-    source_index: dict[str, set[str]] = {}
-    for row in iter_observations(admission_root):
-        source_id = str(row["source_event_id"])
-        frozen[source_id] = row
-        source_index.setdefault(source_id, set()).add(row["observation_id"])
+    frozen = {str(row["source_event_id"]): row for row in iter_observations(admission_root)}
     seen = written = existing = 0
     retrospective = 0
     actions = {"LONG": 0, "CASH": 0}
@@ -432,11 +416,9 @@ def freeze_all(
         actions[observation["champion"]["action"]] += 1
         reason = str(observation["champion"]["reason"])
         reasons[reason] = reasons.get(reason, 0) + 1
-        if _persist(admission_root, observation, source_index=source_index):
+        if persist(admission_root, observation):
             written += 1
-            source_id = str(event["event_id"])
-            frozen[source_id] = observation
-            source_index.setdefault(source_id, set()).add(observation["observation_id"])
+            frozen[str(event["event_id"])] = observation
         else:
             existing += 1
     return {
