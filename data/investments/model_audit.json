@@ -1,7 +1,30 @@
 {
-  "checked_weeks": 23,
+  "checked_weeks": 27,
   "errors": [],
-  "quarantined": [],
+  "quarantined": [
+    {
+      "week": "2026-W46",
+      "instrument": "eurusd",
+      "violations": [
+        {
+          "error": "exit_before_entry",
+          "entry_captured_at": "2026-11-13T23:02:32+01:00",
+          "exit_captured_at": "2026-11-13T22:00:00+01:00"
+        }
+      ],
+      "quarantine": {
+        "week_id": "2026-W46",
+        "instrument_id": "eurusd",
+        "public_status": "no_trade_invalid_settlement",
+        "reason_code": "exit_before_entry",
+        "reason_pl": "Błędne rozliczenie: zamknięcie zapisano przed wejściem. Wynik wyłączono ze statystyk; oryginalny zapis pozostał w audycie.",
+        "reason_en": "Invalid settlement: the close was recorded before the entry. The result is excluded from statistics; the original record remains preserved for audit.",
+        "recorded_entry_at": "2026-11-13T23:02:32+01:00",
+        "invalid_exit_at": "2026-11-13T22:00:00+01:00",
+        "resolution": "publication_no_trade_only_immutable_history_retained"
+      }
+    }
+  ],
   "legacy_warnings": [
     {
       "week": "2026-W25",
@@ -18,6 +41,6 @@
       ]
     }
   ],
-  "status": "passed",
-  "updated_at": "2026-11-13T16:24:04+01:00"
+  "status": "passed_with_quarantine",
+  "updated_at": "2026-12-08T20:03:52+01:00"
 }
