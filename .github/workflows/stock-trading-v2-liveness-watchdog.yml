@@ -9,10 +9,13 @@ on:
     workflows:
       - "Update Investment Room Quotes"
       - "Daily EURUSD A-B-C Live Shadow"
+      # Independently dispatched heartbeat prevents dropped cron from silencing discovery.
+      - "Monitor Daily EURUSD"
       - "Maintain Weekly Paper Positions"
       - "Publish PL and EN News"
       - "Update Weekly Live Prices"
       - "Audit Automation Health"
+    branches: [main]
     types: [completed]
   push:
     branches: [main]
