@@ -212,7 +212,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          RUNNING="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100" --jq '[.workflow_runs[] | select(.name == "Stock Trading v2 Production Champion" and (.status == "queued" or .status == "in_progress"))] | length')"
+          RUNNING=0
+          for status in queued in_progress; do
+            count="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/stock-trading-v2-production.yml/runs?status=$status&per_page=100" --jq '[.workflow_runs[] | select(.event != "push")] | length')"
+            RUNNING=$((RUNNING + count))
+          done
           if [[ "$RUNNING" != "0" ]]; then
             echo "Production Champion already queued/running; watchdog will not duplicate it."
             exit 0
