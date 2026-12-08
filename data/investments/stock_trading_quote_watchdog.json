@@ -1,23 +1,160 @@
 {
   "schema_version": "stock-trading-quote-freshness-watchdog-v1",
-  "checked_at_bucket": "2026-12-08T17:00:00Z",
+  "checked_at_bucket": "2026-12-08T19:30:00Z",
   "max_age_seconds": {
     "GPW": 1200,
     "US": 600
   },
-  "status": "ALERT",
-  "active_positions_checked": 0,
-  "positions_recovered": 0,
-  "alerts": 1,
-  "positions": [],
+  "status": "OK",
+  "active_positions_checked": 3,
+  "positions_recovered": 3,
+  "alerts": 0,
+  "positions": [
+    {
+      "market": "US",
+      "symbol": "NDAQ",
+      "session": "ACTIVE",
+      "precheck": "STALE",
+      "recovery_attempted": true,
+      "status": "RECOVERED",
+      "observed_at": "2026-12-08T14:34:37-05:00",
+      "provider": "Yahoo Finance chart"
+    },
+    {
+      "market": "US",
+      "symbol": "NAVN",
+      "session": "ACTIVE",
+      "precheck": "STALE",
+      "recovery_attempted": true,
+      "status": "RECOVERED",
+      "observed_at": "2026-12-08T14:34:35-05:00",
+      "provider": "Yahoo Finance chart"
+    },
+    {
+      "market": "US",
+      "symbol": "NOC",
+      "session": "ACTIVE",
+      "precheck": "STALE",
+      "recovery_attempted": true,
+      "status": "RECOVERED",
+      "observed_at": "2026-12-08T14:33:37-05:00",
+      "provider": "Yahoo Finance chart"
+    }
+  ],
   "candidate_monitoring_enabled": true,
   "frontiers": {
     "GPW": "FRONTIER_STALE",
-    "US": "FRONTIER_STALE"
+    "US": "OK"
   },
-  "candidates_checked": 0,
-  "candidate_quotes_observed": 0,
-  "candidate_alerts": 1,
-  "candidates": [],
+  "candidates_checked": 5,
+  "candidate_quotes_observed": 5,
+  "candidate_alerts": 0,
+  "candidates": [
+    {
+      "market": "US",
+      "symbol": "NET",
+      "role": "UNPURCHASED_CANDIDATE",
+      "session": "ACTIVE",
+      "authority": "MONITOR_ONLY",
+      "frontier_generated_at": "2026-12-08T18:54:28.901910Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
+      "quote": {
+        "price": 375.66000366,
+        "observed_at": "2026-12-08T14:34:37-05:00",
+        "received_at": "2026-12-08T19:34:38+00:00",
+        "market_state": "REGULAR",
+        "provider": "Yahoo Finance chart",
+        "delay_status": "unverified",
+        "is_realtime": false
+      },
+      "status": "OBSERVED",
+      "age_seconds": 2
+    },
+    {
+      "market": "US",
+      "symbol": "NDSN",
+      "role": "UNPURCHASED_CANDIDATE",
+      "session": "ACTIVE",
+      "authority": "MONITOR_ONLY",
+      "frontier_generated_at": "2026-12-08T18:54:28.901910Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
+      "quote": {
+        "price": 331.30499268,
+        "observed_at": "2026-12-08T14:34:35-05:00",
+        "received_at": "2026-12-08T19:34:38+00:00",
+        "market_state": "REGULAR",
+        "provider": "Yahoo Finance chart",
+        "delay_status": "unverified",
+        "is_realtime": false
+      },
+      "status": "OBSERVED",
+      "age_seconds": 4
+    },
+    {
+      "market": "US",
+      "symbol": "MZTI",
+      "role": "UNPURCHASED_CANDIDATE",
+      "session": "ACTIVE",
+      "authority": "MONITOR_ONLY",
+      "frontier_generated_at": "2026-12-08T18:54:28.901910Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
+      "quote": {
+        "price": 115.41999817,
+        "observed_at": "2026-12-08T14:34:21-05:00",
+        "received_at": "2026-12-08T19:34:38+00:00",
+        "market_state": "REGULAR",
+        "provider": "Yahoo Finance chart",
+        "delay_status": "unverified",
+        "is_realtime": false
+      },
+      "status": "OBSERVED",
+      "age_seconds": 18
+    },
+    {
+      "market": "US",
+      "symbol": "NGG",
+      "role": "UNPURCHASED_CANDIDATE",
+      "session": "ACTIVE",
+      "authority": "MONITOR_ONLY",
+      "frontier_generated_at": "2026-12-08T18:54:28.901910Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
+      "quote": {
+        "price": 82.60500336,
+        "observed_at": "2026-12-08T14:34:10-05:00",
+        "received_at": "2026-12-08T19:34:38+00:00",
+        "market_state": "REGULAR",
+        "provider": "Yahoo Finance chart",
+        "delay_status": "unverified",
+        "is_realtime": false
+      },
+      "status": "OBSERVED",
+      "age_seconds": 29
+    },
+    {
+      "market": "US",
+      "symbol": "NCLH",
+      "role": "UNPURCHASED_CANDIDATE",
+      "session": "ACTIVE",
+      "authority": "MONITOR_ONLY",
+      "frontier_generated_at": "2026-12-08T18:54:28.901910Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
+      "quote": {
+        "price": 18.19499969,
+        "observed_at": "2026-12-08T14:34:16-05:00",
+        "received_at": "2026-12-08T19:34:38+00:00",
+        "market_state": "REGULAR",
+        "provider": "Yahoo Finance chart",
+        "delay_status": "unverified",
+        "is_realtime": false
+      },
+      "status": "OBSERVED",
+      "age_seconds": 23
+    }
+  ],
   "candidate_quote_authority": "READ_ONLY_MONITORING_NOT_EXECUTION"
 }
