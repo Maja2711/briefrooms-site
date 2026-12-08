@@ -75,7 +75,7 @@
       "entry_captured_at": "2026-12-08T19:46:11+01:00",
       "entry_source": "Yahoo Finance:EURUSD=X:chart:1d:1m:canonical_live_market_now",
       "entry_quality_status": "wes_1_3_1_market_entry_filled",
-      "trade_status": "open",
+      "trade_status": "closed",
       "risk_plan": {
         "model_version": "WES-1.3.1",
         "generated_at": "2026-12-08T19:47:07+01:00",
@@ -103,13 +103,13 @@
         },
         "friday_tactical_low_tp": false
       },
-      "exit_price": null,
-      "exit_captured_at": null,
-      "exit_source": null,
-      "exit_reason": null,
-      "result": null,
-      "result_value": null,
-      "result_percent": null,
+      "exit_price": 1.0868383646011353,
+      "exit_captured_at": "2026-12-08T21:05:00+01:00",
+      "exit_source": "Yahoo Finance:EURUSD=X:chart:5m:completed_5m_profit_review",
+      "exit_reason": "wes_eurusd_h1_ma30_structure_exit",
+      "result": "loss",
+      "result_value": -2.36153603,
+      "result_percent": -0.0217,
       "rationale_pl": [
         "Model v2.0.0: short / spadek.",
         "Score -74; progi: long 35, short -35.",
@@ -328,7 +328,7 @@
       "current_decision_id": "wes-dec-1a5388ee7d4d59ae12ec56440cc0",
       "current_decision_payload_hash": "9331baf9afe7e13a4c90b1d47235e8c5ca5ce8592268c8fbd91cea417b9276c0",
       "decision_ledger_schema_version": "briefrooms-wes-decision-ledger-v1",
-      "next_entry_status": "open",
+      "next_entry_status": "blocked_by_central_bank_event_risk",
       "forecast_direction": "short",
       "forecast_score": -74,
       "continuous_entry_decision": {
@@ -969,9 +969,9 @@
         }
       },
       "continuous_entry_regime": "trend_down:vol_normal",
-      "risk_status": "open_multi_instrument_continuous_exposure",
-      "continuous_exposure_active": true,
-      "continuous_exposure_status": "open",
+      "risk_status": "closed_by_wes_eurusd_h1_structure",
+      "continuous_exposure_active": false,
+      "continuous_exposure_status": "closed_by_structural_exit",
       "continuous_exposure_policy_version": "4.0.0",
       "continuous_reentry_count": 0,
       "last_risk_review_at": "2026-12-08T19:46:11+01:00",
@@ -1252,7 +1252,1031 @@
       "wes_continuous_entry_qualified": true,
       "wes_weekend_carry_allowed": true,
       "wes_holding_policy": "wes_continuous_7_calendar_days",
-      "wes_holding_deadline_local": "2026-12-15T19:46:11+01:00"
+      "wes_holding_deadline_local": "2026-12-15T19:46:11+01:00",
+      "exit_execution_model": "prospective_completed_5m_close_mid_proxy_cost_reported",
+      "close_quality_status": "verified_current_5m_not_historical_peak",
+      "risk_exit_detected_at": "2026-12-08T21:06:14+01:00",
+      "profit_exit_evidence": {
+        "policy": "WES_EURUSD_PROFIT_LOCK_5M_V2",
+        "outer_band_extensions": {
+          "D1": {
+            "available": true,
+            "extreme": false,
+            "timeframe": "D1",
+            "direction_authority": false,
+            "execution_authority": false,
+            "trend_reversal_required": false,
+            "intent": "HOLD",
+            "requested_reduction_fraction": 0.0,
+            "reason": "not_extreme",
+            "band_asof": "2026-12-08T00:00:00+00:00",
+            "mark_observed_at": "2026-12-08T20:05:00+00:00",
+            "band_lower": 1.07120941,
+            "band_upper": 1.13706237,
+            "band_middle": 1.10413589,
+            "depth_pips": -156.29,
+            "required_depth_pips": 65.853,
+            "width_pips": 658.53,
+            "atr14_pips": null
+          },
+          "H1": {
+            "available": true,
+            "extreme": false,
+            "timeframe": "H1",
+            "direction_authority": false,
+            "execution_authority": false,
+            "trend_reversal_required": false,
+            "intent": "HOLD",
+            "requested_reduction_fraction": 0.0,
+            "reason": "not_extreme",
+            "band_asof": "2026-12-08T20:00:00+00:00",
+            "mark_observed_at": "2026-12-08T20:05:00+00:00",
+            "band_lower": 1.0846138386947557,
+            "band_upper": 1.0887886217214022,
+            "band_middle": 1.086701230208079,
+            "depth_pips": -22.245,
+            "required_depth_pips": 6.067,
+            "width_pips": 41.748,
+            "atr14_pips": 12.134
+          }
+        },
+        "bollinger_dynamics": {
+          "available": true,
+          "policy": "BOLLINGER_DYNAMICS_H1_V1",
+          "regime": "CONSOLIDATION",
+          "direction_authority": false,
+          "execution_authority": false,
+          "period": 30,
+          "deviations": 2.5,
+          "asof": "2026-12-08T20:00:00+00:00",
+          "percent_b": 0.50458,
+          "middle": 1.086701230208079,
+          "upper": 1.0887886217214022,
+          "lower": 1.0846138386947557,
+          "width_pips": 41.748,
+          "bandwidth_pct_change_3h": -0.779,
+          "previous_bandwidth_pct_change_3h": -3.674,
+          "slope_pips_per_h": {
+            "ma30": -0.0919,
+            "upper": -0.1465,
+            "lower": -0.0372,
+            "bandwidth": -0.1093
+          },
+          "acceleration_pips_per_h2": {
+            "ma30": -0.1443,
+            "upper": -0.0733,
+            "lower": -0.2152,
+            "bandwidth": 0.1419
+          },
+          "prior_expansion": true,
+          "last_expansion_at": "2026-12-07T14:00:00+00:00",
+          "exhausted_direction": null,
+          "excursion_at": null,
+          "excursion_price": null,
+          "last_h1_close": 1.08672034740448,
+          "reason": "verified_completed_h1_geometry"
+        },
+        "dynamics_review": {
+          "close": false,
+          "reason": "no_verified_dynamics_exit",
+          "direction_authority": false,
+          "execution_authority": false
+        },
+        "extreme_min_net_pips": 34.1,
+        "extreme_min_net_r": 0.5,
+        "source": "Yahoo Finance:EURUSD=X:chart:5m",
+        "peak_basis": "POST_ENTRY_5M_EXTREME_ASOF_THIS_CYCLE_NOT_A_HISTORICAL_FILL",
+        "peak_price": 1.08660221,
+        "extreme_wick_price_not_used_for_peak": 1.08648407,
+        "peak_gross_pips": -0.0,
+        "peak_net_proxy_pips": -1.5,
+        "current_gross_pips": -2.36,
+        "current_net_proxy_pips": -3.86,
+        "giveback_pips": 2.36,
+        "giveback_trigger_pips": 18.0,
+        "cost_assumption_pips": 1.5,
+        "daily_bollinger": {
+          "available": true,
+          "asof": "2026-12-08T00:00:00+00:00",
+          "middle": 1.10413589,
+          "upper": 1.13706237,
+          "lower": 1.07120941,
+          "period": 30,
+          "deviations": 2.5,
+          "source": "YAHOO_EURUSD_PRIOR_COMPLETED_D1",
+          "uses_forming_daily_candle": false
+        },
+        "d1_structure_context": {
+          "available": true,
+          "asof": "2026-12-08T00:00:00+00:00",
+          "middle": 1.10413589,
+          "upper": 1.13706237,
+          "lower": 1.07120941,
+          "period": 30,
+          "deviations": 2.5,
+          "source": "YAHOO_EURUSD_PRIOR_COMPLETED_D1",
+          "uses_forming_daily_candle": false,
+          "direction_authority": false,
+          "execution_authority": false,
+          "last_completed_close": 1.0821573734283447,
+          "completed_close_side": "BELOW",
+          "current_mark_side": "BELOW"
+        },
+        "h1_ma30_structure": {
+          "policy": "WES_EURUSD_H1_MA30_STRUCTURAL_HOLD_V1",
+          "available": true,
+          "confirmed": true,
+          "direction_authority": false,
+          "execution_authority": false,
+          "execution_ready": true,
+          "reason": "confirmed_adverse_h1_open",
+          "middle": 1.086701230208079,
+          "lower": 1.0846138386947557,
+          "upper": 1.0887886217214022,
+          "prior_h1_close": 1.08672034740448,
+          "next_h1_open": 1.08672034740448,
+          "next_h1_open_at": "2026-12-08T20:00:00+00:00",
+          "mark_price": 1.0868383646011353,
+          "mark_bar_open": "2026-12-08T20:00:00+00:00",
+          "mark_completed_at": "2026-12-08T20:05:00+00:00"
+        },
+        "legacy_giveback_would_close": false,
+        "discretionary_exit_policy": "WES_EURUSD_H1_MA30_STRUCTURAL_HOLD_V1",
+        "daily_band_touch_now": false,
+        "h1_ma30_completed": 1.086701230208079,
+        "closed_5m_at": "2026-12-08T20:05:00+00:00",
+        "evaluated_at": "2026-12-08T20:06:14.375513+00:00",
+        "paper_exit_price_basis": "YAHOO_COMPLETED_5M_CLOSE_MID_PROXY",
+        "historical_fill_inference": false,
+        "frozen_sl_tp_mutated": false,
+        "close": true,
+        "execution_authority": false,
+        "exit_reason": "wes_eurusd_h1_ma30_structure_exit",
+        "exit_price": 1.0868383646011353,
+        "exit_captured_at": "2026-12-08T20:05:00+00:00",
+        "reason": "CONFIRMED_H1_MA30_STRUCTURE_BREAK",
+        "exposure_reduction": {
+          "intent": "REDUCE_EXPOSURE",
+          "requested_reduction_fraction": 1.0,
+          "partial_execution_supported": false,
+          "trend_reversal_required": false,
+          "signal": {
+            "policy": "WES_EURUSD_H1_MA30_STRUCTURAL_HOLD_V1",
+            "available": true,
+            "confirmed": true,
+            "direction_authority": false,
+            "execution_authority": false,
+            "execution_ready": true,
+            "reason": "confirmed_adverse_h1_open",
+            "middle": 1.086701230208079,
+            "lower": 1.0846138386947557,
+            "upper": 1.0887886217214022,
+            "prior_h1_close": 1.08672034740448,
+            "next_h1_open": 1.08672034740448,
+            "next_h1_open_at": "2026-12-08T20:00:00+00:00",
+            "mark_price": 1.0868383646011353,
+            "mark_bar_open": "2026-12-08T20:00:00+00:00",
+            "mark_completed_at": "2026-12-08T20:05:00+00:00"
+          }
+        }
+      },
+      "result_units": -2.36153603,
+      "result_currency": "USD",
+      "position_legs": [
+        {
+          "leg_id": "8c784b25b8a93420",
+          "instrument_id": "eurusd",
+          "symbol": "EURUSD=X",
+          "direction": "short",
+          "strategy_id": "weekly_trend",
+          "entry_regime": "trend_down:vol_normal",
+          "entry_decision": {
+            "direction": "short",
+            "raw_score": -85.0,
+            "conviction": 11.4035,
+            "base_conviction": 11.4035,
+            "macro_alignment_adjustment": -2.0965,
+            "macro_context_score": 10.4824,
+            "ma_structure_base_conviction": 10.6535,
+            "ma_structure_adjustment": 0.75,
+            "ma_structure_score": -1.0,
+            "research_lab_bridge": {
+              "enabled": true,
+              "cap_points": 2.0,
+              "applied": []
+            },
+            "contextual_learning_context": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+            "contextual_learning_components": {
+              "key": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+              "momentum": "not_against_aligned_momentum",
+              "weekly_regime": "trend_down:vol_normal",
+              "macro_alignment": "macro_opposed",
+              "ma_alignment": "ma_aligned"
+            },
+            "contextual_learning_count": 5,
+            "contextual_candidate_observation_count": 12,
+            "contextual_learning_mean_net_percent": 0.258412,
+            "contextual_learning_adjustment": 0.0,
+            "strategy_id": "weekly_trend",
+            "learning_count": 12,
+            "learning_adjustment": 0.0,
+            "exploration_bonus": 0.6934,
+            "utility": 12.0969,
+            "execution_authority": "champion_execution",
+            "execution_eligible": true,
+            "instrument_id": "eurusd",
+            "candidates": {
+              "weekly_trend": {
+                "direction": "short",
+                "raw_score": -85.0,
+                "conviction": 11.4035,
+                "base_conviction": 11.4035,
+                "macro_alignment_adjustment": -2.0965,
+                "macro_context_score": 10.4824,
+                "ma_structure_base_conviction": 10.6535,
+                "ma_structure_adjustment": 0.75,
+                "ma_structure_score": -1.0,
+                "research_lab_bridge": {
+                  "enabled": true,
+                  "cap_points": 2.0,
+                  "applied": []
+                },
+                "contextual_learning_context": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+                "contextual_learning_components": {
+                  "key": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+                  "momentum": "not_against_aligned_momentum",
+                  "weekly_regime": "trend_down:vol_normal",
+                  "macro_alignment": "macro_opposed",
+                  "ma_alignment": "ma_aligned"
+                },
+                "contextual_learning_count": 5,
+                "contextual_candidate_observation_count": 12,
+                "contextual_learning_mean_net_percent": 0.258412,
+                "contextual_learning_adjustment": 0.0,
+                "strategy_id": "weekly_trend",
+                "learning_count": 12,
+                "learning_adjustment": 0.0,
+                "exploration_bonus": 0.6934,
+                "utility": 12.0969,
+                "execution_authority": "champion_execution",
+                "execution_eligible": true
+              },
+              "inverse_v2": {
+                "direction": "long",
+                "raw_score": 65.0,
+                "conviction": 11.0965,
+                "base_conviction": 11.0965,
+                "macro_alignment_adjustment": 2.0965,
+                "macro_context_score": 10.4824,
+                "ma_structure_base_conviction": 11.8465,
+                "ma_structure_adjustment": -0.75,
+                "ma_structure_score": -1.0,
+                "research_lab_bridge": {
+                  "enabled": true,
+                  "cap_points": 2.0,
+                  "applied": []
+                },
+                "contextual_learning_context": "momentum=against_aligned_down_momentum|regime=trend_down:vol_normal|macro=macro_aligned|ma=ma_opposed",
+                "contextual_learning_components": {
+                  "key": "momentum=against_aligned_down_momentum|regime=trend_down:vol_normal|macro=macro_aligned|ma=ma_opposed",
+                  "momentum": "against_aligned_down_momentum",
+                  "weekly_regime": "trend_down:vol_normal",
+                  "macro_alignment": "macro_aligned",
+                  "ma_alignment": "ma_opposed"
+                },
+                "contextual_learning_count": 4,
+                "contextual_candidate_observation_count": 12,
+                "contextual_learning_mean_net_percent": -0.387874,
+                "contextual_learning_adjustment": 0.0,
+                "strategy_id": "inverse_v2",
+                "learning_count": 12,
+                "learning_adjustment": 0.0,
+                "exploration_bonus": 0.6934,
+                "utility": 11.7899,
+                "execution_authority": "challenger_shadow",
+                "execution_eligible": false
+              },
+              "daily_weekly_blend": {
+                "direction": "short",
+                "raw_score": -73.0,
+                "conviction": 9.6035,
+                "base_conviction": 9.6035,
+                "macro_alignment_adjustment": -2.0965,
+                "macro_context_score": 10.4824,
+                "ma_structure_base_conviction": 8.8535,
+                "ma_structure_adjustment": 0.75,
+                "ma_structure_score": -1.0,
+                "research_lab_bridge": {
+                  "enabled": true,
+                  "cap_points": 2.0,
+                  "applied": []
+                },
+                "contextual_learning_context": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+                "contextual_learning_components": {
+                  "key": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+                  "momentum": "not_against_aligned_momentum",
+                  "weekly_regime": "trend_down:vol_normal",
+                  "macro_alignment": "macro_opposed",
+                  "ma_alignment": "ma_aligned"
+                },
+                "contextual_learning_count": 5,
+                "contextual_candidate_observation_count": 12,
+                "contextual_learning_mean_net_percent": 0.258412,
+                "contextual_learning_adjustment": 0.0,
+                "strategy_id": "daily_weekly_blend",
+                "learning_count": 12,
+                "learning_adjustment": 0.0,
+                "exploration_bonus": 0.6934,
+                "utility": 10.2969,
+                "execution_authority": "champion_execution",
+                "execution_eligible": true
+              },
+              "base_v2": {
+                "direction": "short",
+                "raw_score": -65.0,
+                "conviction": 8.4035,
+                "base_conviction": 8.4035,
+                "macro_alignment_adjustment": -2.0965,
+                "macro_context_score": 10.4824,
+                "ma_structure_base_conviction": 7.6535,
+                "ma_structure_adjustment": 0.75,
+                "ma_structure_score": -1.0,
+                "research_lab_bridge": {
+                  "enabled": true,
+                  "cap_points": 2.0,
+                  "applied": []
+                },
+                "contextual_learning_context": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+                "contextual_learning_components": {
+                  "key": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+                  "momentum": "not_against_aligned_momentum",
+                  "weekly_regime": "trend_down:vol_normal",
+                  "macro_alignment": "macro_opposed",
+                  "ma_alignment": "ma_aligned"
+                },
+                "contextual_learning_count": 5,
+                "contextual_candidate_observation_count": 12,
+                "contextual_learning_mean_net_percent": 0.258412,
+                "contextual_learning_adjustment": 0.0,
+                "strategy_id": "base_v2",
+                "learning_count": 12,
+                "learning_adjustment": 0.0,
+                "exploration_bonus": 0.6934,
+                "utility": 9.0969,
+                "execution_authority": "champion_execution",
+                "execution_eligible": true
+              },
+              "macro_weekly_blend": {
+                "direction": "short",
+                "raw_score": -48.0147,
+                "conviction": 7.9522,
+                "base_conviction": 7.9522,
+                "macro_alignment_adjustment": 0.0,
+                "macro_context_score": 10.4824,
+                "inputs": {
+                  "daily_score": -65.0,
+                  "weekly_score": -85.0,
+                  "macro_score_normalized": 34.9413,
+                  "weights": {
+                    "daily": 0.35,
+                    "weekly": 0.4,
+                    "macro": 0.25
+                  }
+                },
+                "ma_structure_base_conviction": 7.2022,
+                "ma_structure_adjustment": 0.75,
+                "ma_structure_score": -1.0,
+                "research_lab_bridge": {
+                  "enabled": true,
+                  "cap_points": 2.0,
+                  "applied": []
+                },
+                "contextual_learning_context": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+                "contextual_learning_components": {
+                  "key": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+                  "momentum": "not_against_aligned_momentum",
+                  "weekly_regime": "trend_down:vol_normal",
+                  "macro_alignment": "macro_opposed",
+                  "ma_alignment": "ma_aligned"
+                },
+                "contextual_learning_count": 5,
+                "contextual_candidate_observation_count": 11,
+                "contextual_learning_mean_net_percent": 0.258412,
+                "contextual_learning_adjustment": 0.0,
+                "strategy_id": "macro_weekly_blend",
+                "learning_count": 11,
+                "learning_adjustment": 0.0,
+                "exploration_bonus": 0.7217,
+                "utility": 8.6739,
+                "execution_authority": "champion_execution",
+                "execution_eligible": true
+              },
+              "ema_mean_reversion": {
+                "direction": "long",
+                "raw_score": 40.0,
+                "conviction": 7.3465,
+                "base_conviction": 7.3465,
+                "macro_alignment_adjustment": 2.0965,
+                "macro_context_score": 10.4824,
+                "ma_structure_base_conviction": 8.0965,
+                "ma_structure_adjustment": -0.75,
+                "ma_structure_score": -1.0,
+                "research_lab_bridge": {
+                  "enabled": true,
+                  "cap_points": 2.0,
+                  "applied": []
+                },
+                "contextual_learning_context": "momentum=against_aligned_down_momentum|regime=trend_down:vol_normal|macro=macro_aligned|ma=ma_opposed",
+                "contextual_learning_components": {
+                  "key": "momentum=against_aligned_down_momentum|regime=trend_down:vol_normal|macro=macro_aligned|ma=ma_opposed",
+                  "momentum": "against_aligned_down_momentum",
+                  "weekly_regime": "trend_down:vol_normal",
+                  "macro_alignment": "macro_aligned",
+                  "ma_alignment": "ma_opposed"
+                },
+                "contextual_learning_count": 4,
+                "contextual_candidate_observation_count": 12,
+                "contextual_learning_mean_net_percent": -0.387874,
+                "contextual_learning_adjustment": 0.0,
+                "strategy_id": "ema_mean_reversion",
+                "learning_count": 12,
+                "learning_adjustment": 0.0,
+                "exploration_bonus": 0.6934,
+                "utility": 8.0399,
+                "execution_authority": "champion_execution",
+                "execution_eligible": true
+              }
+            },
+            "weekly_paper_participation": {
+              "policy": "WEEKLY_PAPER_PARTICIPATION_V1",
+              "weekly_score": -85.0,
+              "daily_score": -65.0,
+              "composite": -77.0,
+              "weak_edge_exploration": true,
+              "paper_only": true,
+              "weekly_target_episodes": 1,
+              "source_observed_dates": [
+                "2026-12-08",
+                "2026-12-08"
+              ],
+              "research_context": null
+            },
+            "directional_admission": {
+              "version": "WEEKLY_PAPER_PARTICIPATION_V1",
+              "passed": true,
+              "direction": "short",
+              "execution_authority": "champion_execution",
+              "confirmations": 3,
+              "confirmation_sources": [
+                "daily",
+                "ma_structure",
+                "weekly"
+              ],
+              "qualified_timeframes": [
+                "daily",
+                "weekly"
+              ],
+              "independent_confirmation_requirement_replaced_for_paper_only": true
+            },
+            "macro_context": {
+              "enabled": true,
+              "instrument_id": "eurusd",
+              "data_quality": "passed",
+              "direction": "long",
+              "score": 10.4824,
+              "score_cap": 30.0,
+              "components": {
+                "oil_1w": 6.6688,
+                "oil_4w": 1.4537,
+                "us10y_1w": 3.55,
+                "us10y_4w": -1.19
+              },
+              "observations": {
+                "oil_1w_percent": -5.335,
+                "oil_4w_percent": -5.8146,
+                "us10y_1w_bps": -7.1,
+                "us10y_4w_bps": 11.9
+              },
+              "sources": {
+                "oil": {
+                  "instrument_id": "wti_futures",
+                  "symbol": "CL=F",
+                  "as_of": "2026-12-08T00:00:00",
+                  "error": null
+                },
+                "us10y": {
+                  "instrument_id": "us10y_yield",
+                  "symbol": "^TNX",
+                  "as_of": "2026-12-08T00:00:00",
+                  "error": null
+                }
+              },
+              "as_of": "2026-12-08T00:00:00",
+              "evaluated_at": "2026-12-08T19:36:12+01:00",
+              "interpretation": "positive_supports_eurusd_long_negative_supports_eurusd_short",
+              "rule": "Oil and US10Y are context inputs, not standalone trade triggers.",
+              "ma_structure": {
+                "enabled": true,
+                "instrument_id": "eurusd",
+                "data_quality": "passed",
+                "score": -1.0,
+                "score_cap": 4.0,
+                "direction": "short",
+                "components": {
+                  "W1": {
+                    "bar_at": "2026-12-04T00:00:00+01:00",
+                    "close": 1.081315,
+                    "ma30": 1.139177,
+                    "ma60": 1.153685,
+                    "ma100": 1.1414,
+                    "ma200": 1.111495,
+                    "slow_trend": 1,
+                    "price_vs_all": -1,
+                    "nearest_ma": "ma200",
+                    "nearest_ma_distance_atr": 2.2765,
+                    "support_hold_long": false,
+                    "resistance_hold_short": false
+                  },
+                  "D1": {
+                    "bar_at": "2026-12-08T01:00:00+01:00",
+                    "close": 1.086366,
+                    "ma30": 1.103102,
+                    "ma60": 1.116441,
+                    "ma100": 1.132281,
+                    "ma200": 1.145229,
+                    "slow_trend": -1,
+                    "price_vs_all": -1,
+                    "nearest_ma": "ma30",
+                    "nearest_ma_distance_atr": 2.5203,
+                    "support_hold_long": false,
+                    "resistance_hold_short": false
+                  },
+                  "H1": {
+                    "bar_at": "2026-12-08T19:00:00+01:00",
+                    "close": 1.086366,
+                    "ma30": 1.086709,
+                    "ma60": 1.08488,
+                    "ma100": 1.084042,
+                    "ma200": 1.087902,
+                    "slow_trend": -1,
+                    "price_vs_all": 0,
+                    "nearest_ma": "ma30",
+                    "nearest_ma_distance_atr": 0.275,
+                    "support_hold_long": false,
+                    "resistance_hold_short": true
+                  }
+                },
+                "h1_bollinger_snapback": {
+                  "available": true,
+                  "confirmed": false,
+                  "pattern": "NONE",
+                  "reason": "no_verified_fast_outer_band_reentry",
+                  "period": 30,
+                  "deviations": 2.5,
+                  "source": "WES_EURUSD_YAHOO_COMPLETED_H1",
+                  "last_closed_h1": "2026-12-08T18:00:00+00:00",
+                  "age_minutes": 36.21,
+                  "closed_h1": 1421,
+                  "last_h1_close": 1.08707464,
+                  "lower": 1.08462584,
+                  "upper": 1.08882387,
+                  "middle": 1.08672485,
+                  "width_pips": 41.98,
+                  "direction_authority": false,
+                  "execution_authority": false,
+                  "bollinger_dynamics": {
+                    "available": true,
+                    "policy": "BOLLINGER_DYNAMICS_H1_V1",
+                    "regime": "TRANSITION",
+                    "direction_authority": false,
+                    "execution_authority": false,
+                    "period": 30,
+                    "deviations": 2.5,
+                    "asof": "2026-12-08T18:00:00+00:00",
+                    "percent_b": 0.58332,
+                    "middle": 1.086724853515625,
+                    "upper": 1.08882387124538,
+                    "lower": 1.0846258357858702,
+                    "width_pips": 41.98,
+                    "bandwidth_pct_change_3h": -2.322,
+                    "previous_bandwidth_pct_change_3h": -29.132,
+                    "slope_pips_per_h": {
+                      "ma30": 0.2886,
+                      "upper": 0.1222,
+                      "lower": 0.4549,
+                      "bandwidth": -0.3327
+                    },
+                    "acceleration_pips_per_h2": {
+                      "ma30": -0.078,
+                      "upper": 0.8481,
+                      "lower": -1.004,
+                      "bandwidth": 1.8521
+                    },
+                    "prior_expansion": true,
+                    "last_expansion_at": "2026-12-07T14:00:00+00:00",
+                    "exhausted_direction": null,
+                    "excursion_at": null,
+                    "excursion_price": null,
+                    "last_h1_close": 1.087074637413025,
+                    "reason": "verified_completed_h1_geometry"
+                  }
+                },
+                "reasons": [
+                  "d1_below_all_ma"
+                ],
+                "evaluated_at": "2026-12-08T19:36:12+01:00",
+                "governance": "bounded_context_only_no_veto_no_standalone_trade_trigger"
+              },
+              "belief_core": {
+                "enabled": true,
+                "available": false,
+                "score": 0.0,
+                "reason": "belief_state_unavailable",
+                "source": "belief_core",
+                "fast_context": {},
+                "macro_calendar": {
+                  "available": false,
+                  "status": "calendar_clear_or_not_imminent",
+                  "imminent": false,
+                  "events": [],
+                  "source": "macro_fast_lane"
+                },
+                "release_context": {
+                  "recent_high_impact_event": null,
+                  "latest_macro_evidence_at": null,
+                  "post_release_macro_evidence_fresh": false,
+                  "post_release_guard_minutes": 30,
+                  "fast_lane_post_release_ready": false
+                }
+              },
+              "belief_macro_calendar": {
+                "available": false,
+                "status": "calendar_clear_or_not_imminent",
+                "imminent": false,
+                "events": [],
+                "source": "macro_fast_lane"
+              },
+              "spx_continuous_evaluated_at": "2026-12-08T19:36:12.396306+01:00",
+              "spx_research_context": null
+            },
+            "contextual_learning": {
+              "enabled": true,
+              "instrument_id": "eurusd",
+              "schema": "2.0",
+              "methods": {
+                "base_v2": {
+                  "context": {
+                    "key": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+                    "momentum": "not_against_aligned_momentum",
+                    "weekly_regime": "trend_down:vol_normal",
+                    "macro_alignment": "macro_opposed",
+                    "ma_alignment": "ma_aligned"
+                  },
+                  "count": 5,
+                  "candidate_observation_count": 12,
+                  "mean_net_percent": 0.258412,
+                  "shrunk_mean_percent": 0.129206,
+                  "adjustment": 0.0,
+                  "eligible": false
+                },
+                "inverse_v2": {
+                  "context": {
+                    "key": "momentum=against_aligned_down_momentum|regime=trend_down:vol_normal|macro=macro_aligned|ma=ma_opposed",
+                    "momentum": "against_aligned_down_momentum",
+                    "weekly_regime": "trend_down:vol_normal",
+                    "macro_alignment": "macro_aligned",
+                    "ma_alignment": "ma_opposed"
+                  },
+                  "count": 4,
+                  "candidate_observation_count": 12,
+                  "mean_net_percent": -0.387874,
+                  "shrunk_mean_percent": -0.172388,
+                  "adjustment": 0.0,
+                  "eligible": false
+                },
+                "weekly_trend": {
+                  "context": {
+                    "key": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+                    "momentum": "not_against_aligned_momentum",
+                    "weekly_regime": "trend_down:vol_normal",
+                    "macro_alignment": "macro_opposed",
+                    "ma_alignment": "ma_aligned"
+                  },
+                  "count": 5,
+                  "candidate_observation_count": 12,
+                  "mean_net_percent": 0.258412,
+                  "shrunk_mean_percent": 0.129206,
+                  "adjustment": 0.0,
+                  "eligible": false
+                },
+                "daily_weekly_blend": {
+                  "context": {
+                    "key": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+                    "momentum": "not_against_aligned_momentum",
+                    "weekly_regime": "trend_down:vol_normal",
+                    "macro_alignment": "macro_opposed",
+                    "ma_alignment": "ma_aligned"
+                  },
+                  "count": 5,
+                  "candidate_observation_count": 12,
+                  "mean_net_percent": 0.258412,
+                  "shrunk_mean_percent": 0.129206,
+                  "adjustment": 0.0,
+                  "eligible": false
+                },
+                "ema_mean_reversion": {
+                  "context": {
+                    "key": "momentum=against_aligned_down_momentum|regime=trend_down:vol_normal|macro=macro_aligned|ma=ma_opposed",
+                    "momentum": "against_aligned_down_momentum",
+                    "weekly_regime": "trend_down:vol_normal",
+                    "macro_alignment": "macro_aligned",
+                    "ma_alignment": "ma_opposed"
+                  },
+                  "count": 4,
+                  "candidate_observation_count": 12,
+                  "mean_net_percent": -0.387874,
+                  "shrunk_mean_percent": -0.172388,
+                  "adjustment": 0.0,
+                  "eligible": false
+                },
+                "macro_weekly_blend": {
+                  "context": {
+                    "key": "momentum=not_against_aligned_momentum|regime=trend_down:vol_normal|macro=macro_opposed|ma=ma_aligned",
+                    "momentum": "not_against_aligned_momentum",
+                    "weekly_regime": "trend_down:vol_normal",
+                    "macro_alignment": "macro_opposed",
+                    "ma_alignment": "ma_aligned"
+                  },
+                  "count": 5,
+                  "candidate_observation_count": 11,
+                  "mean_net_percent": 0.258412,
+                  "shrunk_mean_percent": 0.129206,
+                  "adjustment": 0.0,
+                  "eligible": false
+                }
+              }
+            },
+            "decided_at": "2026-12-08T19:36:12+01:00",
+            "validation_gate": "enabled_for_paper_trading",
+            "regime": "trend_down:vol_normal",
+            "weekly_features": {
+              "data_quality": "passed",
+              "source_observed_date": "2026-12-08",
+              "score": -85,
+              "regime": "trend_down:vol_normal",
+              "last_week_close": 1.08636618,
+              "ema_fast": 1.10582953,
+              "ema_slow": 1.13003305,
+              "weekly_atr13": 0.0134664,
+              "return_4w_percent": -1.6882,
+              "return_13w_percent": -6.428,
+              "volatility_ratio_13w_52w": 0.886,
+              "range_26w_position": 0.0577,
+              "components": {
+                "trend": -35.0,
+                "momentum_fast": -20.25,
+                "momentum_slow": -20.0,
+                "breakout": -13.27,
+                "last_candle": 3.46,
+                "volatility_scale": 1.0
+              }
+            },
+            "fresh_v2_signal": {
+              "direction": "short",
+              "score": -65,
+              "signal_strength": 0.65,
+              "confidence": 0.65,
+              "confidence_type": "heuristic_signal_strength_not_probability",
+              "data_quality": "passed",
+              "quality_reason": "at_least_260_closes_and_complete_volatility_inputs",
+              "source_observed_date": "2026-12-08",
+              "signals": {
+                "last_close": 1.08636618,
+                "ema20": 1.09510181,
+                "ema50": 1.10999162,
+                "atr14": 0.00664047,
+                "ret5_pct": -0.1771,
+                "ret20_pct": -3.1972,
+                "vol20_annualized_pct": 4.7308,
+                "vol60_annualized_pct": 4.793,
+                "volatility_regime_ratio": 0.987,
+                "volatility_score_scale": 1.0,
+                "range55_position": 0.0775,
+                "components": {
+                  "trend_ema": -20.0,
+                  "trend_price": -10.0,
+                  "momentum5": -2.66,
+                  "momentum20": -20.0,
+                  "breakout": -12.67,
+                  "macro_bias": 0.0,
+                  "event_risk_penalty": 0.0
+                },
+                "agreement": {
+                  "positive_groups": 0,
+                  "negative_groups": 3,
+                  "required": 2
+                }
+              },
+              "risk_distance": {
+                "source": "ATR14_sqrt5_frozen_at_forecast",
+                "stop_price_distance": 0.0081667,
+                "take_price_distance": 0.01336368,
+                "stop_units": 81.667,
+                "take_units": 133.6368,
+                "reward_to_risk": 1.6364
+              }
+            }
+          },
+          "entry_price": 1.0866022109985352,
+          "entry_captured_at": "2026-12-08T19:46:11+01:00",
+          "entry_source": "Yahoo Finance:EURUSD=X:chart:1d:1m:canonical_live_market_now",
+          "exit_price": 1.0868383646011353,
+          "exit_captured_at": "2026-12-08T21:05:00+01:00",
+          "exit_source": "Yahoo Finance:EURUSD=X:chart:5m:completed_5m_profit_review",
+          "exit_reason": "wes_eurusd_h1_ma30_structure_exit",
+          "gross_result_percent": -0.0217,
+          "estimated_round_trip_cost_percent": 0.013804,
+          "net_result_percent": -0.035504,
+          "risk_plan": {
+            "model_version": "WES-1.3.1",
+            "generated_at": "2026-12-08T19:47:07+01:00",
+            "direction": "short",
+            "stop_loss_price": 1.09342141,
+            "take_profit_price": 1.06822715,
+            "stop_loss_distance": 0.00681919,
+            "take_profit_distance": 0.01837506,
+            "reward_to_risk": 2.6946,
+            "same_bar_rule": "stop_loss_first_conservative",
+            "wes_entry_class": "midweek_trigger",
+            "objective": "maximize_net_expectancy_not_trade_frequency",
+            "scheduled_exit": "2026-12-15T19:46:11+01:00",
+            "holding_policy": "wes_continuous_7_calendar_days",
+            "weekend_carry_allowed": true,
+            "adaptive_inputs": {
+              "time_factor": 1.0,
+              "conviction_factor": 0.85,
+              "tp_multiplier": 1.375,
+              "sl_multiplier": 0.835,
+              "target_min_rr": 1.2,
+              "learning_count": 9,
+              "learning_mean_net_percent": 0.395995,
+              "learning_win_rate": 0.5556
+            },
+            "friday_tactical_low_tp": false
+          },
+          "execution_price_engine": {
+            "verified": true,
+            "status": "VERIFIED",
+            "mode": "MARKET_NOW",
+            "instrument": "WES",
+            "direction": "short",
+            "execution_price": 1.0866022109985352,
+            "observed_at": "2026-12-08T19:46:11+01:00",
+            "checked_at": "2026-12-08T19:46:56+01:00",
+            "rule": "Weekly participation paper MARKET uses verified current source evidence after frozen authorization; no old LIMIT gating or broker execution claim.",
+            "paper_only": true,
+            "price_basis": "canonical_market_quote",
+            "source": "Yahoo Finance:EURUSD=X:chart:1d:1m:canonical_live_market_now",
+            "bar_open_at": null
+          },
+          "archived_at": "2026-12-08T21:06:14+01:00",
+          "candidate_outcomes": {
+            "weekly_trend": {
+              "direction": "short",
+              "gross_result_percent": -0.021733,
+              "estimated_round_trip_cost_percent": 0.013804,
+              "net_result_percent": -0.035537,
+              "source": "same_entry_exit_counterfactual_candidate"
+            },
+            "inverse_v2": {
+              "direction": "long",
+              "gross_result_percent": 0.021733,
+              "estimated_round_trip_cost_percent": 0.013804,
+              "net_result_percent": 0.007929,
+              "source": "same_entry_exit_counterfactual_candidate"
+            },
+            "daily_weekly_blend": {
+              "direction": "short",
+              "gross_result_percent": -0.021733,
+              "estimated_round_trip_cost_percent": 0.013804,
+              "net_result_percent": -0.035537,
+              "source": "same_entry_exit_counterfactual_candidate"
+            },
+            "base_v2": {
+              "direction": "short",
+              "gross_result_percent": -0.021733,
+              "estimated_round_trip_cost_percent": 0.013804,
+              "net_result_percent": -0.035537,
+              "source": "same_entry_exit_counterfactual_candidate"
+            },
+            "macro_weekly_blend": {
+              "direction": "short",
+              "gross_result_percent": -0.021733,
+              "estimated_round_trip_cost_percent": 0.013804,
+              "net_result_percent": -0.035537,
+              "source": "same_entry_exit_counterfactual_candidate"
+            },
+            "ema_mean_reversion": {
+              "direction": "long",
+              "gross_result_percent": 0.021733,
+              "estimated_round_trip_cost_percent": 0.013804,
+              "net_result_percent": 0.007929,
+              "source": "same_entry_exit_counterfactual_candidate"
+            }
+          },
+          "contextual_learning_schema": "2.0",
+          "settlement": {
+            "schema_version": "briefrooms-wes-v5-settlement-v1",
+            "leg_id": "8c784b25b8a93420",
+            "instrument_id": "eurusd",
+            "direction": "short",
+            "entry_price": 1.0866022109985352,
+            "entry_captured_at": "2026-12-08T19:46:11+01:00",
+            "exit_price": 1.0868383646011353,
+            "exit_captured_at": "2026-12-08T21:05:00+01:00",
+            "exit_reason": "wes_eurusd_h1_ma30_structure_exit",
+            "gross_result_percent": -0.0217,
+            "estimated_round_trip_cost_percent": 0.013804,
+            "net_result_percent": -0.035504,
+            "provenance": {
+              "schema_version": "briefrooms-provenance-contract-v1",
+              "artifact_id": "settlement:2026-W50:eurusd:8c784b25b8a93420",
+              "artifact_type": "settlement",
+              "engine_id": "wes",
+              "engine_version": "v5",
+              "created_at": "2026-12-08T21:06:14+01:00",
+              "parent_artifact_ids": [
+                "position_leg:2026-W50:eurusd:8c784b25b8a93420"
+              ],
+              "source_ids": [],
+              "evidence_ids": [],
+              "belief_ids": [],
+              "decision_id": null,
+              "forecast_id": null,
+              "verification_id": null,
+              "payload_hash": "ab3d22579324e6cc43f077ccb28345152898a079e5ef010ca42715bcbd641671",
+              "authority": "settlement",
+              "prospective": true,
+              "domain_provenance": {
+                "week_id": "2026-W50",
+                "instrument_id": "eurusd",
+                "leg_id": "8c784b25b8a93420",
+                "native_write_time": true,
+                "historical_backfill": false
+              }
+            }
+          },
+          "settlement_seal": {
+            "schema_version": "briefrooms-wes-v5-history-seal-v1",
+            "artifact_type": "settlement",
+            "artifact_id": "settlement:2026-W50:eurusd:8c784b25b8a93420",
+            "payload_hash": "ab3d22579324e6cc43f077ccb28345152898a079e5ef010ca42715bcbd641671",
+            "manifest_record_hash": "93fb7ae455c4df6f2fb58868d2586cfaacf1587187f603afef7dd2d0d489d3f2",
+            "sealed_at": "2026-12-08T21:06:14+01:00"
+          },
+          "position_leg_seal": {
+            "schema_version": "briefrooms-wes-v5-history-seal-v1",
+            "artifact_type": "position_leg",
+            "artifact_id": "position_leg:2026-W50:eurusd:8c784b25b8a93420",
+            "payload_hash": "c69e2856404abbecd56262503f850edb11402f71feabcc7fc374f8db9ae27863",
+            "manifest_record_hash": "0f2d506b6edaa1c7867d770eca36442e2f1f1dcbb65957cf0c4d5bfb6f96e228",
+            "sealed_at": "2026-12-08T21:06:14+01:00"
+          },
+          "provenance": {
+            "schema_version": "briefrooms-provenance-contract-v1",
+            "artifact_id": "position_leg:2026-W50:eurusd:8c784b25b8a93420",
+            "artifact_type": "position_leg",
+            "engine_id": "wes",
+            "engine_version": "v5",
+            "created_at": "2026-12-08T21:06:14+01:00",
+            "parent_artifact_ids": [],
+            "source_ids": [],
+            "evidence_ids": [],
+            "belief_ids": [],
+            "decision_id": null,
+            "forecast_id": null,
+            "verification_id": null,
+            "payload_hash": "a5b0fc8df170071e8fe0d205aa58854a3317dc8597915ad8060d6e8bbbe99cd9",
+            "authority": "execution",
+            "prospective": true,
+            "domain_provenance": {
+              "week_id": "2026-W50",
+              "instrument_id": "eurusd",
+              "leg_id": "8c784b25b8a93420",
+              "native_write_time": true,
+              "historical_backfill": false
+            }
+          }
+        }
+      ],
+      "continuous_last_exit_at": "2026-12-08T21:05:00+01:00",
+      "continuous_last_closed_leg_id": "8c784b25b8a93420",
+      "entry_block_reason_codes": [
+        "RISK_MODEL_UNCALIBRATED",
+        "RSS_STALE",
+        "NO_EXECUTABLE_QUOTE",
+        "EXECUTION_COSTS_UNKNOWN"
+      ]
     },
     {
       "instrument_id": "sp500_futures",
@@ -2927,6 +3951,6 @@
     "execution_parity_report": "data/investments/weekly_execution_parity_v5.json",
     "immutable_decision_ledger": "data/investments/wes_decision_ledger.json",
     "immutable_decision_ledger_schema": "briefrooms-wes-decision-ledger-v1",
-    "last_checked_at": "2026-12-08T21:01:21+01:00"
+    "last_checked_at": "2026-12-08T21:06:18+01:00"
   }
 }
