@@ -1,6 +1,6 @@
 {
   "schema_version": "gpw-rejection-component-value-attribution-v1",
-  "generated_at": "2026-12-04T22:50:13.411219Z",
+  "generated_at": "2026-12-08T04:40:45.023259Z",
   "market": "gpw",
   "method": {
     "primary_attribution": "first_blocking_gate_only",
@@ -15,15 +15,15 @@
   "overall": {
     "source_record_count": 41,
     "evaluable_attribution_observation_count": 1473,
-    "resolved_t2_observation_count": 1437,
-    "pending_or_data_gap_observation_count": 36,
+    "resolved_t2_observation_count": 1449,
+    "pending_or_data_gap_observation_count": 24,
     "excluded_not_economically_evaluable_count": 126,
     "excluded_missing_first_blocking_gate_count": 0,
-    "valuable_rejection_count": 24,
-    "missed_winner_count": 10,
-    "avoided_loss_percent_sum": 53.5628,
-    "missed_upside_percent_sum": 25.2423,
-    "net_rejection_value_vs_flat_percent": 28.3205,
+    "valuable_rejection_count": 33,
+    "missed_winner_count": 11,
+    "avoided_loss_percent_sum": 90.7718,
+    "missed_upside_percent_sum": 30.408,
+    "net_rejection_value_vs_flat_percent": 60.3638,
     "selected_relative_comparable_count": 70,
     "selected_relative_opportunity_cost_percent_sum": 0.0,
     "selected_relative_selection_advantage_percent_sum": 0.0
@@ -92,20 +92,20 @@
       ],
       "gate_type": "HARD",
       "evaluable_rejection_count": 1268,
-      "resolved_t2_count": 1235,
-      "pending_or_data_gap_count": 33,
+      "resolved_t2_count": 1247,
+      "pending_or_data_gap_count": 21,
       "hard_blocked_count": 1268,
       "legal_opportunity_candidate_count": 0,
-      "valuable_rejection_count": 22,
-      "missed_winner_count": 10,
-      "neutral_rejection_count": 1203,
-      "valuable_rejection_rate": 0.017814,
-      "missed_winner_rate": 0.008097,
-      "avoided_loss_percent_sum": 50.1512,
-      "missed_upside_percent_sum": 25.2423,
-      "net_rejection_value_vs_flat_percent": 24.9089,
-      "mean_rejected_t2_return_percent": -0.020169,
-      "mean_signed_rejection_value_vs_flat_percent": 0.020169,
+      "valuable_rejection_count": 31,
+      "missed_winner_count": 11,
+      "neutral_rejection_count": 1205,
+      "valuable_rejection_rate": 0.02486,
+      "missed_winner_rate": 0.008821,
+      "avoided_loss_percent_sum": 87.3602,
+      "missed_upside_percent_sum": 30.408,
+      "net_rejection_value_vs_flat_percent": 56.9522,
+      "mean_rejected_t2_return_percent": -0.045671,
+      "mean_signed_rejection_value_vs_flat_percent": 0.045671,
       "selected_relative_comparable_count": 0,
       "selected_relative_opportunity_cost_percent_sum": 0,
       "selected_relative_selection_advantage_percent_sum": 0,
@@ -386,7 +386,7 @@
     {
       "decision_date": "2026-12-03",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
-      "settlement_status": "PENDING",
+      "settlement_status": "RESOLVED",
       "evaluable_attribution_observations": 36
     }
   ],
@@ -6398,11 +6398,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:ACP.WA:LONG:quant_candidate",
@@ -6419,11 +6419,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:ALE.WA:LONG:quant_candidate",
@@ -6440,11 +6440,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:ALR.WA:LONG:quant_candidate",
@@ -6461,11 +6461,18 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "RESOLVED",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
-      "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "value_status": "RESOLVED",
+      "classification": "VALUABLE_REJECTION",
+      "rejected_t2_return_percent": -4.6672,
+      "rejected_t2_r_multiple": -1.0,
+      "avoided_loss_percent": 4.6672,
+      "missed_upside_percent": 0.0,
+      "signed_rejection_value_vs_flat_percent": 4.6672,
+      "reference_for_gate_value": "FLAT_ZERO_RETURN",
+      "selected_relative_comparable": false
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:ATT.WA:LONG:quant_candidate",
@@ -6482,11 +6489,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:BDX.WA:LONG:quant_candidate",
@@ -6503,11 +6510,18 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "RESOLVED",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
-      "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "value_status": "RESOLVED",
+      "classification": "NEUTRAL_REJECTION",
+      "rejected_t2_return_percent": 0.0,
+      "rejected_t2_r_multiple": null,
+      "avoided_loss_percent": -0.0,
+      "missed_upside_percent": 0.0,
+      "signed_rejection_value_vs_flat_percent": -0.0,
+      "reference_for_gate_value": "FLAT_ZERO_RETURN",
+      "selected_relative_comparable": false
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:BHW.WA:LONG:quant_candidate",
@@ -6524,11 +6538,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:CAR.WA:LONG:quant_candidate",
@@ -6545,11 +6559,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:CDR.WA:LONG:quant_candidate",
@@ -6566,11 +6580,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:CPS.WA:LONG:quant_candidate",
@@ -6587,11 +6601,18 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "RESOLVED",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
-      "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "value_status": "RESOLVED",
+      "classification": "VALUABLE_REJECTION",
+      "rejected_t2_return_percent": -3.4788,
+      "rejected_t2_r_multiple": -1.0,
+      "avoided_loss_percent": 3.4788,
+      "missed_upside_percent": 0.0,
+      "signed_rejection_value_vs_flat_percent": 3.4788,
+      "reference_for_gate_value": "FLAT_ZERO_RETURN",
+      "selected_relative_comparable": false
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:DNP.WA:LONG:quant_candidate",
@@ -6608,11 +6629,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:DOM.WA:LONG:quant_candidate",
@@ -6629,11 +6650,18 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "RESOLVED",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
-      "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "value_status": "RESOLVED",
+      "classification": "VALUABLE_REJECTION",
+      "rejected_t2_return_percent": -3.4292,
+      "rejected_t2_r_multiple": -1.0,
+      "avoided_loss_percent": 3.4292,
+      "missed_upside_percent": 0.0,
+      "signed_rejection_value_vs_flat_percent": 3.4292,
+      "reference_for_gate_value": "FLAT_ZERO_RETURN",
+      "selected_relative_comparable": false
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:ENA.WA:LONG:quant_candidate",
@@ -6650,11 +6678,18 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "RESOLVED",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
-      "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "value_status": "RESOLVED",
+      "classification": "VALUABLE_REJECTION",
+      "rejected_t2_return_percent": -5.0754,
+      "rejected_t2_r_multiple": -1.0,
+      "avoided_loss_percent": 5.0754,
+      "missed_upside_percent": 0.0,
+      "signed_rejection_value_vs_flat_percent": 5.0754,
+      "reference_for_gate_value": "FLAT_ZERO_RETURN",
+      "selected_relative_comparable": false
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:EUR.WA:LONG:quant_candidate",
@@ -6671,11 +6706,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:GPW.WA:LONG:quant_candidate",
@@ -6692,11 +6727,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:ING.WA:LONG:quant_candidate",
@@ -6713,11 +6748,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:JSW.WA:LONG:quant_candidate",
@@ -6734,11 +6769,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:KGH.WA:LONG:quant_candidate",
@@ -6755,11 +6790,18 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "RESOLVED",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
-      "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "value_status": "RESOLVED",
+      "classification": "VALUABLE_REJECTION",
+      "rejected_t2_return_percent": -5.475,
+      "rejected_t2_r_multiple": -1.0,
+      "avoided_loss_percent": 5.475,
+      "missed_upside_percent": 0.0,
+      "signed_rejection_value_vs_flat_percent": 5.475,
+      "reference_for_gate_value": "FLAT_ZERO_RETURN",
+      "selected_relative_comparable": false
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:KRU.WA:LONG:quant_candidate",
@@ -6776,11 +6818,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:KTY.WA:LONG:quant_candidate",
@@ -6797,11 +6839,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:LPP.WA:LONG:quant_candidate",
@@ -6818,11 +6860,18 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "RESOLVED",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
-      "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "value_status": "RESOLVED",
+      "classification": "MISSED_WINNER",
+      "rejected_t2_return_percent": 5.1657,
+      "rejected_t2_r_multiple": 2.4027,
+      "avoided_loss_percent": 0.0,
+      "missed_upside_percent": 5.1657,
+      "signed_rejection_value_vs_flat_percent": -5.1657,
+      "reference_for_gate_value": "FLAT_ZERO_RETURN",
+      "selected_relative_comparable": false
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:LWB.WA:LONG:quant_candidate",
@@ -6839,11 +6888,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:MBK.WA:LONG:quant_candidate",
@@ -6860,11 +6909,18 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "RESOLVED",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
-      "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "value_status": "RESOLVED",
+      "classification": "VALUABLE_REJECTION",
+      "rejected_t2_return_percent": -3.7971,
+      "rejected_t2_r_multiple": -1.0,
+      "avoided_loss_percent": 3.7971,
+      "missed_upside_percent": 0.0,
+      "signed_rejection_value_vs_flat_percent": 3.7971,
+      "reference_for_gate_value": "FLAT_ZERO_RETURN",
+      "selected_relative_comparable": false
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:MIL.WA:LONG:quant_candidate",
@@ -6881,11 +6937,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:NEU.WA:LONG:liquidity",
@@ -6902,11 +6958,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:OPL.WA:LONG:quant_candidate",
@@ -6923,11 +6979,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:PCO.WA:LONG:quant_candidate",
@@ -6944,11 +7000,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:PEO.WA:LONG:quant_candidate",
@@ -6965,11 +7021,18 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "RESOLVED",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
-      "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "value_status": "RESOLVED",
+      "classification": "VALUABLE_REJECTION",
+      "rejected_t2_return_percent": -3.1672,
+      "rejected_t2_r_multiple": -1.0,
+      "avoided_loss_percent": 3.1672,
+      "missed_upside_percent": 0.0,
+      "signed_rejection_value_vs_flat_percent": 3.1672,
+      "reference_for_gate_value": "FLAT_ZERO_RETURN",
+      "selected_relative_comparable": false
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:PKN.WA:LONG:quant_candidate",
@@ -6986,11 +7049,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:PKO.WA:LONG:quant_candidate",
@@ -7007,11 +7070,18 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "RESOLVED",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
-      "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "value_status": "RESOLVED",
+      "classification": "VALUABLE_REJECTION",
+      "rejected_t2_return_percent": -3.4009,
+      "rejected_t2_r_multiple": -1.0,
+      "avoided_loss_percent": 3.4009,
+      "missed_upside_percent": 0.0,
+      "signed_rejection_value_vs_flat_percent": 3.4009,
+      "reference_for_gate_value": "FLAT_ZERO_RETURN",
+      "selected_relative_comparable": false
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:RBW.WA:LONG:quant_candidate",
@@ -7028,11 +7098,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:TEN.WA:LONG:quant_candidate",
@@ -7049,11 +7119,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:TPE.WA:LONG:quant_candidate",
@@ -7070,11 +7140,18 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "RESOLVED",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
-      "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "value_status": "RESOLVED",
+      "classification": "VALUABLE_REJECTION",
+      "rejected_t2_return_percent": -4.7182,
+      "rejected_t2_r_multiple": -1.0,
+      "avoided_loss_percent": 4.7182,
+      "missed_upside_percent": 0.0,
+      "signed_rejection_value_vs_flat_percent": 4.7182,
+      "reference_for_gate_value": "FLAT_ZERO_RETURN",
+      "selected_relative_comparable": false
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:TXT.WA:LONG:quant_candidate",
@@ -7091,11 +7168,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:WPL.WA:LONG:liquidity",
@@ -7112,11 +7189,11 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "DATA_GAP",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
       "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "reason": "missing_horizon_close"
     },
     {
       "observation_id": "2026-12-03:gpw:2026-12-03:XTB.WA:LONG:quant_candidate",
@@ -7133,11 +7210,18 @@
       "double_counted": false,
       "hard_blocked": true,
       "opportunity_candidate": false,
-      "t2_status": "PENDING",
+      "t2_status": "RESOLVED",
       "source_snapshot_sha256": "2d2fe4451a12974972978acb0113b40eedb3f32635eb061c077aeac01543eeae",
       "causal_claim": false,
-      "value_status": "NOT_RESOLVED",
-      "reason": "PENDING"
+      "value_status": "RESOLVED",
+      "classification": "NEUTRAL_REJECTION",
+      "rejected_t2_return_percent": 0.0,
+      "rejected_t2_r_multiple": null,
+      "avoided_loss_percent": -0.0,
+      "missed_upside_percent": 0.0,
+      "signed_rejection_value_vs_flat_percent": -0.0,
+      "reference_for_gate_value": "FLAT_ZERO_RETURN",
+      "selected_relative_comparable": false
     }
   ],
   "governance": {
@@ -7152,5 +7236,5 @@
     "causal_component_effect_claim": false,
     "historical_backfill": false
   },
-  "artifact_sha256": "ec46267e440244a1f5448a517d46cc1024778ea3e4490ab717afdcd68dc2efb1"
+  "artifact_sha256": "744a8a1633d933c2691188779b91b6f32a9a6186d16113e2f70e3d794f704152"
 }
