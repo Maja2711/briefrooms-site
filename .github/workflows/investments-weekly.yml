@@ -46,12 +46,11 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: investment-weekly-positions
-  cancel-in-progress: false
-
 jobs:
   validate-weekly-push:
+    concurrency:
+      group: investments-weekly-validation
+      cancel-in-progress: false
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -60,7 +59,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 1
+          fetch-tags: false
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -74,6 +74,9 @@ jobs:
           python -m unittest             tests/test_investments_weekly_v4.py tests/test_investments_weekly_v5.py tests/test_investments_weekly_macro.py             tests/test_daily_review_completeness.py tests/test_audit_weekly_integrity.py tests/test_verify_weekly_close_deadline.py             tests.test_audit_weekly_model_runtime tests.test_wes_lifecycle_expired_no_entry tests.test_wes_notification_outbox tests.test_wes_decision_ledger tests.test_wes_v5_history_seal tests.test_wes_v5_audit_seal tests.test_no_retroactive_execution
 
   maintain-weekly-positions:
+    concurrency:
+      group: investment-weekly-positions
+      cancel-in-progress: false
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
