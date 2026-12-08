@@ -179,5 +179,82 @@ class NoRetroactiveExecutionTests(unittest.TestCase):
             )
 
 
+    def test_wes_persisted_pending_authorization_is_not_a_retroactive_decision(self):
+        import copy
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from scripts import wes_decision_ledger
+        from scripts.verify_no_retroactive_execution import verify_file
+
+        path = "data/investments/weekly/2026-W50.json"
+        run = datetime(2026, 12, 8, 8, 39, 44, tzinfo=UTC)
+        decided = "2026-12-08T08:19:14Z"
+        filled = "2026-12-08T08:39:45Z"
+        expiry = "2026-12-08T09:19:14Z"
+        plan = {"instrument_id": "eurusd", "direction": "short", "execution_mode": "market_now",
+                "entry_not_before": decided, "expires_at": expiry}
+        basis = {"direction": "short", "authorized_at": decided, "directional_admission_passed": True}
+        auth = {**basis, "candidate": {"direction": "short"}, "expires_at": expiry}
+        payload = {"decided_at": decided, "decision": {"direction": "short"},
+                   "entry_price_plan": plan, "authorization_basis": basis}
+        with TemporaryDirectory() as tmp:
+            ledger_path = Path(tmp) / "ledger.json"
+            pending = wes_decision_ledger.append_frozen_decision(
+                payload, week_id="2026-W50", instrument_id="eurusd", path=ledger_path
+            )
+            ledger = json.loads(ledger_path.read_text())
+        before = {"week_id": "2026-W50", "instruments": [{
+            "instrument_id": "eurusd", "trade_status": "pending", "direction": "short",
+            "pending_entry_decision": pending, "wes_entry_authorization": auth,
+        }]}
+        row = {"instrument_id": "eurusd", "trade_status": "open", "direction": "short",
+               "entry_price": 1.085, "entry_captured_at": filled, "entry_decision_at": decided,
+               "entry_decision_id": pending["decision_id"],
+               "entry_decision_payload_hash": pending["payload_hash"],
+               "entry_decision_ledger_record_hash": pending["ledger_record_hash"],
+               "entry_price_plan_frozen": plan,
+               "execution_price_engine": {"verified": True, "status": "VERIFIED", "mode": "MARKET_NOW",
+                                          "direction": "short", "execution_price": 1.085,
+                                          "observed_at": filled}}
+        current = {"week_id": "2026-W50", "instruments": [row]}
+
+        def verify(current_data=current, prior=before, prior_ledger=ledger):
+            def load_ref(name, ref):
+                self.assertEqual("HEAD", ref)
+                return prior_ledger if name.endswith("wes_decision_ledger.json") else prior
+            with (patch("scripts.verify_no_retroactive_execution._load_ref", side_effect=load_ref),
+                  patch("scripts.verify_no_retroactive_execution._load_worktree", return_value=current_data)):
+                return verify_file(path, "HEAD", run)
+
+        self.assertEqual([], verify())
+        # No immutable prior proof => still fails closed.
+        self.assertTrue(verify(prior_ledger=None))
+        damaged_ledger = copy.deepcopy(ledger)
+        damaged_ledger["records"][0]["payload"]["decision"]["direction"] = "long"
+        self.assertTrue(verify(prior_ledger=damaged_ledger))
+        self.assertTrue(verify(prior={"week_id": "2026-W50", "instruments": []}))
+        for field in ("entry_decision_id", "entry_decision_payload_hash", "entry_decision_ledger_record_hash"):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(current)
+                changed["instruments"][0][field] = "tampered"
+                self.assertTrue(verify(current_data=changed))
+        changed = copy.deepcopy(current)
+        changed["instruments"][0]["entry_price_plan_frozen"]["expires_at"] = "2026-12-08T10:19:14Z"
+        self.assertTrue(verify(current_data=changed))
+        changed = copy.deepcopy(current)
+        changed["instruments"][0]["execution_price_engine"]["verified"] = False
+        self.assertTrue(verify(current_data=changed))
+        changed = copy.deepcopy(current)
+        changed["instruments"][0]["entry_captured_at"] = "2026-12-08T08:19:15Z"
+        changed["instruments"][0]["execution_price_engine"]["observed_at"] = "2026-12-08T08:19:15Z"
+        self.assertTrue(verify(current_data=changed))  # older than live data lag
+        changed = copy.deepcopy(current)
+        changed["instruments"][0]["entry_captured_at"] = "2026-12-08T09:20:00Z"
+        changed["instruments"][0]["execution_price_engine"]["observed_at"] = "2026-12-08T09:20:00Z"
+        self.assertTrue(verify(current_data=changed))  # expired authorization
+
+
 if __name__ == "__main__":
     unittest.main()

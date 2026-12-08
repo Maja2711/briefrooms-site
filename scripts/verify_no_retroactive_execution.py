@@ -18,6 +18,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -296,6 +297,105 @@ def _is_eurusd_open_summary(path: str, pointer: str, row: dict[str, Any]) -> boo
     return True
 
 
+def _wes_persisted_frozen_decision(
+    path: str, pointer: str, row: dict[str, Any], before: Any,
+    ledger: Any, run_started_at: datetime,
+) -> bool:
+    """Prove a prior *sealed* WES pending decision against the Git baseline.
+
+    An older decision is not a historical fill. Only the exact immutable
+    prior authorization may be consumed; assert_live_fill still enforces the
+    new fill's chronology and freshness. Missing proof fails closed.
+    """
+    if not path.startswith("data/investments/weekly/") or not re.fullmatch(r"\$\.instruments\[\d+\]", pointer):
+        return False
+    if not isinstance(before, dict) or not isinstance(ledger, dict):
+        return False
+    week_id = Path(path).stem
+    if before.get("week_id") != week_id:
+        return False
+    iid = row.get("instrument_id")
+    matches = [item for item in before.get("instruments", [])
+               if isinstance(item, dict) and item.get("instrument_id") == iid]
+    if not iid or len(matches) != 1:
+        return False
+    prior = matches[0]
+    pending = prior.get("pending_entry_decision")
+    auth = prior.get("wes_entry_authorization")
+    if not isinstance(pending, dict) or not isinstance(auth, dict):
+        return False
+    decision = pending.get("decision")
+    plan = pending.get("entry_price_plan")
+    basis = pending.get("authorization_basis")
+    if not all(isinstance(x, dict) for x in (decision, plan, basis)):
+        return False
+    direction = row.get("direction")
+    if (direction not in ("long", "short") or decision.get("direction") != direction
+            or plan.get("direction") != direction or plan.get("instrument_id") != iid
+            or basis.get("direction") != direction
+            or basis.get("directional_admission_passed") is not True
+            or auth.get("directional_admission_passed") is not True
+            or not isinstance(auth.get("candidate"), dict)
+            or auth["candidate"].get("direction") != direction
+            or row.get("entry_price_plan_frozen") != plan):
+        return False
+    for output_key, pending_key in (
+        ("entry_decision_id", "decision_id"),
+        ("entry_decision_payload_hash", "payload_hash"),
+        ("entry_decision_ledger_record_hash", "ledger_record_hash"),
+    ):
+        if not pending.get(pending_key) or row.get(output_key) != pending[pending_key]:
+            return False
+    decided = parse_ts(pending.get("decided_at"))
+    entry = parse_ts(_entry_ts(row))
+    start = parse_ts(plan.get("entry_not_before"))
+    expiry = parse_ts(plan.get("expires_at"))
+    auth_start = parse_ts(auth.get("authorized_at"))
+    auth_end = parse_ts(auth.get("expires_at"))
+    basis_start = parse_ts(basis.get("authorized_at"))
+    if not all((decided, entry, start, expiry, auth_start, auth_end, basis_start)):
+        return False
+    if (decided != parse_ts(_decision_ts(row)) or decided > run_started_at
+            or basis_start != auth_start
+            or not max(decided, start, auth_start) <= entry <= min(expiry, auth_end)):
+        return False
+    verification = row.get("execution_price_engine")
+    if (not isinstance(verification, dict) or verification.get("verified") is not True
+            or verification.get("status") != "VERIFIED"
+            or verification.get("direction") != direction
+            or parse_ts(verification.get("observed_at")) != entry):
+        return False
+    mode = plan.get("execution_mode")
+    if mode == "market_now":
+        price = verification.get("execution_price")
+        if verification.get("mode") != "MARKET_NOW":
+            return False
+    elif mode == "limit_pullback":
+        price = verification.get("target_price")
+        if verification.get("mode") != "CANONICAL_LIVE_TARGET" or price != plan.get("target_price"):
+            return False
+    else:
+        return False
+    if price is None or price != row.get("entry_price"):
+        return False
+    try:
+        try:
+            from scripts import wes_decision_ledger as wes_ledger
+        except ModuleNotFoundError:
+            import wes_decision_ledger as wes_ledger
+        wes_ledger.assert_pending_integrity(pending)
+        wes_ledger.verify_ledger_payload(ledger)
+    except (ImportError, ValueError, TypeError, RuntimeError):
+        return False
+    records = [record for record in ledger["records"]
+               if record.get("decision_id") == pending["decision_id"]]
+    return (len(records) == 1 and records[0].get("record_hash") == pending["ledger_record_hash"]
+            and records[0].get("payload_hash") == pending["payload_hash"]
+            and records[0].get("week_id") == week_id
+            and records[0].get("instrument_id") == iid
+            and records[0].get("payload") == wes_ledger.payload_from_pending(pending))
+
+
 def verify_file(path: str, baseline_ref: str, run_started_at: datetime) -> list[str]:
     current = _load_worktree(path)
     if not _path_is_canonical(path, current):
@@ -303,6 +403,7 @@ def verify_file(path: str, baseline_ref: str, run_started_at: datetime) -> list[
     before = _load_ref(path, baseline_ref)
     previous = _events(before)
     violations: list[str] = []
+    baseline_ledger = None
     for identity, (pointer, row) in _events(current).items():
         if _is_eurusd_open_summary(path, pointer, row):
             continue
@@ -316,13 +417,22 @@ def verify_file(path: str, baseline_ref: str, run_started_at: datetime) -> list[
                 "new LIVE execution event has no timestamp"
             )
             continue
+        persisted_decision = False
+        decided = parse_ts(decision_at)
+        if (path.startswith("data/investments/weekly/") and decided is not None
+                and decided < run_started_at):
+            if baseline_ledger is None:
+                baseline_ledger = _load_ref("data/investments/wes_decision_ledger.json", baseline_ref)
+            persisted_decision = _wes_persisted_frozen_decision(
+                path, pointer, row, before, baseline_ledger, run_started_at,
+            )
         try:
             assert_live_fill(
                 entry_at=entry_at,
                 decision_at=decision_at,
                 run_started_at=run_started_at,
                 fill_persisted_before_run=False,
-                decision_persisted_before_run=False,
+                decision_persisted_before_run=persisted_decision,
                 mode="LIVE",
                 max_market_data_lag=MAX_LIVE_MARKET_DATA_LAG,
             )
