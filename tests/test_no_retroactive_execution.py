@@ -256,5 +256,42 @@ class NoRetroactiveExecutionTests(unittest.TestCase):
         self.assertTrue(verify(current_data=changed))  # expired authorization
 
 
+    def test_weekly_cb_audit_exact_reference_to_persisted_position_is_not_execution(self):
+        import copy
+        from unittest.mock import patch
+        from scripts.verify_no_retroactive_execution import verify_file
+
+        path = "data/investments/eurusd_cb_audit/weekly/" + "a" * 64 + ".json"
+        source = {"entry_price": 1.0866022109985352, "entry_captured_at": "2026-12-08T19:46:11+01:00",
+                  "direction": "short", "exit_price": None}
+        weekly = {"week_id": "2026-W50", "instruments": [
+            {"instrument_id": "eurusd", "trade_status": "open", **source}]}
+        payload = {"week_id": "2026-W50", "instrument_id": "eurusd", "mode": "SHADOW",
+                   "decision_mode": "SHADOW", "execution_authority": False,
+                   "event_exit_request_created": False, "executed_at": None,
+                   "execution_price_source": None, "source_position_ref": source}
+        run = datetime(2026, 12, 8, 18, 51, 47, tzinfo=UTC)
+
+        def verify(current=payload, baseline=weekly):
+            with (patch("scripts.verify_no_retroactive_execution._load_worktree", return_value=current),
+                  patch("scripts.verify_no_retroactive_execution._load_ref",
+                        side_effect=lambda name, ref: baseline if name.endswith("2026-W50.json") else None)):
+                return verify_file(path, "HEAD", run)
+
+        self.assertEqual([], verify())
+        self.assertTrue(verify(baseline=None))
+        for field, value in (("execution_authority", True), ("mode", "LIVE"),
+                             ("event_exit_request_created", True), ("week_id", "../2026-W50")):
+            changed = copy.deepcopy(payload)
+            changed[field] = value
+            self.assertTrue(verify(changed), field)
+        changed = copy.deepcopy(payload)
+        changed["source_position_ref"]["entry_price"] = 1.09
+        self.assertTrue(verify(changed))
+        changed = copy.deepcopy(payload)
+        changed["new_execution"] = {**source, "position_id": "fake"}
+        self.assertTrue(verify(changed))
+
+
 if __name__ == "__main__":
     unittest.main()
