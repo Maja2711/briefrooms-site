@@ -1,14 +1,14 @@
 {
   "schema_version": "wes-risk-observatory-v1",
   "mode": "OBSERVE_ONLY",
-  "checked_at": "2026-12-09T05:16:56.486542+00:00",
+  "checked_at": "2026-12-09T05:23:50.800559+00:00",
   "week_id": "2026-W50",
   "instruments": {
     "eurusd": {
       "trade_status": "pending",
       "quote_fresh": true,
-      "quote_age_seconds": 3.5,
-      "quote_source": "yfinance:EURUSD=X:5d:5m",
+      "quote_age_seconds": 41.8,
+      "quote_source": "Yahoo Finance:EURUSD=X:chart:1d:1m",
       "state": "NO_OPEN_POSITION",
       "warnings": [],
       "entry_funnel": {
@@ -26,8 +26,8 @@
     "btcusd": {
       "trade_status": "pending",
       "quote_fresh": true,
-      "quote_age_seconds": 2.5,
-      "quote_source": "yfinance:BTC-USD:5d:5m",
+      "quote_age_seconds": 9.8,
+      "quote_source": "Yahoo Finance:BTC-USD:chart:1d:1m",
       "state": "NO_OPEN_POSITION",
       "warnings": [],
       "entry_funnel": {
@@ -44,17 +44,21 @@
     },
     "sp500_futures": {
       "trade_status": "open",
-      "quote_fresh": true,
-      "quote_age_seconds": 3.5,
-      "quote_source": "yfinance:ES=F:5d:5m",
-      "state": "MONITORING",
-      "warnings": [],
+      "quote_fresh": false,
+      "quote_age_seconds": 605.8,
+      "quote_source": "Yahoo Finance:ES=F:chart:1d:1m",
+      "state": "PRICE_UNVERIFIED",
+      "warnings": [
+        "OPEN_POSITION_QUOTE_STALE_OR_MISSING"
+      ],
       "position_identity": "2026-W50|sp500_futures|2026-12-08T19:50:00+01:00|7257.0",
-      "price_observed_at": "2026-12-09T05:16:53+00:00",
-      "current_R": 0.0951,
-      "peak_favorable_R": 0.0951,
-      "giveback_R": 0
+      "peak_favorable_R": 0.0951
     }
   },
-  "alerts": []
+  "alerts": [
+    {
+      "instrument_id": "sp500_futures",
+      "code": "OPEN_POSITION_QUOTE_STALE_OR_MISSING"
+    }
+  ]
 }
