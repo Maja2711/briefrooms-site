@@ -2,8 +2,8 @@
   "schema_version": "stock-trading-us-sector-collection-v1",
   "authority": "CURRENT_SOURCED_RISK_OBSERVATIONS_ONLY",
   "market": "US",
-  "started_at": "2026-12-09T20:46:25.263456Z",
-  "generated_at": "2026-12-09T20:46:40.299696Z",
+  "started_at": "2026-12-09T21:07:41.099297Z",
+  "generated_at": "2026-12-09T21:07:46.059774Z",
   "positions": [
     {
       "symbol": "NDAQ",
@@ -33,43 +33,50 @@
       "symbol": "JLL",
       "position_id": null,
       "input_role": "CANDIDATE",
-      "status": "COLLECTED",
+      "status": "CACHED",
       "sector": "Finance",
       "observation_id": "742df4b3c6bef4da7ec22adcc0c6ed1e9525753f510a9bdbad8ae5b933c7798e"
-    },
-    {
-      "symbol": "IR",
-      "position_id": null,
-      "input_role": "CANDIDATE",
-      "status": "COLLECTED",
-      "sector": "Industrials",
-      "observation_id": "8f65a27c1456c8c3cc7f23ea9bb531f77b0fe2dda16405c2cea20d1139dcc0b1"
     },
     {
       "symbol": "JAN",
       "position_id": null,
       "input_role": "CANDIDATE",
-      "status": "COLLECTED",
+      "status": "CACHED",
       "sector": "Real Estate",
       "observation_id": "0da2aba768f99bb73e3ece356b3a1aff1fad1668e33aa2676c2927d0b92cb3eb"
+    },
+    {
+      "symbol": "KLAR",
+      "position_id": null,
+      "input_role": "CANDIDATE",
+      "status": "UNAVAILABLE",
+      "sector": "UNKNOWN",
+      "observation_id": null
     }
   ],
-  "errors": [],
+  "errors": [
+    {
+      "market": "US",
+      "symbol": "KLAR",
+      "reason": "ValueError: Nasdaq profile/summary field missing: Sector"
+    }
+  ],
   "candidate_symbols_skipped_by_limit": [
+    "IR",
     "ITT",
-    "KLAR",
+    "IPAR",
+    "JBS",
     "JAZZ",
     "IRTC",
-    "JBS",
-    "IPAR"
+    "ITW"
   ],
   "counts": {
     "current_positions": 3,
     "candidate_targets": 3,
-    "collected": 3,
-    "reused": 3,
-    "verified": 6,
-    "unavailable": 0
+    "collected": 0,
+    "reused": 5,
+    "verified": 5,
+    "unavailable": 1
   },
-  "status": "OBSERVED"
+  "status": "PARTIAL"
 }
