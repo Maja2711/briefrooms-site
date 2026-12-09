@@ -1,13 +1,13 @@
 {
   "schema_version": "wes-risk-observatory-v1",
   "mode": "OBSERVE_ONLY",
-  "checked_at": "2026-12-09T07:31:23.431629+00:00",
+  "checked_at": "2026-12-09T08:36:21.367505+00:00",
   "week_id": "2026-W50",
   "instruments": {
     "eurusd": {
       "trade_status": "pending",
       "quote_fresh": true,
-      "quote_age_seconds": 12.4,
+      "quote_age_seconds": 13.4,
       "quote_source": "Yahoo Finance:EURUSD=X:chart:1d:1m",
       "state": "NO_OPEN_POSITION",
       "warnings": [],
@@ -26,17 +26,20 @@
     "btcusd": {
       "trade_status": "open",
       "quote_fresh": true,
-      "quote_age_seconds": 8.4,
+      "quote_age_seconds": 5.4,
       "quote_source": "Yahoo Finance:BTC-USD:chart:1d:1m",
-      "state": "RISK_EVIDENCE_INCOMPLETE",
-      "warnings": [
-        "CANNOT_VALIDATE_PROFIT_PROTECTION"
-      ]
+      "state": "MONITORING",
+      "warnings": [],
+      "position_identity": "2026-W50|btcusd|2026-12-09T08:31:15+01:00|48265.1796875",
+      "price_observed_at": "2026-12-09T08:36:16+00:00",
+      "current_R": -0.047,
+      "peak_favorable_R": -0.047,
+      "giveback_R": 0
     },
     "sp500_futures": {
       "trade_status": "open",
       "quote_fresh": false,
-      "quote_age_seconds": 607.4,
+      "quote_age_seconds": 608.4,
       "quote_source": "Yahoo Finance:ES=F:chart:1d:1m",
       "state": "PRICE_UNVERIFIED",
       "warnings": [
@@ -47,10 +50,6 @@
     }
   },
   "alerts": [
-    {
-      "instrument_id": "btcusd",
-      "code": "CANNOT_VALIDATE_PROFIT_PROTECTION"
-    },
     {
       "instrument_id": "sp500_futures",
       "code": "OPEN_POSITION_QUOTE_STALE_OR_MISSING"
