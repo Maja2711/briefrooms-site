@@ -326,6 +326,17 @@ class SelfHealingTests(unittest.TestCase):
             reserve.assert_not_called()
             self.assertFalse(report.exists())
 
+    def test_resumed_writer_rejects_branch_change_after_fetch(self):
+        candidate = "c" * 40
+        result = {"incident": self.fp, "candidate_sha": candidate}
+        with patch.object(heal, "remote_candidate", return_value=candidate), \
+             patch.object(heal, "git", side_effect=["", "d" * 40]) as git, \
+             patch.object(heal, "create_repair_pr") as create:
+            with self.assertRaisesRegex(RuntimeError, "changed during fetch"):
+                heal.publish_resumed(result)
+            create.assert_not_called()
+            self.assertEqual(git.call_count, 2)
+
     def test_missing_persistent_store_blocks_provider(self):
         report = self.root / 'report.json'
         baseline = SimpleNamespace(returncode=0, stdout='Ran 1 test\nOK\n')
