@@ -314,7 +314,6 @@ def private_checkpoint(value):
     return path
 
 
-
 def remote_candidate(fp):
     ref = "refs/heads/" + name_for(fp)
     remote = git("ls-remote", "--heads", "origin", ref)
@@ -339,6 +338,17 @@ def resume_pushed_candidate(out, checkpoint, receipt, fp, sha):
         return False
     if remote_candidate(fp) != candidate:
         return False
+    # Fence one recovery dispatch in the existing checkpoint. A repeated writer
+    # failure cannot silently turn into an hourly retry loop.
+    digest = lambda value: hashlib.sha256(value.encode()).hexdigest()
+    handoff = reserve_attempt(checkpoint, component="CT-01.IN-01.handoff",
+                              version=digest(candidate), failure=digest(fp),
+                              inputs=receipt["signature"], method="resume-pushed-v1",
+                              max_attempts=1, budget_seconds=3600)
+    if not handoff["allowed"]:
+        return False
+    finish_attempt(checkpoint, handoff, outcome="PARTIAL", evidence=digest(candidate),
+                   candidate_sha=candidate, next_step="handoff-issued")
     write_report(out, "candidate", resume_pushed=True, incident=fp, base_sha=sha,
                  candidate_sha=candidate, attempt_id=row["id"], problem=receipt["problem"],
                  outcome="PARTIAL", incident_resolved=False)

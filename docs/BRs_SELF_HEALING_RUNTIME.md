@@ -104,8 +104,10 @@ reads the PARTIAL SQLite receipt and hands off only the exact matching remote
 commit, without another model call. The writer fetches without checkout, verifies
 the exact head, single parent and allowed diff (modified newsroom modules and one
 new incident regression), then creates the ordinary repair PR; independent
-verification and release gates are unchanged. Missing or divergent branches,
-expired leases and candidates never pushed remain blocked for reconciliation.
+verification and release gates are unchanged. One recovery dispatch per verified
+candidate is fenced in the same SQLite checkpoint; repeated failures, missing or
+divergent branches, expired leases and candidates never pushed remain blocked
+for reconciliation.
 For a provider configuration repair, record the verified operations change ID in
 `BRS_ENGINEERING_CONDITIONS`. It changes the input signature within the original budget.
 Only an authorized operator can separately enable the bounded repair writer after review.

@@ -208,7 +208,9 @@ class SelfHealingTests(unittest.TestCase):
                     "result": {"candidate_sha": candidate, "next_step": "independent-verifier"}}]
         ref = "refs/heads/" + heal.name_for(self.fp)
         with patch.object(heal, "attempt_history", return_value=history), \
-             patch.object(heal, "git", return_value=candidate + "\t" + ref):
+             patch.object(heal, "git", return_value=candidate + "\t" + ref), \
+             patch.object(heal, "reserve_attempt", return_value={"allowed": True}), \
+             patch.object(heal, "finish_attempt"):
             self.assertTrue(heal.resume_pushed_candidate(report, "db", receipt, self.fp, self.sha))
         result = json.loads(report.read_text())
         self.assertEqual(result["status"], "candidate")
@@ -263,6 +265,10 @@ class SelfHealingTests(unittest.TestCase):
             self.assertEqual(result["status"], "candidate")
             self.assertEqual(result["incident"], fp)
             self.assertEqual(result["candidate_sha"], candidate)
+            propose.assert_not_called()
+            # A second failed handoff is escalated, not repeated each hour.
+            heal.run(report, db)
+            self.assertEqual(json.loads(report.read_text())["status"], "blocked")
             propose.assert_not_called()
 
     def test_resumed_writer_creates_pr_only_for_exact_scoped_branch(self):
