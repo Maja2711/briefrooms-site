@@ -85,6 +85,13 @@
       "component_id": "belief_probability:spx.volatility.benign",
       "event": "EVOLUTION_PROMOTION",
       "version_id": "prod-belief-89589f53b82586ecfa5f794d"
+    },
+    {
+      "at": "2026-12-12T03:14:14.952778Z",
+      "candidate_id": "evo-belief-a1cf970fe855379c6a76e5cb",
+      "component_id": "belief_probability:spx.breadth.healthy",
+      "event": "EVOLUTION_PROMOTION",
+      "version_id": "prod-belief-f1cfa5b025aaff584168fda3"
     }
   ],
   "overrides": {
@@ -518,6 +525,102 @@
       },
       "version": "prod-belief-64dc754af087196cfa8c84bd"
     },
+    "spx.breadth.healthy": {
+      "active": true,
+      "belief_id": "spx.breadth.healthy",
+      "candidate_id": "evo-belief-a1cf970fe855379c6a76e5cb",
+      "evolution_controller": "briefrooms-evolution-controller-v1",
+      "promoted_at": "2026-12-12T03:14:14.952778Z",
+      "prospective_gate": {
+        "blockers": [],
+        "candidate_id": "evo-belief-a1cf970fe855379c6a76e5cb",
+        "criteria": {
+          "brier_relative_improvement_min": 0.05,
+          "log_loss_must_improve": true,
+          "max_accuracy_degradation": 0.03,
+          "max_ece_degradation": 0.01,
+          "protected_slice_max_brier_degradation": 0.1,
+          "stability": "3_of_4"
+        },
+        "evaluated_at": "2026-12-12T03:14:14.952778Z",
+        "evaluator_profile": "belief_calibration_v1",
+        "gate_id": "evo-gate-d83b475106332e4cf2994da5",
+        "metrics": {
+          "brier_relative_improvement": 0.187238,
+          "challenger": {
+            "accuracy": 0.42029,
+            "brier": 0.303769,
+            "ece": 0.214862,
+            "log_loss": 0.81014,
+            "n": 69
+          },
+          "control": {
+            "accuracy": 0.449275,
+            "brier": 0.373749,
+            "ece": 0.316356,
+            "log_loss": 1.023806,
+            "n": 69
+          },
+          "stability": {
+            "blocks": 4,
+            "improved": 4,
+            "relative_improvements": [
+              0.139637,
+              0.239193,
+              0.13802,
+              0.202709
+            ],
+            "worst_relative_degradation": 0.0
+          }
+        },
+        "minimum_sample": 50,
+        "observed_sample": 69,
+        "prospective_only": true,
+        "segment_checks": [
+          {
+            "brier_relative_improvement": 0.199998,
+            "challenger_brier": 0.320917,
+            "control_brier": 0.401145,
+            "ece_delta": -0.103545,
+            "n": 49,
+            "pass": true,
+            "segment": "horizon:0-6H"
+          },
+          {
+            "brier_relative_improvement": 0.088264,
+            "challenger_brier": 0.230754,
+            "control_brier": 0.253093,
+            "ece_delta": -0.080234,
+            "n": 14,
+            "pass": true,
+            "segment": "horizon:6-24H"
+          },
+          {
+            "brier_relative_improvement": 0.187238,
+            "challenger_brier": 0.303769,
+            "control_brier": 0.373749,
+            "ece_delta": -0.101494,
+            "n": 69,
+            "pass": true,
+            "segment": "instrument:SPX"
+          }
+        ],
+        "source_sha256": "bc3614cf9ee658c97c3dcad607696a5b3248e87270b9b1b6d87d35d2334afe24",
+        "status": "PASS"
+      },
+      "raw_control_preserved": true,
+      "rollback": {
+        "brier_relative_degradation": 0.05,
+        "ece_degradation": 0.05,
+        "minimum_post_promotion_n": 30
+      },
+      "transform": {
+        "intercept": -0.05,
+        "slope": 0.5,
+        "type": "logit_affine_v1"
+      },
+      "version": "prod-belief-f1cfa5b025aaff584168fda3"
+    },
     "spx.financial_conditions.supportive": {
       "active": true,
       "belief_id": "spx.financial_conditions.supportive",
@@ -703,5 +806,5 @@
     }
   },
   "schema_version": "belief-core-production-overrides-v1",
-  "updated_at": "2026-12-12T00:21:38.312966Z"
+  "updated_at": "2026-12-12T03:14:14.952778Z"
 }
