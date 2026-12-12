@@ -269,6 +269,13 @@ class CoordinatorTests(unittest.TestCase):
         with self.assertRaises(rc.Blocked):
             rc.check_files([files[0], dict(files[1], status="modified")], "repair", 2, branch)
 
+    def test_repair_cannot_add_missing_implementation_module(self):
+        api = FakeAPI()
+        api.files[0]["status"] = "added"
+        with self.assertRaisesRegex(rc.Blocked, "scope"):
+            repair(api, CFG)
+        self.assertEqual(api.mutations, [])
+
     def test_production_only_main_runtime_not_pr(self):
         api = FakeAPI()
         api.pr.update(merged=True, state="closed", merge_commit_sha=MERGE,

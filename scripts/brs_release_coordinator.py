@@ -191,6 +191,8 @@ def check_files(files, kind, count, branch):
         if row.get("status") not in {"added", "modified"} or path in paths:
             raise Blocked("unsupported rename, deletion or duplicate path")
         paths.add(path)
+        if path in REPAIR_FILES and row["status"] != "modified":
+            raise Blocked("repair scope requires existing implementation modules")
         if path not in REPAIR_FILES:
             expected = "tests/test_brs_heal_" + branch.rsplit("-", 1)[-1] + ".py"
             if path != expected or not REPAIR_TEST.fullmatch(path) or row["status"] != "added":
