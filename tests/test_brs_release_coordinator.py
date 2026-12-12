@@ -434,6 +434,17 @@ class CoordinatorTests(unittest.TestCase):
                         rc.coordinate(api, 1200, cfg, ai_report(), "123", report)
             self.assertEqual(api.mutations, [])
 
+    def test_foreign_private_receipt_cannot_authorize_release(self):
+        # Private control-plane evidence is not yet an authenticated release input.
+        for policy in ("human-v1", "solo-ai-v1"):
+            api = FakeAPI()
+            report = certification(api)
+            report["repository"] = "Maja2711/briefrooms-meta-rsi"
+            cfg = rc.Config("auditor", "architect", True, True, policy)
+            with self.assertRaisesRegex(rc.Blocked, "independent verifier artifact"):
+                rc.coordinate(api, 1200, cfg, ai_report(), "123", report)
+            self.assertEqual(api.mutations, [])
+
     def test_solo_policy_native_checks_required(self):
         api = FakeAPI()
         api.rules[0]["parameters"]["required_status_checks"] = [{"context": "unrelated"}]
