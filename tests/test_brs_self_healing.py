@@ -307,6 +307,25 @@ class SelfHealingTests(unittest.TestCase):
                 heal.publish(report)
             gh.assert_not_called()
 
+    def test_recovery_rejects_missing_or_malformed_remote_before_reservation(self):
+        receipt = {"signature": "sig", "problem": "prob"}
+        history = [{"id": "attempt", "signature": "sig", "outcome": "PARTIAL",
+                    "result": {"candidate_sha": "c" * 40, "next_step": "independent-verifier"}}]
+        report = self.root / "report.json"
+        with patch.object(heal, "attempt_history", return_value=history), \
+             patch.object(heal, "reserve_attempt") as reserve, \
+             patch.object(heal, "git", return_value=""):
+            self.assertFalse(heal.resume_pushed_candidate(report, "db", receipt, self.fp, self.sha))
+            reserve.assert_not_called()
+            self.assertFalse(report.exists())
+        with patch.object(heal, "attempt_history", return_value=history), \
+             patch.object(heal, "reserve_attempt") as reserve, \
+             patch.object(heal, "git", return_value="c" * 40 + "\\trefs/heads/main"):
+            with self.assertRaisesRegex(RuntimeError, "unexpected repair branch identity"):
+                heal.resume_pushed_candidate(report, "db", receipt, self.fp, self.sha)
+            reserve.assert_not_called()
+            self.assertFalse(report.exists())
+
     def test_missing_persistent_store_blocks_provider(self):
         report = self.root / 'report.json'
         baseline = SimpleNamespace(returncode=0, stdout='Ran 1 test\nOK\n')
