@@ -154,6 +154,54 @@ class EvolutionControllerTests(unittest.TestCase):
             self.assertEqual(payload["summary"]["gate_pass"],1)
             self.assertFalse(payload["authority"]["trade_execution"])
 
+            # The same frozen challenger remains listed by the closed-loop
+            # source while its production overlay is rolled back.
+            candidate_id = active["candidate_id"]
+            promoted_at = active["promoted_at"]
+            post = datetime(2026, 10, 11, tzinfo=timezone.utc)
+            for i in range(30):
+                fid = f"post{i}"
+                at_dt = post + timedelta(hours=i)
+                at = at_dt.isoformat().replace("+00:00", "Z")
+                forecasts.append({
+                    "forecast_id": fid, "belief_id": "spx.trend.bullish",
+                    "entity": "SPX", "forecast_at": at,
+                    "target_at": (at_dt + timedelta(hours=24)).isoformat().replace("+00:00", "Z"),
+                    "horizon_hours": 24, "predicted_probability": .50,
+                    "metadata": {"raw_probability": .90},
+                })
+                verifications.append({
+                    "forecast_id": fid, "belief_id": "spx.trend.bullish",
+                    "predicted_probability": .50, "forecast_at": at,
+                    "outcome": True, "calibration_eligible": True,
+                })
+            p["belief_state"].write_text(json.dumps({
+                "forecasts": forecasts, "verifications": verifications,
+            }), encoding="utf-8")
+
+            def cycle(now):
+                return run(
+                    state_path=p["state"], public_path=p["public"], audit_path=p["audit"],
+                    belief_state_path=p["belief_state"], belief_closed_loop_path=p["closed"],
+                    decision_lab_public_path=p["lab"], experience_store_path=None,
+                    trading_regret_path=None, belief_policy_path=p["policy"],
+                    v3_registry_path=p["v3"], now=now,
+                )
+
+            rolled = cycle("2026-10-15T00:00:00Z")
+            self.assertEqual(rolled["summary"]["rollback_events"], 1)
+            self.assertFalse(json.loads(p["policy"].read_text())["overrides"]["spx.trend.bullish"]["active"])
+
+            # A new controller run sees the identical candidate, unchanged
+            # prospective metrics and the same resolved outcomes.
+            cycle("2026-10-15T01:00:00Z")
+            policy = json.loads(p["policy"].read_text())
+            current = policy["overrides"]["spx.trend.bullish"]
+            self.assertFalse(current["active"])
+            self.assertEqual(current["candidate_id"], candidate_id)
+            self.assertEqual(current["promoted_at"], promoted_at)
+            self.assertEqual(sum(event.get("event") == "EVOLUTION_PROMOTION" for event in policy["history"]), 1)
+
     def test_pattern_experience_and_regret_create_only_governed_hypotheses(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
@@ -345,3 +393,4 @@ class EvolutionControllerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

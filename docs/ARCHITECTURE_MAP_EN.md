@@ -320,6 +320,8 @@ After a successful active `Stock Trading v2 Continuous Discovery` cycle, the wor
 | `LE-10` | Shared Learning Loop v2 Diagnostics | Shared read-only primitives: ex-ante decision quality, ex-post outcome quality, near-miss/shadow, calibration/model-ablation/evidence-delta diagnostics | `scripts/learning_loop_v2.py`, `scripts/learning_loop_v2_observer.py`; challenger/observer has zero production authority and does not rewrite decisions or thresholds |
 | `LE-11` | BriefRooms Evolution Controller | Canonical lifecycle above the fabric: `EvolutionCandidate -> PromotionGate -> ProductionVersion -> monitor -> RollbackEvent/retirement`; connects Belief calibration, v3, Evidence Patterns, Experience Store and trading regret without taking execution authority | `scripts/briefrooms_evolution_contracts.py`, `scripts/briefrooms_evolution_controller.py`, `.github/workflows/briefrooms-evolution-controller.yml`, `docs/BRIEFROOMS_EVOLUTION_CONTROLLER_EN.md`; bounded write for Belief overlay/v3 registry, Stock Trading only through main-owned Component Promotion |
 
+**LE-11 — no repeat of rolled-back calibration:** RollbackEvent and existing policy history block automatic re-promotion of the same frozen Belief calibration candidate. A new candidate identity still requires its own prospective gate. No change to execution authority, historical data or thresholds.
+
 ### Canonical evolution loop
 
 ```text

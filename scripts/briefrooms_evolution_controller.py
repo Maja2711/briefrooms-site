@@ -444,6 +444,25 @@ def _ingest_belief_calibration(
                 blockers.append("stability_less_than_3_of_4")
             gate_status = "PASS" if not blockers else "FAIL"
 
+        # A rollback is durable negative evidence for this frozen candidate.
+        # A new frozen candidate must pass its own prospective gate.
+        rolled_back = any(
+            isinstance(event, Mapping)
+            and event.get("candidate_id") == cid
+            and event.get("component_id") == candidate.component_id
+            for event in state["rollback_events"]
+        ) or any(
+            isinstance(event, Mapping)
+            and event.get("event") == "EVOLUTION_ROLLBACK"
+            and event.get("candidate_id") == cid
+            and event.get("component_id") == candidate.component_id
+            for event in policy.get("history", [])
+        )
+        if rolled_back:
+            blockers.append("candidate_previously_rolled_back")
+            gate_status = "FAIL"
+            state["candidates"][cid]["status"] = "ROLLED_BACK"
+
         gate = PromotionGate(
             gate_id=stable_id("evo-gate", {"candidate": cid, "n": n, "source": sha256(ev)}),
             candidate_id=cid,
@@ -546,6 +565,8 @@ def _ingest_belief_calibration(
                 automatic=True,
             )
             _rollback(state, event)
+            if candidate_id in state["candidates"]:
+                state["candidates"][candidate_id]["status"] = "ROLLED_BACK"
             policy.setdefault("history", []).append({"at": now, "event": "EVOLUTION_ROLLBACK", **event.to_dict()})
             state["retirement_actions"].append({"at": now, "component_id": event.component_id, "action": "ROLLBACK", "reason": event.reason})
             _append_jsonl(audit, {"event": "EVOLUTION_ROLLBACK", **event.to_dict()})
@@ -1296,3 +1317,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
