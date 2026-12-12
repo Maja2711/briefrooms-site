@@ -1,0 +1,36 @@
+name: Meta-RSI Validation
+on:
+  pull_request:
+    paths:
+      - 'scripts/brs_*.py'
+      - 'tests/test_brs_*.py'
+      - 'scripts/wes_blocker_watchdog.py'
+      - 'tests/test_wes_blocker*.py'
+      - 'docs/BRs_*.md'
+      - 'docs/ARCHITECTURE_MAP_*.md'
+      - '.github/workflows/meta-rsi-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: docker pull python:3.11-slim
+      - name: Validate mechanism and authority boundaries
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          BR_HEAL_SANDBOX_TEST: '1'
+        run: |
+          git rev-parse HEAD
+          python -m unittest discover -s tests -p 'test_brs_engineering_*.py' -v
+          python -m unittest -v tests.test_brs_self_healing tests.test_brs_independent_verifier tests.test_brs_release_coordinator tests.test_wes_blocker_watchdog tests.test_wes_blocker_diagnostic_classes
+          python scripts/validate_architecture_bootstrap.py

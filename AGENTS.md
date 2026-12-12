@@ -46,8 +46,36 @@ For Stock Trading v2, branch authority is explicit:
 
 `scripts/validate_architecture_bootstrap.py` and the `Architecture Bootstrap Guard` workflow protect this bootstrap from silent removal or PL/EN map-version drift. They do not replace architectural review.
 
+## Release Coordinator (bounded release authority)
+
+For the CT-01 / IN-01 newsroom pilot, follow `docs/BRs_RELEASE_COORDINATOR.md`. Builder and Self-Healing never merge or deploy under engineering authority. A separate main-owned Release Coordinator may perform a normal GitHub PR merge only for allowlisted newsroom repair PRs, after authenticated independent exact-SHA review, current required CI and native branch protection. Never bypass gates, directly update main, force push, change trading/policy/state or approve your own work. Bootstrap and changes to the coordinator itself require ordinary independent review.
+
+## BAES integration
+
+The original integrated bootstrap is PR #1132 (includes #1128, #1129, #1133 and #1137). An authorized operator can select the reconciled successor #1155 and pin its independently approved head. Both bootstrap PRs require an external reviewed merge. See `docs/BRs_BAES_INTEGRATION.md`. The coordinator must not authorize or merge its own bootstrap. Explicit solo-ai-v1 policy may consume separate authenticated main-owned automated review evidence only for bounded newsroom repair PRs after the bootstrap, without bypassing native checks or any required human approval. The dispatcher profile-repair pilot is not a production release verifier. Do not confuse advisory Codex reports with authenticated approval. One release lane; do not independently merge the dependency branches. Existing production publishers and trading authorities remain unchanged.
+
 ## Frontend design: Taste Skill (advisory only)
 
 For tasks that explicitly design, audit, or revise the BriefRooms public UI or dashboards, read `docs/TASTE_SKILL_BRIEFROOMS.md` and then `.agents/skills/design-taste-frontend/SKILL.md` before proposing frontend changes.
 
 The third-party design skill is a **design aid, not an authority source**. It cannot override this file, the canonical Architecture Map, runtime contracts, factual/provenance rules, accessibility, PL/EN parity, or production safety boundaries. Do not execute vendor scripts automatically on checkout, push, publication, or trading paths. Frontend proposals must be reviewed in preview and opened through PR; no production or execution-state mutation.
+
+## Engineering Harness (Codex)
+
+For substantial tasks, the root coordinator delegates independent discovery to
+search and grep in parallel, waits for evidence, then assigns disjoint file
+ownership to builders. Use separate worktrees for concurrent writers and tests;
+verify isolation before starting. If isolation or agents are unavailable, use
+a sequential fallback and disclose it. Never claim delegation that did not occur.
+Architect reviews high-risk plans, repeated failures and final release.
+Audit reviews the exact final diff independently; tester records exact commands,
+exit codes and candidate SHA. Any subsequent code change invalidates the review.
+Use deterministic tools for search, routing and test execution where possible.
+Stop after two identical failures and escalate to architect; do not retry blindly.
+Keep a task checkpoint with scope, base SHA, assigned files, evidence, blockers
+and next actions. Do not put credentials or private runtime data in the repo.
+Completion requires scoped changes, tests, independent review and a PR;
+report unfinished gates honestly. Never auto-merge, deploy or mutate trading
+state under engineering authority. Existing canonical rules above take priority.
+
+A legitimate runtime fallback is not permission to force a controller state change merely to pass CI. Diagnose the source and validate against the current base.
