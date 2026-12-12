@@ -200,6 +200,107 @@ class SelfHealingTests(unittest.TestCase):
             propose.assert_not_called()
             self.assertEqual(json.loads(report.read_text())['status'], 'exhausted')
 
+    def test_resume_exact_pushed_candidate_without_new_provider_attempt(self):
+        report = self.root / "report.json"
+        candidate = "c" * 40
+        receipt = {"signature": "sig", "problem": "prob"}
+        history = [{"id": "attempt", "signature": "sig", "outcome": "PARTIAL",
+                    "result": {"candidate_sha": candidate, "next_step": "independent-verifier"}}]
+        ref = "refs/heads/" + heal.name_for(self.fp)
+        with patch.object(heal, "attempt_history", return_value=history), \
+             patch.object(heal, "git", return_value=candidate + "\t" + ref):
+            self.assertTrue(heal.resume_pushed_candidate(report, "db", receipt, self.fp, self.sha))
+        result = json.loads(report.read_text())
+        self.assertEqual(result["status"], "candidate")
+        self.assertTrue(result["resume_pushed"])
+        self.assertEqual(result["candidate_sha"], candidate)
+        self.assertEqual(result["attempt_id"], "attempt")
+        with patch.object(heal, "attempt_history", return_value=history), \
+             patch.object(heal, "git", return_value="b" * 40 + "\t" + ref):
+            self.assertFalse(heal.resume_pushed_candidate(report, "db", receipt, self.fp, self.sha))
+
+    def test_runtime_reuses_partial_receipt_after_restart(self):
+        import hashlib
+        from scripts.brs_engineering_checkpoint import connect, reserve_attempt, finish_attempt
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=self.root, text=True).strip()
+        for path in heal.MODULES:
+            (self.root / path).write_text("def example():\n    return False\n")
+        git("init", "-q")
+        git("config", "user.name", "test")
+        git("config", "user.email", "test@example.invalid")
+        git("add", "scripts")
+        git("commit", "-qm", "base")
+        head = git("rev-parse", "HEAD")
+        storage = tempfile.TemporaryDirectory()
+        self.addCleanup(storage.cleanup)
+        db = Path(storage.name) / "attempts.db"
+        connect(db).close()
+        db.chmod(0o600)
+        observed = [{"reason": "fixture"}]
+        evidence = {"failed_tests": [], "public_pairs": observed}
+        fp = heal.fingerprint(evidence)
+        source = {p: (self.root / p).read_text() for p in heal.MODULES}
+        digest = lambda value: hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+        candidate = "c" * 40
+        receipt = reserve_attempt(db, component="CT-01.IN-01", version=digest(source),
+                                  failure=digest(evidence), inputs=digest([evidence, ""]),
+                                  method="gemini-source-first-v1", budget_seconds=10800)
+        finish_attempt(db, receipt, outcome="PARTIAL", evidence="d" * 64,
+                       next_step="independent-verifier", candidate_sha=candidate)
+        report = self.root / "report.json"
+        baseline = SimpleNamespace(returncode=0, stdout="Ran 1 test\nOK\n")
+        with patch.object(heal, "ROOT", self.root), \
+             patch.object(heal, "git", return_value=head), \
+             patch.object(heal, "sandbox", return_value=baseline), \
+             patch.object(heal, "health_evidence", return_value=observed), \
+             patch.object(heal, "seen", return_value=False), \
+             patch.object(heal, "remote_candidate", return_value=candidate), \
+             patch.object(heal, "propose") as propose, \
+             patch.dict(os.environ, {"BRS_ENGINEERING_CONDITIONS": ""}):
+            heal.run(report, db)
+            result = json.loads(report.read_text())
+            self.assertEqual(result["status"], "candidate")
+            self.assertEqual(result["incident"], fp)
+            self.assertEqual(result["candidate_sha"], candidate)
+            propose.assert_not_called()
+
+    def test_resumed_writer_creates_pr_only_for_exact_scoped_branch(self):
+        report = self.root / "report.json"
+        candidate = "c" * 40
+        branch = heal.name_for(self.fp)
+        ref = "refs/heads/" + branch
+        report.write_text(json.dumps({"status": "candidate", "resume_pushed": True,
+                                     "incident": self.fp, "candidate_sha": candidate}))
+        def git(*args):
+            if args[0] == "ls-remote":
+                return candidate + "\t" + ref
+            if args[0] == "fetch":
+                return ""
+            if args[0] == "rev-list":
+                return candidate + " " + self.sha
+            if args[0] == "rev-parse":
+                return candidate
+            if args[0] == "diff":
+                return "M\t" + self.path + "\nA\t" + heal.test_path(self.fp)
+            raise AssertionError(args)
+        with patch.object(heal, "seen", return_value=False), \
+             patch.object(heal, "git", side_effect=git) as calls, \
+             patch.object(heal, "gh", return_value="https://example.invalid/pr") as gh, \
+             patch.dict(os.environ, {"GITHUB_SERVER_URL": "https://github.com", "GITHUB_RUN_ID": "42"}):
+            heal.publish(report)
+            self.assertEqual(gh.call_args.args[:6], ("pr", "create", "--base", "main", "--head", branch))
+            self.assertFalse(any(c.args[0] == "push" for c in calls.call_args_list))
+            def unsafe(*args):
+                if args[0] == "diff":
+                    return "M\tdata/news/pl.json\nA\t" + heal.test_path(self.fp)
+                return git(*args)
+            calls.side_effect = unsafe
+            gh.reset_mock()
+            with self.assertRaises(RuntimeError):
+                heal.publish(report)
+            gh.assert_not_called()
+
     def test_missing_persistent_store_blocks_provider(self):
         report = self.root / 'report.json'
         baseline = SimpleNamespace(returncode=0, stdout='Ran 1 test\nOK\n')

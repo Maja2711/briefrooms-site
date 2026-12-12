@@ -98,8 +98,14 @@ Set `BRS_SELF_HEAL_RUNNER_READY=true` only after restricting runner access. With
 `BRS_SELF_HEAL_WRITER_ENABLED` unset, dispatch the main workflow twice across
 a runner restart and verify the same DB, report and `confirm-observation`.
 This reads the DB and tests the baseline without reserving attempts or calling Gemini.
-Infrastructure blocks suppress publication. An expired lease or an unpublished tested
-candidate requires reconciling its ID, artifact and remote branch before retry.
+Infrastructure blocks suppress publication. If the same incident and conditions recur
+after a successful candidate push but failed PR creation, the existing controller
+reads the PARTIAL SQLite receipt and hands off only the exact matching remote
+commit, without another model call. The writer fetches without checkout, verifies
+the exact head, single parent and allowed diff (modified newsroom modules and one
+new incident regression), then creates the ordinary repair PR; independent
+verification and release gates are unchanged. Missing or divergent branches,
+expired leases and candidates never pushed remain blocked for reconciliation.
 For a provider configuration repair, record the verified operations change ID in
 `BRS_ENGINEERING_CONDITIONS`. It changes the input signature within the original budget.
 Only an authorized operator can separately enable the bounded repair writer after review.

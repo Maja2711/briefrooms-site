@@ -314,6 +314,76 @@ def private_checkpoint(value):
     return path
 
 
+
+def remote_candidate(fp):
+    ref = "refs/heads/" + name_for(fp)
+    remote = git("ls-remote", "--heads", "origin", ref)
+    fields = remote.split()
+    if not fields:
+        return None
+    if len(fields) != 2 or fields[1] != ref or not SHA_RE.fullmatch(fields[0]):
+        raise RuntimeError("unexpected repair branch identity")
+    return fields[0]
+
+
+def resume_pushed_candidate(out, checkpoint, receipt, fp, sha):
+    """Retry the handoff, not diagnosis: only a previously verified exact SHA."""
+    candidates = [row for row in attempt_history(checkpoint, receipt["problem"])
+                  if row["signature"] == receipt["signature"] and row["outcome"] == "PARTIAL"
+                  and row["result"].get("next_step") == "independent-verifier"]
+    if len(candidates) != 1:
+        return False
+    row = candidates[0]
+    candidate = row["result"].get("candidate_sha")
+    if not isinstance(candidate, str) or not SHA_RE.fullmatch(candidate):
+        return False
+    if remote_candidate(fp) != candidate:
+        return False
+    write_report(out, "candidate", resume_pushed=True, incident=fp, base_sha=sha,
+                 candidate_sha=candidate, attempt_id=row["id"], problem=receipt["problem"],
+                 outcome="PARTIAL", incident_resolved=False)
+    return True
+
+
+def publish_resumed(result):
+    """Re-open a failed PR handoff without executing candidate code or pushing."""
+    fp, candidate = result["incident"], result["candidate_sha"]
+    branch = name_for(fp)
+    if not isinstance(candidate, str) or not SHA_RE.fullmatch(candidate):
+        raise RuntimeError("invalid verified candidate identity")
+    if remote_candidate(fp) != candidate:
+        raise RuntimeError("repair branch no longer matches verified candidate")
+    git("fetch", "--no-tags", "--depth=2", "origin", "refs/heads/" + branch)
+    if git("rev-parse", "FETCH_HEAD") != candidate:
+        raise RuntimeError("repair branch changed during fetch")
+    parents = git("rev-list", "--parents", "-n", "1", candidate).split()
+    if len(parents) != 2 or parents[0] != candidate or not SHA_RE.fullmatch(parents[1]):
+        raise RuntimeError("invalid candidate parent")
+    base = parents[1]
+    changes = git("diff", "--no-renames", "--name-status", base, candidate).splitlines()
+    expected_test = "A\t" + test_path(fp)
+    permitted = {"M\t" + path for path in MODULES}
+    if (expected_test not in changes or not 2 <= len(changes) <= len(MODULES) + 1
+            or len(set(changes)) != len(changes)
+            or not set(changes) - {expected_test} <= permitted):
+        raise RuntimeError("resumed candidate scope mismatch")
+    if remote_candidate(fp) != candidate:
+        raise RuntimeError("repair branch changed before PR handoff")
+    create_repair_pr(fp, base, candidate)
+
+
+def create_repair_pr(fp, base, candidate):
+    url = gh("pr", "create", "--base", "main", "--head", name_for(fp),
+             "--title", title_for(fp), "--body",
+             "Autonomous repair candidate, not release approval.\n\n"
+             "Base: " + base + "\nCandidate Git SHA: " + candidate +
+             "\nRegression failed before and full scoped sandbox suite passed after. "
+             "Independent exact-commit CI and review remain mandatory.\nEvidence: " +
+             os.environ["GITHUB_SERVER_URL"] + "/" + REPO + "/actions/runs/" +
+             os.environ["GITHUB_RUN_ID"])
+    print(url)
+
+
 def run(out, checkpoint=None, observe_only=False):
     sha = git("rev-parse", "HEAD")
     try:
@@ -363,6 +433,9 @@ def run(out, checkpoint=None, observe_only=False):
                                       method=method, lease_seconds=600, budget_seconds=10800)
             if not receipt["allowed"]:
                 reason = receipt["reason"]
+                if reason == "verified_candidate_requires_handoff":
+                    if resume_pushed_candidate(out, checkpoint, receipt, fp, sha):
+                        return
                 if reason not in {"budget_exhausted", "method_already_attempted_change_method_or_conditions"}:
                     write_report(out, "blocked", base_sha=sha, incident=fp, outcome="BLOCKED", feedback=[reason])
                     return
@@ -467,7 +540,8 @@ def publish(report):
         return
     if status == "exhausted" and result.get("outcome") != "FAILED":
         raise RuntimeError("exhaustion evidence required before incident publication")
-    fp = result["plan"]["incident"] if status == "candidate" else result["incident"]
+    resumed = status == "candidate" and result.get("resume_pushed") is True
+    fp = result["plan"]["incident"] if status == "candidate" and not resumed else result["incident"]
     if seen(fp):
         print("Incident already tracked:", fp)
         return
@@ -476,6 +550,9 @@ def publish(report):
            "Bounded repair exhausted; architect review required. Evidence artifact: " +
            os.environ["GITHUB_SERVER_URL"] + "/" + REPO + "/actions/runs/" +
            os.environ["GITHUB_RUN_ID"])
+        return
+    if resumed:
+        publish_resumed(result)
         return
     plan = result["plan"]
     if plan["base_sha"] != git("rev-parse", "HEAD"):
@@ -500,15 +577,7 @@ def publish(report):
             raise RuntimeError("existing repair branch has a different candidate; architect review required")
     else:
         git("push", "origin", candidate_id + ":refs/heads/" + branch)
-    url = gh("pr", "create", "--base", "main", "--head", branch,
-             "--title", title_for(fp), "--body",
-             "Autonomous repair candidate, not release approval.\n\n"
-             "Base: " + plan["base_sha"] + "\nCandidate Git SHA: " + candidate_id +
-             "\nRegression failed before and full scoped sandbox suite passed after. "
-             "Independent exact-commit CI and review remain mandatory.\nEvidence: " +
-             os.environ["GITHUB_SERVER_URL"] + "/" + REPO + "/actions/runs/" +
-             os.environ["GITHUB_RUN_ID"])
-    print(url)
+    create_repair_pr(fp, plan["base_sha"], candidate_id)
 
 
 def main():
