@@ -337,6 +337,17 @@ class SelfHealingTests(unittest.TestCase):
             create.assert_not_called()
             self.assertEqual(git.call_count, 2)
 
+    def test_resumed_writer_rejects_branch_change_before_pr_creation(self):
+        candidate = "c" * 40
+        result = {"incident": self.fp, "candidate_sha": candidate}
+        changes = "M\t" + self.path + "\nA\t" + heal.test_path(self.fp)
+        with patch.object(heal, "remote_candidate", side_effect=[candidate, "d" * 40]), \
+             patch.object(heal, "git", side_effect=["", candidate, candidate + " " + self.sha, changes]), \
+             patch.object(heal, "create_repair_pr") as create:
+            with self.assertRaisesRegex(RuntimeError, "changed before PR handoff"):
+                heal.publish_resumed(result)
+            create.assert_not_called()
+
     def test_missing_persistent_store_blocks_provider(self):
         report = self.root / 'report.json'
         baseline = SimpleNamespace(returncode=0, stdout='Ran 1 test\nOK\n')
