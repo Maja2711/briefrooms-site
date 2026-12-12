@@ -51,7 +51,7 @@ class WeeklyBrowserLiveContractTests(unittest.TestCase):
         self.assertNotIn("collapseAnalysis", decorator)
 
     def test_terminal_style_is_scoped_and_bilingual(self) -> None:
-        ref = "/assets/investments-weekly-terminal.css?v=20261203-1"
+        ref = "/assets/investments-weekly-terminal.css?v=20261210-1"
         for path in PAGES:
             html = path.read_text(encoding="utf-8")
             self.assertEqual(html.count(ref), 1)
@@ -63,6 +63,25 @@ class WeeklyBrowserLiveContractTests(unittest.TestCase):
         self.assertIn('.card[data-executed-state="flat"] .head h3 { display: block;', css)
         self.assertIn('grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start;', css)
         self.assertIn('@media (max-width: 650px)', css)
+
+    def test_weekly_uses_shared_trading_room_glass_navigation(self) -> None:
+        css = (ROOT / "assets" / "investments-weekly-terminal.css").read_text(encoding="utf-8")
+        # Keep terminal styling on weekly data, not the shared area navigation.
+        self.assertNotIn(".weekly-terminal .switcher {", css)
+        self.assertNotIn(".weekly-terminal .switcher a.active", css)
+        self.assertNotIn(".weekly-terminal .switcher a::before", css)
+        self.assertNotIn(".weekly-terminal .switcher a::after", css)
+        self.assertNotIn(".weekly-terminal .switcher a {", css)
+        for path in PAGES:
+            html = path.read_text(encoding="utf-8")
+            self.assertIn('/assets/investments-hub.css?v=3', html)
+            self.assertIn('/assets/trading-room.css?v=1', html)
+            nav = html.split('<nav class="switcher"', 1)[1].split('</nav>', 1)[0]
+            prefix = '/pl/inwestycje/' if path.parent.name == 'inwestycje' else '/en/investing/'
+            weekly = 'pozycje-tygodniowe.html' if prefix.startswith('/pl/') else 'open-weekly-positions.html'
+            self.assertIn(f'class="switch-daily" href="{prefix}daily-trading.html">Daily Trading</a>', nav)
+            self.assertIn(f'class="switch-weekly active" aria-current="page" href="{prefix}{weekly}">Weekly Trading</a>', nav)
+            self.assertIn(f'class="switch-stock" href="{prefix}stock-trading.html">Stock Trading</a>', nav)
 
     def test_browser_runtime_keeps_s_and_p_delayed_quote_visible_and_labeled(self) -> None:
         source = LIVE_SCRIPT.read_text(encoding="utf-8")
