@@ -28,3 +28,8 @@ jobs:
 
       - name: Validate Architecture Reconciliation 1.21
         run: python3 scripts/validate_architecture_reconciliation.py --research-ref origin/stock-trading-v2
+
+      - name: Validate GSE prospective research and HSE2 contracts
+        env:
+          PYTHONPATH: scripts:.
+        run: python3 -m unittest tests.test_gse_v2_learning_loop tests.test_gse_v2_fast_cycle tests.test_hypothesis_shadow_engine_v2 -v
