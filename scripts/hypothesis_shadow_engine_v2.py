@@ -1011,6 +1011,13 @@ def public_projection(registry: Mapping[str, Any], source_status: Mapping[str, A
             "methodology_quarantined_experiments": len(quarantined),
             "reason": "FSE contract-routing correction; durable epochs/evidence retained, superseded contracts excluded from formal evaluation",
         },
+        "current_supported_results": [
+            row for row in results
+            if row.get("result_id") in {
+                exp.get("result_id") for exp in experiments
+                if exp.get("status") == "SUPPORTED" and exp.get("source_active") is True
+            }
+        ],
         "recent_results": [row for row in results if row.get("experiment_id") not in quarantined_ids][-12:],
         "recent_lessons": [row for row in lessons if row.get("source_experiment_id") not in quarantined_ids][-12:],
         "authority": dict(ZERO_AUTHORITY),

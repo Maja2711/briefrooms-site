@@ -126,6 +126,7 @@ class HSE2Tests(unittest.TestCase):
             self.assertEqual(result["formal_evaluation_number"],1)
             self.assertEqual(result["sample_n"],12)
             self.assertFalse(result["authority"]["automatic_promotion"])
+            self.assertIn(result, second["current_supported_results"])
 
             write(root,"data/investments/wes_incremental_alpha_report.json",{
                 "historical_backfill_allowed":False,

@@ -77,6 +77,8 @@ Każdy challenger ma activation_boundary. Dane sprzed boundary mogą służyć d
 - Stock Trading regret → Stock Trading Component Promotion.
 - Inne engine'y zachowują własnych writerów do czasu jawnego adaptera Evolution Controller.
 
+- HSE2 / Shadow / LAB → jeden trwały kandydat na aktywny, formalnie wsparty wynik, z delegacją REQUEST_OWNER_CHALLENGER_AND_HOLDOUT do właściciela źródła (L3-03, IN-03, IN-09, TR-03/04/05/08). Pierwotne N/edge to discovery; nowy OOS zaczyna się od zera. Brak automatycznej promocji, wyłączone lub kwarantannowane kandydatury oczekujące są wycofywane.
+
 ## 7. Frontend
 
 Decision LAB może pokazywać evolution_controller_public.json: kandydatów, OOS, gates, aktywne wersje, rollbacki, retirement, hipotezy i delegated actions. Frontend nie ma authority i nie inicjuje promocji.

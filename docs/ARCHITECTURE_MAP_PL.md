@@ -340,6 +340,8 @@ Experience
 
 Nie każdy silnik implementuje dziś każdy krok w identyczny sposób. `LE-11` implementuje wspólny lifecycle i routing authority ponad tymi lokalnymi pętlami. Discovery/OOS pozostają w source modules, a produkcyjna materializacja jest wykonywana wyłącznie przez uprawnionego writera danego komponentu.
 
+**LE-11 / L3-03 — transfer odkryć HSE2:** kontroler czyta pełne bieżące wyniki SUPPORTED z siedmiu źródeł HSE2, wiąże formalny wynik z aktywnym zamrożonym eksperymentem, nie liczy kwarantanny i zachowuje jeden kandydat na wynik. Tworzy istniejący EvolutionCandidate i żądanie challengera/OOS do właściciela modułu; nowe production OOS N=0. Wynik Shadow jest discovery, nie PASS produkcji. Właściciel musi porównać z produkcyjnym Control i zastosować własną bramkę, zachowując istniejące authority.
+
 ### TR-04 / LE-01..06, LE-09, LE-11 — naprawa uczenia CASH v2
 
 Decyzje HOLD/EXIT i terminalne rozliczenia są niezmienne. Zmienny `portfolio_updated_at` trafia do odrębnych append-only obserwacji odczytu; nie zmienia źródłowej decyzji. Nowy epoch admission powstaje przed discovery; dawne admission pozostają historyczne i nie uzyskują prospektywnej eligibility. `stock_trading_v2_learning_health.py` rozdziela rzeczywisty postęp outcome, regret i ocen Challengerów od ponownego zapisu czasu raportu.

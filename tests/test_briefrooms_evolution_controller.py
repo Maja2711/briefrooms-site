@@ -403,5 +403,78 @@ class EvolutionControllerTests(unittest.TestCase):
             self.assertEqual(payload["summary"]["retirement_actions"],1)
 
 
+
+class ShadowDiscoveryBridgeTests(unittest.TestCase):
+    def _snapshot(self):
+        from scripts.hypothesis_shadow_engine_v2 import ZERO_AUTHORITY, PUBLIC_SCHEMA
+        freeze = "2026-12-01T00:00:00Z"
+        done = "2026-12-10T00:00:00Z"
+        exp = {
+            "experiment_id": "e1", "source_engine": "FSE", "source_active": True,
+            "status": "SUPPORTED", "target_n": 40, "prospective_n": 41,
+            "frozen_at": freeze, "completed_at": done, "result_id": "r1",
+            "lesson_id": "l1", "claim": "Frozen challenger improves control",
+            "champion": "control", "challenger": "v3", "metric_name": "paired_brier",
+            "methodology_version": "FSE-PHASE-3.0", "instrument": "SPX",
+        }
+        result = {
+            "experiment_id": "e1", "result_id": "r1", "source_engine": "FSE",
+            "verdict": "SUPPORTED", "sample_n": 40, "evidence_blocks": 40,
+            "mean_edge": .03, "success_mean_edge": .02, "formal_evaluation_number": 1,
+            "completed_at": done, "claim": exp["claim"], "champion": "control",
+            "challenger": "v3", "metric_name": "paired_brier",
+            "authority": dict(ZERO_AUTHORITY),
+        }
+        return {"schema_version": PUBLIC_SCHEMA, "mode": "SHADOW_ONLY",
+                "production_impact": False, "authority": dict(ZERO_AUTHORITY),
+                "generated_at": done, "sources": {"FSE": {"available": True}},
+                "experiments": [exp], "current_supported_results": [result]}
+
+    def test_shadow_positive_result_is_routed_once_without_production_authority(self):
+        from scripts.briefrooms_evolution_controller import _ingest_shadow_discoveries
+        s = _default_state()
+        raw = self._snapshot()
+        _ingest_shadow_discoveries(s, raw, "2026-12-13T00:00:00Z")
+        _ingest_shadow_discoveries(s, raw, "2026-12-13T01:00:00Z")
+        self.assertEqual(len(s["candidates"]), 1)
+        self.assertEqual(len(s["hypotheses"]), 1)
+        self.assertEqual(len(s["delegated_actions"]), 1)
+        c = next(iter(s["candidates"].values()))
+        self.assertEqual(c["target_module"], "IN-09")
+        self.assertEqual(c["activation_boundary"], "2026-12-13T00:00:00Z")
+        self.assertEqual(c["status"], "DISCOVERED")
+        self.assertFalse(c["automatic_promotion_allowed"])
+        self.assertEqual(c["metrics"]["discovery"]["sample_n"], 40)
+        self.assertFalse(s["promotion_gates"])
+        self.assertFalse(s["production_versions"])
+
+    def test_unqualified_evidence_cannot_enter_queue(self):
+        from scripts.briefrooms_evolution_controller import _ingest_shadow_discoveries
+        for field, value in [("sample_n", 39), ("mean_edge", .001),
+                             ("mean_edge", float("nan")), ("verdict", "REJECTED"),
+                             ("experiment_id", "wrong"), ("completed_at", "2026-11-30T00:00:00Z")]:
+            with self.subTest(field=field, value=value):
+                s = _default_state()
+                raw = self._snapshot()
+                raw["current_supported_results"][0][field] = value
+                _ingest_shadow_discoveries(s, raw, "2026-12-13T00:00:00Z")
+                self.assertFalse(s["candidates"])
+        s = _default_state()
+        raw = self._snapshot()
+        raw["authority"]["automatic_promotion"] = True
+        _ingest_shadow_discoveries(s, raw, "2026-12-13T00:00:00Z")
+        self.assertFalse(s["candidates"])
+
+    def test_disabled_source_retires_pending_candidate_without_rewriting_history(self):
+        from scripts.briefrooms_evolution_controller import _ingest_shadow_discoveries
+        s = _default_state()
+        raw = self._snapshot()
+        _ingest_shadow_discoveries(s, raw, "2026-12-13T00:00:00Z")
+        raw["experiments"][0]["source_active"] = False
+        _ingest_shadow_discoveries(s, raw, "2026-12-13T01:00:00Z")
+        self.assertEqual(next(iter(s["candidates"].values()))["status"], "RETIRED")
+        self.assertEqual(len(s["hypotheses"]), 1)
+        self.assertFalse(s["production_versions"])
+
 if __name__ == "__main__":
     unittest.main()

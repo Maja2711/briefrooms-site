@@ -77,6 +77,8 @@ Every challenger has an activation_boundary. Pre-boundary data may support disco
 - Stock Trading regret → Stock Trading Component Promotion.
 - Other engines retain their own writers until an explicit Evolution Controller adapter exists.
 
+- HSE2 / Shadow / LAB → one durable candidate per active formally supported result, delegating REQUEST_OWNER_CHALLENGER_AND_HOLDOUT to the source owner (L3-03, IN-03, IN-09, TR-03/04/05/08). Original N/edge is discovery; new OOS starts at zero. No automatic promotion; disabled or quarantined pending candidates are retired.
+
 ## 7. Frontend
 
 Decision LAB may render evolution_controller_public.json: candidates, OOS, gates, active versions, rollbacks, retirement, hypotheses and delegated actions. The frontend has no authority and never initiates promotion.
