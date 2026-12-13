@@ -53,6 +53,10 @@ The earlier ~70% of event clusters form training data for challenger-policy rank
 
 Every new frozen GSE v1 forecast may get a separate advanced-v2 candidate. When v1 is verified, advanced v2 uses the same realized binary outcome. This creates a clean paired experiment with Brier/log-loss deltas and calibration bias by asset, horizon and exact asset×horizon.
 
+## Prospective freeze integrity v2
+
+New regime candidates must be persisted before their original target and before any known baseline verification. The live clock is sampled after candidate computation. A new settlement requires a valid immutable candidate hash, explicit freeze time and genuine later verification timestamp (not a synthesized timestamp). Legacy unproven records remain byte-for-byte in the ledger but are excluded from the new `GSE-V2-PROSPECTIVE-FREEZE-2` calibration cohort; the exclusion count is explicit. HSE2 starts a distinct proposal identity for this cohort, never resets or credits the historical cohort. No production or decision authority changes.
+
 ## Promotion gate
 
 A human promotion review is permitted only when historical walk-forward N >= 30, regime-aware history beats unweighted history, prospective paired N >= 30, prospective delta Brier <= -0.005, prospective log loss does not deteriorate and absolute prospective calibration bias <= 0.10. Even then `automatic_promotion=false`.
