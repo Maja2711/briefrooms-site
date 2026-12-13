@@ -49,7 +49,7 @@ class HSE2Tests(unittest.TestCase):
         })
         write(root,"data/gse/gse_v2_learning_review_status.json",{
             "published_at":"2026-09-28T10:00:00Z","status":"shadow_learning",
-            "prospective":{"paired_n":100,"delta_brier_v2_minus_v1":-0.01}
+            "prospective":{"paired_n":100,"delta_brier_v2_minus_v1":-0.01,"methodology_version":"GSE-V2-PROSPECTIVE-FREEZE-2"}
         })
         write(root,"data/investments/research_lab_report.json",{
             "generated_at":"2026-09-28T10:00:00Z",
@@ -90,6 +90,16 @@ class HSE2Tests(unittest.TestCase):
                  "details":{"instrument":"EURUSD","kind":"p_calibration_regime_phase","methodology_version":"FSE-PHASE-1.0"}}
             ]
         })
+
+    def test_gse_old_cohort_does_not_create_new_discovery(self):
+        from scripts.hypothesis_shadow_engine_v2 import proposals_gse
+        old={"prospective":{"paired_n":4381,"delta_brier_v2_minus_v1":-0.008965}}
+        self.assertEqual(proposals_gse(old,"gse.json","sha"),[])
+        old["prospective"]["methodology_version"]="GSE-V2-PROSPECTIVE-FREEZE-2"
+        rows=proposals_gse(old,"gse.json","sha")
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]["methodology_version"],"GSE-V2-PROSPECTIVE-FREEZE-2")
+        self.assertNotEqual(rows[0]["proposal_key"],"gse-v2-regime-vs-v1-brier")
 
     def test_all_seven_sources_register_without_backfill(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -308,11 +308,13 @@ def proposals_wes(data: Mapping[str, Any], source_path: str, source_sha256: str 
 
 def proposals_gse(data: Mapping[str, Any], source_path: str, source_sha256: str | None) -> list[dict[str, Any]]:
     prospective = data.get("prospective") if isinstance(data.get("prospective"), Mapping) else {}
+    if prospective.get("methodology_version") != "GSE-V2-PROSPECTIVE-FREEZE-2":
+        return []
     n = int(prospective.get("paired_n") or 0)
     delta = finite(prospective.get("delta_brier_v2_minus_v1"))
     return [proposal(
         source_engine="GSE",
-        proposal_key="gse-v2-regime-vs-v1-brier",
+        proposal_key="gse-v2-regime-vs-v1-brier-prospective-freeze-v2",
         claim="GSE v2 regime-aware forecasts retain lower prospective Brier score than GSE v1 after HSE2 freeze.",
         champion="GSE v1",
         challenger="GSE v2 regime-aware",
@@ -325,7 +327,7 @@ def proposals_gse(data: Mapping[str, Any], source_path: str, source_sha256: str 
         source_at=data.get("published_at"),
         source_path=source_path,
         source_sha256=source_sha256,
-        details={"review_status": data.get("status")},
+        details={"review_status": data.get("status"), "methodology_version": "GSE-V2-PROSPECTIVE-FREEZE-2"},
     )]
 
 

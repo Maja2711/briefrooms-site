@@ -107,6 +107,45 @@ class Tests(unittest.TestCase):
         self.assertFalse(proposal["automatically_applied"])
         self.assertTrue(proposal["active_policy_unchanged"])
 
+    def test_late_or_already_verified_baselines_never_become_new_candidates(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            past={"forecast_id":"past","forecast_at":"2025-01-01T00:00:00Z","target_at":"2025-01-02T00:00:00Z","horizon_hours":24}
+            known={**past,"forecast_id":"known","target_at":"2025-01-04T00:00:00Z"}
+            (root/"gse_forecasts.jsonl").write_text("\n".join(map(json.dumps,[past,known]))+"\n")
+            (root/"gse_verifications.jsonl").write_text(json.dumps({"forecast_id":"known","outcome":True})+"\n")
+            with patch.object(loop,"_current_histories_for_forecasts") as histories:
+                self.assertEqual(loop.generate_candidates(root,{},object(),now=datetime(2025,1,3,tzinfo=UTC)),0)
+                histories.assert_not_called()
+
+    def test_expired_during_computation_is_not_frozen(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            row={"forecast_id":"f","forecast_at":"2025-01-01T00:00:00Z","target_at":"2025-01-02T00:00:00Z","horizon_hours":24}
+            (root/"gse_forecasts.jsonl").write_text(json.dumps(row)+"\n")
+            candidate={**row,"candidate_id":"c","baseline_forecast_id":"f"}
+            with patch.object(loop,"_current_histories_for_forecasts",return_value={}), patch.object(loop,"candidate_from_baseline",return_value=candidate):
+                self.assertEqual(loop.generate_candidates(root,{},object(),now=datetime(2025,1,1,23,tzinfo=UTC),clock=lambda:datetime(2025,1,2,tzinfo=UTC)),0)
+
+    def test_legacy_or_future_verification_is_excluded_without_rewriting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            legacy={"candidate_id":"old","baseline_forecast_id":"old-f","forecast_at":"2025-01-01T00:00:00Z","target_at":"2025-01-02T00:00:00Z"}
+            current={**legacy,"candidate_id":"new","baseline_forecast_id":"new-f","frozen_at":"2025-01-01T01:00:00Z","prospective_contract":loop.PROSPECTIVE_CONTRACT}
+            current["candidate_sha256"]=loop.canonical_sha256(current)
+            (root/"gse_v2_regime_forecasts.jsonl").write_text("\n".join(map(json.dumps,[legacy,current]))+"\n")
+            verifications=[{"forecast_id":"old-f","outcome":True,"verified_at":"2025-01-02T01:00:00Z"},{"forecast_id":"new-f","outcome":True,"verified_at":"2025-01-04T00:00:00Z"}]
+            (root/"gse_verifications.jsonl").write_text("\n".join(map(json.dumps,verifications))+"\n")
+            ledger=root/"gse_v2_regime_verifications.jsonl"
+            original=json.dumps({"candidate_id":"old","verification_id":"old-v"})+"\n"
+            ledger.write_text(original)
+            self.assertEqual(loop.verify_candidates(root,now=datetime(2025,1,3,tzinfo=UTC)),0)
+            self.assertEqual(loop.build_calibration(root)["overall"]["paired_n"],0)
+            self.assertEqual(loop.build_calibration(root)["overall"]["excluded_unproven_or_duplicate_n"],1)
+            self.assertEqual(ledger.read_text(),original)
+
     def test_hash_chained_learning_ledger(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
@@ -155,13 +194,21 @@ class Tests(unittest.TestCase):
                 "scenario_snapshot":[{"scenario_type":"middle_east_energy_escalation","probability":.8,"confidence":.8,"acceleration":1.0}]}
             (root/"gse_forecasts.jsonl").write_text(json.dumps(forecast)+"\n")
             verification={"forecast_id":"f-live","outcome":True,"verified_at":"2025-01-11T13:00:00Z"}
-            (root/"gse_verifications.jsonl").write_text(json.dumps(verification)+"\n")
+            # Freeze before the target, then settle in a later cycle.
             start=datetime(2014,8,1,tzinfo=UTC)
             values=[100.0 + 0.01*i for i in range(3900)]
             histories={a:[loop.DailyClose(start+timedelta(days=i),v) for i,v in enumerate(values)]
                        for a in loop.CORE_REGIME_ASSETS}
+            first=loop.run(root,catalog_path,now=datetime(2025,1,10,13,tzinfo=UTC),
+                refresh_days=7,market=FakeMarket(histories))
+            self.assertEqual(first["prospective"]["paired_n"],0)
+            frozen=loop.read_jsonl(root/"gse_v2_regime_forecasts.jsonl")[0]
+            self.assertEqual(frozen["frozen_at"],"2025-01-10T13:00:00Z")
+            (root/"gse_verifications.jsonl").write_text(json.dumps(verification)+"\n")
             state=loop.run(root,catalog_path,now=datetime(2025,1,12,tzinfo=UTC),
                 refresh_days=7,market=FakeMarket(histories))
+            self.assertEqual(state["prospective"]["paired_n"],1)
+            self.assertEqual(state["prospective"]["methodology_version"],loop.PROSPECTIVE_CONTRACT)
             self.assertEqual(state["mode"],"shadow")
             self.assertFalse(state["controls"]["automatic_tuning_enabled"])
             self.assertTrue((root/"gse_v2_learning_ledger.jsonl").exists())

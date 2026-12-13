@@ -18,6 +18,7 @@ SCHEMA_VERSION = 'gse-v2-learning-loop-v1'
 ENRICHED_LIBRARY_VERSION = 'gse-v2-enriched-library-v1'
 CANDIDATE_VERSION = 'gse-v2-regime-candidate-v1'
 CALIBRATION_VERSION = 'gse-v2-regime-calibration-v1'
+PROSPECTIVE_CONTRACT = 'GSE-V2-PROSPECTIVE-FREEZE-2'
 HISTORICAL_REPORT_VERSION = 'gse-v2-walkforward-v1'
 RESEARCH_POLICY_VERSION = 'gse-v2-fixed-research-policy-v1'
 POLICY_PROPOSAL_VERSION = 'gse-v2-policy-proposal-v1'
@@ -539,22 +540,62 @@ def propose_policy(enriched_library):
     proposal['proposal_sha256'] = canonical_sha256(proposal)
     return proposal
 
-def generate_candidates(state_dir, enriched_library, market, *, now):
+def _before_target(row, at):
+    try:
+        return parse_time(row['forecast_at']) <= at < parse_time(row['target_at'])
+    except (KeyError, TypeError, ValueError):
+        return False
+
+def _verified_freeze(candidate, verification, now):
+    if candidate.get('prospective_contract') != PROSPECTIVE_CONTRACT:
+        return False
+    body = dict(candidate)
+    digest = body.pop('candidate_sha256', None)
+    if not digest or digest != canonical_sha256(body):
+        return False
+    try:
+        return (parse_time(candidate['forecast_at']) <= parse_time(candidate['frozen_at'])
+                < parse_time(candidate['target_at']) <= parse_time(verification['verified_at']) <= now)
+    except (KeyError, TypeError, ValueError):
+        return False
+
+def generate_candidates(state_dir, enriched_library, market, *, now, clock=None):
     forecasts = read_jsonl(state_dir / 'gse_forecasts.jsonl')
     if not forecasts:
         return 0
     candidate_path = state_dir / 'gse_v2_regime_forecasts.jsonl'
     existing = {str(row.get('baseline_forecast_id')) for row in read_jsonl(candidate_path)}
-    pending_baselines = [row for row in forecasts if str(row.get('forecast_id')) not in existing and int(row.get('horizon_hours') or 0) in HORIZONS_H]
+    known = {str(row.get('forecast_id')) for row in read_jsonl(state_dir / 'gse_verifications.jsonl')
+             if row.get('forecast_id') is not None}
+    pending_baselines = [row for row in forecasts
+                         if row.get('forecast_id') and str(row['forecast_id']) not in existing | known
+                         and int(row.get('horizon_hours') or 0) in HORIZONS_H
+                         and _before_target(row, now)]
     if not pending_baselines:
         return 0
     histories = _current_histories_for_forecasts(pending_baselines, market, now=now)
     candidates: List[Dict[str, Any]] = []
     for baseline in pending_baselines:
+        fid = str(baseline['forecast_id'])
+        if fid in existing:
+            continue
         candidate = candidate_from_baseline(baseline, enriched_library, histories)
         if candidate is not None:
             candidates.append(candidate)
-    return append_unique(candidate_path, candidates, 'candidate_id')
+            existing.add(fid)
+    # Stamp only after computation, immediately before persistence. Production
+    # supplies a real clock; an injected cycle time remains deterministic in tests.
+    frozen_at = clock() if clock is not None else now
+    qualified = []
+    for candidate in candidates:
+        if not _before_target(candidate, frozen_at):
+            continue
+        candidate['frozen_at'] = iso_z(frozen_at)
+        candidate['prospective_contract'] = PROSPECTIVE_CONTRACT
+        candidate.pop('candidate_sha256', None)
+        candidate['candidate_sha256'] = canonical_sha256(candidate)
+        qualified.append(candidate)
+    return append_unique(candidate_path, qualified, 'candidate_id')
 
 def verify_candidates(state_dir, *, now):
     candidates = read_jsonl(state_dir / 'gse_v2_regime_forecasts.jsonl')
@@ -567,12 +608,12 @@ def verify_candidates(state_dir, *, now):
         if cid in existing:
             continue
         verification = baseline_verifications.get(str(candidate.get('baseline_forecast_id')))
-        if not verification or verification.get('outcome') not in {True, False}:
+        if not verification or not isinstance(verification.get('outcome'), bool) or not _verified_freeze(candidate, verification, now):
             continue
         outcome = bool(verification['outcome'])
         p1 = clamp(float(candidate['baseline_v1_probability']))
         p2 = clamp(float(candidate['v2_regime_candidate_probability']))
-        row = {'schema_version': CALIBRATION_VERSION, 'verification_id': stable_id('gse-v2-regime-verification', cid), 'candidate_id': cid, 'baseline_forecast_id': candidate.get('baseline_forecast_id'), 'asset': candidate.get('asset'), 'horizon_hours': candidate.get('horizon_hours'), 'outcome': outcome, 'baseline_v1_probability': p1, 'v2_regime_candidate_probability': p2, 'brier_v1': round((p1 - (1.0 if outcome else 0.0)) ** 2, 8), 'brier_v2_regime': round((p2 - (1.0 if outcome else 0.0)) ** 2, 8), 'log_loss_v1': round(_log_loss(p1, outcome), 8), 'log_loss_v2_regime': round(_log_loss(p2, outcome), 8), 'verified_at': verification.get('verified_at') or iso_z(now), 'candidate_sha256': candidate.get('candidate_sha256'), 'research_policy_sha256': candidate.get('research_policy_sha256'), 'decision_influence': False}
+        row = {'schema_version': CALIBRATION_VERSION, 'verification_id': stable_id('gse-v2-regime-verification', cid), 'candidate_id': cid, 'baseline_forecast_id': candidate.get('baseline_forecast_id'), 'asset': candidate.get('asset'), 'horizon_hours': candidate.get('horizon_hours'), 'outcome': outcome, 'baseline_v1_probability': p1, 'v2_regime_candidate_probability': p2, 'brier_v1': round((p1 - (1.0 if outcome else 0.0)) ** 2, 8), 'brier_v2_regime': round((p2 - (1.0 if outcome else 0.0)) ** 2, 8), 'log_loss_v1': round(_log_loss(p1, outcome), 8), 'log_loss_v2_regime': round(_log_loss(p2, outcome), 8), 'verified_at': verification['verified_at'], 'frozen_at': candidate['frozen_at'], 'target_at': candidate['target_at'], 'prospective_contract': PROSPECTIVE_CONTRACT, 'candidate_sha256': candidate.get('candidate_sha256'), 'research_policy_sha256': candidate.get('research_policy_sha256'), 'decision_influence': False}
         row['delta_brier_v2_minus_v1'] = round(row['brier_v2_regime'] - row['brier_v1'], 8)
         row['delta_log_loss_v2_minus_v1'] = round(row['log_loss_v2_regime'] - row['log_loss_v1'], 8)
         pending.append(row)
@@ -586,7 +627,24 @@ def _paired_summary(rows):
     return {'paired_n': len(rows), 'mean_brier_v1': round(mean((float(row['brier_v1']) for row in rows)), 6), 'mean_brier_v2_regime': round(mean((float(row['brier_v2_regime']) for row in rows)), 6), 'delta_brier_v2_minus_v1': round(mean((float(row['delta_brier_v2_minus_v1']) for row in rows)), 6), 'mean_log_loss_v1': round(mean((float(row['log_loss_v1']) for row in rows)), 6), 'mean_log_loss_v2_regime': round(mean((float(row['log_loss_v2_regime']) for row in rows)), 6), 'delta_log_loss_v2_minus_v1': round(mean((float(row['delta_log_loss_v2_minus_v1']) for row in rows)), 6), 'calibration_bias_v2_regime': round(mean((p - y for p, y in zip(p2s, ys))), 6)}
 
 def build_calibration(state_dir):
-    rows = read_jsonl(state_dir / 'gse_v2_regime_verifications.jsonl')
+    all_rows = read_jsonl(state_dir / 'gse_v2_regime_verifications.jsonl')
+    candidates = {row.get('candidate_id'): row for row in read_jsonl(state_dir / 'gse_v2_regime_forecasts.jsonl')}
+    rows = []
+    seen = set()
+    for row in all_rows:
+        candidate = candidates.get(row.get('candidate_id'))
+        if (row.get('prospective_contract') != PROSPECTIVE_CONTRACT or not candidate
+                or row.get('candidate_id') in seen
+                or row.get('candidate_sha256') != candidate.get('candidate_sha256')
+                or row.get('baseline_forecast_id') != candidate.get('baseline_forecast_id')):
+            continue
+        try:
+            if not _verified_freeze(candidate, row, parse_time(row['verified_at'])):
+                continue
+        except (KeyError, TypeError, ValueError):
+            continue
+        rows.append(row)
+        seen.add(row['candidate_id'])
     by_asset: Dict[str, Any] = {}
     by_horizon: Dict[str, Any] = {}
     by_asset_horizon: Dict[str, Any] = {}
@@ -599,7 +657,8 @@ def build_calibration(state_dir):
             slice_rows = [row for row in rows if str(row.get('asset')) == asset and int(row.get('horizon_hours') or 0) == horizon]
             if slice_rows:
                 by_asset_horizon[f'{asset}|{horizon}'] = _paired_summary(slice_rows)
-    overall = _paired_summary(rows)
+    overall = {**_paired_summary(rows), 'methodology_version': PROSPECTIVE_CONTRACT,
+               'excluded_unproven_or_duplicate_n': len(all_rows) - len(rows)}
     return {'schema_version': CALIBRATION_VERSION, 'mode': MODE, 'overall': overall, 'by_asset': by_asset, 'by_horizon': by_horizon, 'by_asset_horizon': by_asset_horizon, 'controls': {'automatic_tuning_enabled': False, 'policy_proposal_auto_apply_enabled': False, 'decision_influence': False, 'belief_core_connected': False, 'trade_execution_enabled': False, 'v1_forecast_modified': False}}
 
 def readiness(historical_report, calibration):
@@ -641,6 +700,7 @@ def append_learning_ledger(state_dir, *, now, enriched_library, historical_repor
     append_unique(path, [record], 'ledger_id')
 
 def run(state_dir, catalog_path, *, now=None, refresh_days=7, market=None):
+    freeze_clock = (lambda: datetime.now(UTC)) if now is None else None
     now = (now or datetime.now(UTC)).astimezone(UTC)
     market = market or HistoricalMarketClient()
     catalog = read_json(catalog_path, {})
@@ -659,7 +719,7 @@ def run(state_dir, catalog_path, *, now=None, refresh_days=7, market=None):
     policy_proposal = propose_policy(enriched)
     write_json(state_dir / 'gse_v2_historical_walkforward.json', historical_report)
     write_json(state_dir / 'gse_v2_policy_proposal.json', policy_proposal)
-    candidates_added = generate_candidates(state_dir, enriched, market, now=now)
+    candidates_added = generate_candidates(state_dir, enriched, market, now=now, clock=freeze_clock)
     verifications_added = verify_candidates(state_dir, now=now)
     calibration = build_calibration(state_dir)
     write_json(state_dir / 'gse_v2_regime_calibration.json', calibration)
