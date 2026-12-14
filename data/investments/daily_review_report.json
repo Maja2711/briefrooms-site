@@ -1,10 +1,224 @@
 {
   "model_version": "2.0.0",
-  "reviewed_at": "2026-12-14T06:06:50+01:00",
+  "reviewed_at": "2026-12-14T23:36:38+01:00",
   "review_date": "2026-12-14",
   "review_hour_local": 23,
   "closed": [],
-  "kept": [],
-  "skipped": [],
-  "status": "skipped_before_daily_review_time"
+  "kept": [
+    {
+      "instrument_id": "eurusd",
+      "review_date": "2026-12-14",
+      "reviewed_at": "2026-12-14T23:36:38+01:00",
+      "review_trigger": "scheduled_daily_model_review",
+      "position_review_key": "2026-W51:eurusd:2026-12-14T08:05:42+01:00",
+      "observation_mode": "LIVE",
+      "formal_learning_eligible": false,
+      "missing_review_is_hold": false,
+      "original_direction": "short",
+      "fresh_direction": "short",
+      "fresh_score": -67,
+      "fresh_signal_strength": 0.67,
+      "weekly_score": -99,
+      "weekly_regime": "trend_down:vol_normal",
+      "macro_context": {
+        "enabled": true,
+        "instrument_id": "eurusd",
+        "data_quality": "passed",
+        "direction": "long",
+        "score": 19.9329,
+        "score_cap": 30.0,
+        "components": {
+          "oil_1w": 6.5571,
+          "oil_4w": 3.1758,
+          "us10y_1w": 7.25,
+          "us10y_4w": 2.95
+        },
+        "observations": {
+          "oil_1w_percent": -5.2457,
+          "oil_4w_percent": -12.7033,
+          "us10y_1w_bps": -14.5,
+          "us10y_4w_bps": -29.5
+        },
+        "sources": {
+          "oil": {
+            "instrument_id": "wti_futures",
+            "symbol": "CL=F",
+            "as_of": "2026-12-14T00:00:00",
+            "error": null
+          },
+          "us10y": {
+            "instrument_id": "us10y_yield",
+            "symbol": "^TNX",
+            "as_of": "2026-12-14T00:00:00",
+            "error": null
+          }
+        },
+        "as_of": "2026-12-14T00:00:00",
+        "evaluated_at": "2026-12-14T23:36:38+01:00",
+        "interpretation": "positive_supports_eurusd_long_negative_supports_eurusd_short",
+        "rule": "Oil and US10Y are context inputs, not standalone trade triggers.",
+        "ma_structure": {
+          "enabled": true,
+          "instrument_id": "eurusd",
+          "data_quality": "passed",
+          "score": -1.5,
+          "score_cap": 4.0,
+          "direction": "short",
+          "components": {
+            "W1": {
+              "bar_at": "2026-12-11T00:00:00+01:00",
+              "close": 1.076195,
+              "ma30": 1.136177,
+              "ma60": 1.152122,
+              "ma100": 1.141865,
+              "ma200": 1.111505,
+              "slow_trend": 1,
+              "price_vs_all": -1,
+              "nearest_ma": "ma200",
+              "nearest_ma_distance_atr": 2.607,
+              "support_hold_long": false,
+              "resistance_hold_short": false
+            },
+            "D1": {
+              "bar_at": "2026-12-14T01:00:00+01:00",
+              "close": 1.074807,
+              "ma30": 1.098605,
+              "ma60": 1.111962,
+              "ma100": 1.12997,
+              "ma200": 1.143677,
+              "slow_trend": -1,
+              "price_vs_all": -1,
+              "nearest_ma": "ma30",
+              "nearest_ma_distance_atr": 3.4474,
+              "support_hold_long": false,
+              "resistance_hold_short": false
+            },
+            "H1": {
+              "bar_at": "2026-12-14T23:00:00+01:00",
+              "close": 1.074807,
+              "ma30": 1.076897,
+              "ma60": 1.078536,
+              "ma100": 1.082153,
+              "ma200": 1.083094,
+              "slow_trend": -1,
+              "price_vs_all": -1,
+              "nearest_ma": "ma30",
+              "nearest_ma_distance_atr": 2.3429,
+              "support_hold_long": false,
+              "resistance_hold_short": false
+            }
+          },
+          "h1_bollinger_snapback": {
+            "available": true,
+            "confirmed": false,
+            "pattern": "NONE",
+            "reason": "no_verified_fast_outer_band_reentry",
+            "period": 30,
+            "deviations": 2.5,
+            "source": "WES_EURUSD_YAHOO_COMPLETED_H1",
+            "last_closed_h1": "2026-12-14T22:00:00+00:00",
+            "age_minutes": 36.64,
+            "closed_h1": 1425,
+            "last_h1_close": 1.07469106,
+            "lower": 1.07275862,
+            "upper": 1.0812973,
+            "middle": 1.07702796,
+            "width_pips": 85.387,
+            "direction_authority": false,
+            "execution_authority": false,
+            "bollinger_dynamics": {
+              "available": true,
+              "policy": "BOLLINGER_DYNAMICS_H1_V1",
+              "regime": "TRANSITION",
+              "direction_authority": false,
+              "execution_authority": false,
+              "period": 30,
+              "deviations": 2.5,
+              "asof": "2026-12-14T22:00:00+00:00",
+              "percent_b": 0.22632,
+              "middle": 1.077027960618337,
+              "upper": 1.0812972978885729,
+              "lower": 1.0727586233481012,
+              "width_pips": 85.387,
+              "bandwidth_pct_change_3h": -12.018,
+              "previous_bandwidth_pct_change_3h": -15.987,
+              "slope_pips_per_h": {
+                "ma30": -2.1047,
+                "upper": -4.0486,
+                "lower": -0.1608,
+                "bandwidth": -3.8879
+              },
+              "acceleration_pips_per_h2": {
+                "ma30": 0.2686,
+                "upper": 0.6466,
+                "lower": -0.1094,
+                "bandwidth": 0.756
+              },
+              "prior_expansion": true,
+              "last_expansion_at": "2026-12-14T14:00:00+00:00",
+              "exhausted_direction": null,
+              "excursion_at": null,
+              "excursion_price": null,
+              "last_h1_close": 1.0746910572052002,
+              "reason": "verified_completed_h1_geometry"
+            }
+          },
+          "reasons": [
+            "d1_below_all_ma",
+            "h1_below_all_ma_timing"
+          ],
+          "evaluated_at": "2026-12-14T23:36:38+01:00",
+          "governance": "bounded_context_only_no_veto_no_standalone_trade_trigger"
+        }
+      },
+      "combined_review_score": -58.1836,
+      "positive_groups": 0,
+      "negative_groups": 3,
+      "data_quality": "passed",
+      "decision": "keep",
+      "reason": "keep_original_thesis_not_invalidated"
+    },
+    {
+      "instrument_id": "btcusd",
+      "review_date": "2026-12-14",
+      "reviewed_at": "2026-12-14T23:36:38+01:00",
+      "review_trigger": "scheduled_daily_model_review",
+      "position_review_key": "2026-W51:btcusd:2026-12-14T08:01:23+01:00",
+      "observation_mode": "LIVE",
+      "formal_learning_eligible": false,
+      "missing_review_is_hold": false,
+      "original_direction": "short",
+      "fresh_direction": "short",
+      "fresh_score": -53,
+      "fresh_signal_strength": 0.53,
+      "weekly_score": -74,
+      "weekly_regime": "trend_down:vol_high",
+      "macro_context": {
+        "enabled": false,
+        "instrument_id": "btcusd",
+        "data_quality": "not_applicable",
+        "score": 0.0,
+        "ma_structure": {
+          "enabled": false,
+          "instrument_id": "btcusd",
+          "data_quality": "not_applicable",
+          "score": 0.0
+        }
+      },
+      "combined_review_score": -52.4,
+      "positive_groups": 0,
+      "negative_groups": 3,
+      "data_quality": "passed",
+      "decision": "keep",
+      "reason": "keep_original_thesis_not_invalidated"
+    }
+  ],
+  "skipped": [
+    {
+      "instrument_id": "sp500_futures",
+      "reason": "no_open_directional_position"
+    }
+  ],
+  "status": "completed",
+  "week_id": "2026-W51"
 }
