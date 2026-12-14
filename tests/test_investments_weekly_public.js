@@ -556,3 +556,111 @@ test('terminal prioritizes selected-week tickets before performance history in b
     assert.match(html, /<details class="history">/);
   }
 });
+
+
+// Actual rollover incident reduced to immutable execution facts; fixed clock
+// makes the test independent of the current production week and later exits.
+async function rolloverFixture(lang, { close = false, quarantine = false, currentExecuted = false, priorPending = false } = {}) {
+  const prior = {week_id:'2026-W50',method_version:'5.9.1',instruments:[{
+    instrument_id:'sp500_futures',label_pl:'S&P 500 futures',label_en:'S&P 500 futures',
+    direction:'short',trade_status:'open',entry_price:7257,exit_price:null,
+    entry_captured_at:'2026-12-08T19:50:00+01:00',
+    wes_weekend_carry_allowed:true, wes_holding_deadline_local:'2026-12-15T19:50:00+01:00',
+    risk_plan:{direction:'short',stop_loss_price:7409.49,take_profit_price:6927.9284,reward_to_risk:2.158}
+  }]};
+  const item = prior.instruments[0];
+  const current = {week_id:'2026-W51',method_version:'5.9.1',
+    market_window:{exit_target_local:'2026-12-18T22:00:00+01:00'},
+    instruments:[
+      {instrument_id:'eurusd',direction:'neutral',trade_status:'no_trade'},
+      {instrument_id:'sp500_futures',label_pl:'S&P 500 futures',label_en:'S&P 500 futures',direction:'short',trade_status:'planned',entry_price:null,exit_price:null},
+      {instrument_id:'btcusd',direction:'neutral',trade_status:'no_trade'}
+    ]};
+  const future = {week_id:'2026-W52',instruments:current.instruments};
+  if (currentExecuted) Object.assign(current.instruments[1], item, {entry_price:7200,entry_captured_at:'2026-12-14T08:00:00+01:00'});
+  if (priorPending) Object.assign(item,{trade_status:'planned',entry_price:null,entry_captured_at:null});
+  const settle = () => Object.assign(item,{trade_status:'closed',exit_price:7100,exit_captured_at:'2026-12-14T11:25:00+01:00'});
+  if (close) settle();
+  const app = {innerHTML:''};
+  const updated = {classList:{add(){},toggle(){}},setAttribute(){}};
+  const window = {BR_WEEKLY:{lang}};
+  let clock = Date.parse('2026-12-14T10:22:00Z');
+  class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [clock])); }
+    static now() { return clock; }
+  }
+  let refresh, detail;
+  const fetched = [];
+  const fixtures = {
+    '/data/investments/weekly/2026-W50.json':prior,
+    '/data/investments/weekly/2026-W51.json':current,
+    '/data/investments/weekly/2026-W52.json':future,
+    '/data/investments/live_prices.json':{updated_at:'2026-12-14T10:22:00Z',prices:{sp500_futures:{price:7106}}},
+    '/data/investments/public_quarantine.json':{records:quarantine?[{week_id:'2026-W50',instrument_id:'sp500_futures',public_status:'withheld',reason:'audit'}]:[]},
+    '/data/investments/multi_instrument_exposure_report_v5.json':{week_id:'2026-W51',actions:[{instrument_id:'sp500_futures',action:'keep_prior_week_position',prior_week_id:'2026-W50'}]}
+  };
+  vm.runInNewContext(script,{
+    window,Date:FixedDate,console,
+    document:{hidden:false,getElementById:id=>({app,updated})[id],addEventListener(){},dispatchEvent(e){detail=e.detail;}},
+    CustomEvent:class {constructor(type,opts){this.type=type;this.detail=opts.detail;}},
+    setInterval(fn){refresh=fn;},
+    fetch:async url=>{
+      const key=url.split('?')[0];fetched.push(key);
+      return {ok:Object.hasOwn(fixtures,key),json:async()=>structuredClone(fixtures[key])};
+    }
+  });
+  await new Promise(setImmediate);
+  return {app,window,prior,current,detail:()=>detail,settle,refresh:async()=>{clock+=61000;fetched.length=0;await refresh();},fetched};
+}
+const spxCard = app => [...app.innerHTML.matchAll(/<article\b[\s\S]*?<\/article>/g)].map(m=>m[0]).find(s=>s.includes('S&amp;P 500 futures'));
+const tradeHistory = app => app.innerHTML.match(/<tbody>([\s\S]*?)<\/tbody>/)[1];
+
+test('W50 carried S&P 500 short remains visible in current W51 in PL and EN, never in closed history',async()=>{
+  for (const lang of ['pl','en']) {
+    const {app,window,current,detail}=await rolloverFixture(lang);
+    const card=spxCard(app);
+    assert.match(app.innerHTML, /<h2>(Wybrany tydzień|Selected week): 2026-W51<\/h2>/);
+    assert.match(card,/data-executed-state="open"/);
+    assert.match(card,lang==='pl'?/pozycja z 2026-W50/:/position from 2026-W50/);
+    assert.match(card,/<h3>SHORT<\/h3>/);
+    assert.match(card,/7[\s,]?257[,.]00/);
+    assert.match(card,/7[\s,]?409[,.]49/);
+    assert.match(card,/6[\s,]?927[,.]93/);
+    assert.doesNotMatch(tradeHistory(app),/S&amp;P/);
+    assert.equal(detail().instruments[1].entry_price,7257);
+    assert.equal(current.instruments[1].entry_price,null);
+    assert.equal(current.instruments[1].trade_status,'planned');
+    assert.equal((app.innerHTML.match(/data-executed-state="flat"/g)||[]).length,2);
+    window.BR_WEEKLY_SELECT('2026-W50');
+    assert.match(spxCard(app),/data-executed-state="open"/);
+    assert.doesNotMatch(spxCard(app),/pozycja z|position from/);
+    window.BR_WEEKLY_SELECT('2026-W52');
+    assert.doesNotMatch(spxCard(app),/data-executed-state="open"/);
+  }
+});
+test('carried source is refreshed; closure appears once under original week and removes open ticket',async()=>{
+  const {app,detail,settle,refresh,fetched}=await rolloverFixture('pl');
+  settle();
+  await refresh();
+  assert.ok(fetched.includes('/data/investments/weekly/2026-W50.json'));
+  assert.match(spxCard(app),/data-executed-state="flat"/);
+  assert.equal(detail().instruments[1].entry_price,null);
+  assert.match(tradeHistory(app),/<td>2026-W50<\/td><td>S&amp;P 500 futures<\/td>/);
+  assert.equal((tradeHistory(app).match(/S&amp;P 500 futures/g)||[]).length,1);
+});
+test('current real execution wins, closed and never-filled prior records cannot appear open',async()=>{
+  for(const opts of [{close:true},{priorPending:true}]) {
+    const {app}=await rolloverFixture('pl',opts);
+    assert.match(spxCard(app),/data-executed-state="flat"/);
+  }
+  const {app}=await rolloverFixture('pl',{currentExecuted:true});
+  assert.match(spxCard(app),/data-executed-state="open"/);
+  assert.match(spxCard(app),/7[\s,]?200[,.]00/);
+  assert.doesNotMatch(spxCard(app),/pozycja z/);
+});
+test('carried source uses original audit key; quarantined exposure cannot claim open or result',async()=>{
+  const {app}=await rolloverFixture('en',{quarantine:true});
+  assert.match(spxCard(app),/DATA UNDER AUDIT/);
+  assert.doesNotMatch(spxCard(app),/data-executed-state="open"/);
+  assert.doesNotMatch(tradeHistory(app),/S&amp;P/);
+});
