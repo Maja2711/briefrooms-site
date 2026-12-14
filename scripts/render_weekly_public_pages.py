@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 HEADER_VERSION = "20260719-1"
 ASSET_VERSION = "weekly-23"
-PUBLIC_SCRIPT_VERSION = "weekly-terminal-20261214-carry"
+PUBLIC_SCRIPT_VERSION = "weekly-terminal-20261214-rollover2"
 WES_PUBLIC_SCRIPT_VERSION = "weekly-executed-only-20261203"
 PUBLIC_STYLE_VERSION = "20260916-2"
 TERMINAL_STYLE_VERSION = "20261210-1"
