@@ -80,3 +80,5 @@ Każdy challenger ma activation_boundary. Dane sprzed boundary mogą służyć d
 ## 7. Frontend
 
 Decision LAB może pokazywać evolution_controller_public.json: kandydatów, OOS, gates, aktywne wersje, rollbacki, retirement, hipotezy i delegated actions. Frontend nie ma authority i nie inicjuje promocji.
+
+RollbackEvent oraz historia polityki blokują ponowną promocję tej samej zamrożonej tożsamości kalibracji; nie wystarcza ponowny PASS starej próbki. Nowa tożsamość wymaga własnej prospektywnej bramki. Regresja sprawdza cykl promocja → rzeczywisty rollback na syntetycznej próbce → ponowny przebieg bez nowych obserwacji.

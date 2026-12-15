@@ -1,6 +1,16 @@
 name: BriefRooms Evolution Controller
 
 on:
+  pull_request:
+    paths:
+      - 'scripts/briefrooms_evolution_controller.py'
+      - 'scripts/briefrooms_evolution_contracts.py'
+      - 'scripts/belief_closed_loop.py'
+      - 'scripts/hypothesis_challenger_engine.py'
+      - 'tests/test_briefrooms_evolution_controller.py'
+      - 'tests/test_belief_closed_loop.py'
+      - 'tests/test_hypothesis_challenger_controller.py'
+      - '.github/workflows/briefrooms-evolution-controller.yml'
   workflow_dispatch:
   schedule:
     - cron: "43 * * * *"
@@ -27,11 +37,10 @@ on:
       - ".github/workflows/briefrooms-evolution-controller.yml"
 
 permissions:
-  contents: write
-  actions: read
+  contents: read
 
 concurrency:
-  group: briefrooms-evolution-controller
+  group: ${{ github.event_name == 'pull_request' && format('briefrooms-evolution-controller-pr-{0}', github.event.number) || 'briefrooms-evolution-controller' }}
   cancel-in-progress: false
 
 env:
@@ -39,10 +48,30 @@ env:
   LEARNING_ARTIFACT_NAME: learning-outcome-loop-state
 
 jobs:
+  validate-pr:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate Evolution Controller without production state mutation
+        env:
+          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/scripts
+        run: |
+          python -m unittest tests.test_briefrooms_evolution_controller tests.test_hypothesis_challenger_controller tests.test_belief_closed_loop -v
   evolve:
     if: >-
-      github.event_name != 'workflow_run' ||
-      github.event.workflow_run.conclusion == 'success'
+      github.event_name != 'pull_request' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    permissions:
+      contents: write
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 18
     env:
