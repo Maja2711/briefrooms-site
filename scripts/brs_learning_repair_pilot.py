@@ -90,7 +90,32 @@ def projection_proposal(source, tests, failed, feedback):
                                    "failed_tests": failed, "feedback": feedback})
 
 
+def prepare_fixture(source, dest):
+    """Export only synthetic test inputs, readable by sandbox UID 65534."""
+    dest.mkdir(mode=0o755)
+    dest.chmod(0o755)
+    for rel in FILES:
+        target = dest / rel
+        target.parent.mkdir(exist_ok=True, mode=0o755)
+        target.parent.chmod(0o755)
+        shutil.copyfile(heal.safe_file(source, rel), target)
+        target.chmod(0o644)
+    for package in ("scripts", "tests"):
+        init = dest / package / "__init__.py"
+        init.touch()
+        init.chmod(0o644)
+
+
 def run_pilot(work, base, propose=projection_proposal, sandbox=heal.sandbox):
+    # TemporaryDirectory defaults to 0700. Mount a separate scoped fixture,
+    # never the caller's workspace or its private temporary parent.
+    with tempfile.TemporaryDirectory() as tmp:
+        fixture = Path(tmp) / "fixture"
+        prepare_fixture(work, fixture)
+        return _run_fixture(fixture, base, propose, sandbox)
+
+
+def _run_fixture(work, base, propose, sandbox):
     if not heal.SHA_RE.fullmatch(base):
         raise ValueError("invalid base")
     source = heal.safe_file(work, TARGET).read_text(encoding="utf-8")
@@ -122,7 +147,7 @@ def run_pilot(work, base, propose=projection_proposal, sandbox=heal.sandbox):
             break
         with tempfile.TemporaryDirectory() as tmp:
             candidate_root = Path(tmp) / "candidate"
-            shutil.copytree(work, candidate_root)
+            prepare_fixture(work, candidate_root)
             heal.safe_file(candidate_root, TARGET).write_text(candidate, encoding="utf-8")
             # No Git candidate, branch or publishing authority for LE-04.
             # State machine expects a 40-hex identity, so use the candidate

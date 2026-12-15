@@ -1,6 +1,9 @@
 import os
 from pathlib import Path
 import shutil
+import subprocess
+import sys
+import stat
 import tempfile
 import unittest
 from unittest.mock import Mock
@@ -68,6 +71,32 @@ class LearningRepairPilotTests(unittest.TestCase):
         self.assertEqual(result["authority"], "artifact_only")
         self.assertEqual(test_runner.call_args.args[1], pilot.SUITE)
         self.assertEqual(self.target.read_text(), bad)
+
+    def test_scoped_fixture_permissions_and_real_assertion_red_green(self):
+        self.inject()
+        private = self.work / "private-token"
+        private.write_text("not a fixture")
+        observed = []
+        def check_fixture(root, modules):
+            self.assertNotEqual(root, self.work)
+            self.assertEqual(stat.S_IMODE(root.stat().st_mode), 0o755)
+            for rel in pilot.FILES:
+                path = root / rel
+                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
+                self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode), 0o755)
+            self.assertFalse((root / private.name).exists())
+            result = subprocess.run(
+                [sys.executable, "-B", "-m", "unittest", "-v", *modules],
+                cwd=root, text=True, stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, check=False,
+            )
+            observed.append(result.returncode)
+            return result
+        result = pilot.run_pilot(self.work, BASE, propose=Mock(return_value=self.proposal),
+                                 sandbox=check_fixture)
+        self.assertEqual(result["status"], "verified_proposal", result)
+        self.assertEqual(observed, [1, 0])
+        self.assertIn(self.bad, self.target.read_text())
 
     @unittest.skipUnless(os.environ.get("BR_HEAL_SANDBOX_TEST") == "1", "Docker integration opt-in")
     def test_real_synthetic_regression_red_green(self):
