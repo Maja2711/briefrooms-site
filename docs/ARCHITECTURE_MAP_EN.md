@@ -342,6 +342,8 @@ Experience
 
 Not every engine implements each step identically. `LE-11` now implements the shared lifecycle and authority routing above those local loops. Discovery/OOS remains owned by source modules, while production materialization is performed only by the authorized writer for that component.
 
+**LE-11 / L3-03 — HSE2 discovery transfer:** the controller reads complete current SUPPORTED results from the seven HSE2 sources, matches the formal result to the active frozen experiment, excludes quarantined cohorts and preserves one candidate per result. It creates an existing EvolutionCandidate and owner challenger/OOS request; new production OOS N=0. Shadow evidence is discovery, not a production PASS. The owner must compare against production Control and use its own gate under existing authority.
+
 ### TR-04 / LE-01..06, LE-09, LE-11 — v2 CASH learning repair
 
 HOLD/EXIT decisions and terminal settlements are immutable. Volatile `portfolio_updated_at` belongs to separate append-only read observations and cannot alter the original decision. A new admission epoch is activated before discovery; historical admissions never acquire prospective eligibility. `stock_trading_v2_learning_health.py` separates actual outcome, regret and Challenger-evaluation progress from report timestamp rewrites.

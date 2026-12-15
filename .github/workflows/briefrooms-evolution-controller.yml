@@ -8,6 +8,7 @@ on:
     workflows:
       - "Belief Calibration Foundation"
       - "Learning Outcome Loop"
+      - "Hypothesis Shadow Engine 2.0"
       - "Stock Trading v2 Closed Learning Loop"
     types: [completed]
   push:
@@ -16,6 +17,7 @@ on:
       - "scripts/briefrooms_evolution_contracts.py"
       - "scripts/briefrooms_evolution_controller.py"
       - "scripts/hypothesis_challenger_engine.py"
+      - "scripts/hypothesis_shadow_engine_v2.py"
       - "tests/test_hypothesis_challenger_controller.py"
       - "scripts/belief_closed_loop.py"
       - "scripts/belief_v3_candidate_library.py"
@@ -179,6 +181,7 @@ jobs:
             --public data/investments/evolution_controller_public.json
             --audit data/investments/evolution_controller_audit.jsonl
             --decision-lab-public data/investments/decision_lab_public.json
+            --shadow-discoveries data/investments/hypothesis_shadow_engine_v2_public.json
             --belief-policy data/investments/belief_core_production_overrides.json
             --v3-registry data/investments/belief_v3_production_registry.json
           )

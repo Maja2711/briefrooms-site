@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from hypothesis_shadow_engine_v2 import PUBLIC_SCHEMA as HSE2_PUBLIC_SCHEMA, ZERO_AUTHORITY as HSE2_ZERO_AUTHORITY
 from hypothesis_challenger_engine import (
     SCHEMA as HYPOTHESIS_CHALLENGER_SCHEMA,
     _gate as hypothesis_challenger_gate,
@@ -1062,6 +1063,121 @@ def _ingest_patterns(state: dict[str, Any], lab_public: Mapping[str, Any], now: 
         })
 
 
+# HSE2 discovers transferable ideas; the owners must still compile and validate
+# an actual production challenger against their own incumbent.
+SHADOW_OWNERS = {
+    "EURUSD_X": "TR-03", "STOCK_TRADING_V2": "TR-04",
+    "BRACE_SPX": "TR-08", "WES": "TR-05", "GSE": "IN-03",
+    "STRATEGY_RESEARCH": "L3-03", "FSE": "IN-09",
+}
+
+
+def _ingest_shadow_discoveries(state: dict[str, Any], raw: Any, now: str) -> None:
+    status = {"available": False, "registered": 0, "skipped": 0}
+    state["source_status"]["shadow_discoveries"] = status
+    if not isinstance(raw, Mapping) or (
+        raw.get("schema_version") != HSE2_PUBLIC_SCHEMA
+        or raw.get("mode") != "SHADOW_ONLY"
+        or raw.get("production_impact") is not False
+        or raw.get("authority") != HSE2_ZERO_AUTHORITY
+    ):
+        return
+    try:
+        if _parse(str(raw["generated_at"])) > _parse(now):
+            return
+    except (KeyError, ValueError, TypeError):
+        return
+    if not isinstance(raw.get("experiments"), list) or not isinstance(raw.get("sources"), Mapping):
+        return
+    status["available"] = True
+    # The complete supported-result projection avoids losing discoveries when
+    # the recent-results UI window rolls over. Legacy projections still work.
+    result_rows = raw.get("current_supported_results", raw.get("recent_results"))
+    results = {r.get("result_id"): r for r in _records(result_rows) if isinstance(r.get("result_id"), str)}
+    experiments = {e.get("experiment_id"): e for e in _records(raw["experiments"]) if isinstance(e.get("experiment_id"), str)}
+    quarantined = {e.get("experiment_id") for e in _records(raw.get("historical_fse_experiments"))}
+    for row in state["candidates"].values():
+        if row.get("candidate_type") != "shadow_discovery" or row.get("status") not in {"DISCOVERED", "READY_FOR_OOS", "PARKED"}:
+            continue
+        eid = row.get("metadata", {}).get("experiment_id")
+        if eid in quarantined or (eid in experiments and experiments[eid].get("source_active") is False):
+            row["status"] = "RETIRED"
+    for eid, exp in experiments.items():
+        engine = exp.get("source_engine")
+        if not isinstance(engine, str) or engine not in SHADOW_OWNERS:
+            continue
+        source = raw["sources"].get(engine)
+        if exp.get("status") != "SUPPORTED" or exp.get("source_active") is not True:
+            continue
+        if not isinstance(source, Mapping) or source.get("available") is not True or eid in quarantined:
+            continue
+        rid = exp.get("result_id")
+        result = results.get(rid) if isinstance(rid, str) else None
+        if not isinstance(result, Mapping):
+            status["skipped"] += 1
+            continue
+        # The result must belong to this exact current frozen experiment.
+        target = exp.get("target_n")
+        edge = _safe_float(result.get("mean_edge"))
+        threshold = _safe_float(result.get("success_mean_edge"))
+        try:
+            valid_time = (_parse(str(exp["frozen_at"])) < _parse(str(exp["completed_at"]))
+                          <= _parse(str(raw["generated_at"])))
+        except (KeyError, ValueError, TypeError):
+            valid_time = False
+        if (
+            not valid_time or not isinstance(target, int) or isinstance(target, bool) or target <= 0
+            or not isinstance(exp.get("prospective_n"), int) or exp["prospective_n"] < target
+            or result.get("sample_n") != target
+            or not isinstance(result.get("evidence_blocks"), int) or result["evidence_blocks"] <= 0
+            or result.get("formal_evaluation_number") != 1
+            or result.get("verdict") != "SUPPORTED" or result.get("authority") != HSE2_ZERO_AUTHORITY
+            or result.get("experiment_id") != eid or result.get("source_engine") != engine
+            or any(result.get(key) != exp.get(key) for key in ("claim", "champion", "challenger", "metric_name", "completed_at"))
+            or any(not isinstance(exp.get(key), str) or not exp[key] for key in ("claim", "champion", "challenger", "metric_name", "lesson_id"))
+            or edge is None or threshold is None or edge <= 0 or edge < threshold
+        ):
+            status["skipped"] += 1
+            continue
+        cid = stable_id("evo-shadow", {"experiment": eid, "result": rid})
+        if cid in state["candidates"]:
+            # The discovery is immutable; never reset its lifecycle or freeze.
+            status["registered"] += 1
+            continue
+        owner = SHADOW_OWNERS[engine]
+        ref = f"hse2://{eid}/{rid}"
+        discovery = dict(result)
+        candidate = EvolutionCandidate(
+            candidate_id=cid, candidate_type="shadow_discovery", source_module="L3-03",
+            target_module=owner, component_id=f"shadow:{engine}:{eid}",
+            created_at=now, activation_boundary=now, status="DISCOVERED",
+            evaluator_profile="owner_prospective_challenger_required",
+            promotion_route="owner_challenger_review",
+            baseline_version=exp["champion"], challenger_version=exp["challenger"],
+            proposed_change={"claim": exp["claim"], "instrument": exp.get("instrument"),
+                             "methodology_version": exp.get("methodology_version")},
+            source_ref=ref, source_sha256=sha256(result),
+            metrics={"discovery": discovery, "production_oos_n": 0},
+            automatic_promotion_allowed=False, trade_execution_authority=False,
+            metadata={"experiment_id": eid, "result_id": rid, "lesson_id": exp["lesson_id"],
+                      "source_engine": engine, "owner_module": owner},
+        )
+        _register_candidate(state, candidate)
+        _hypothesis(state, {
+            "hypothesis_id": stable_id("hyp-shadow", {"experiment": eid, "result": rid}),
+            "created_at": now, "source_module": "L3-03", "source_ref": ref,
+            "kind": "shadow_discovery_transfer", "claim": exp["claim"],
+            "evidence": discovery, "target_module": owner,
+            "next_step": "compile_owner_prospective_challenger_against_production_control",
+        })
+        state["delegated_actions"].append({
+            "at": now, "candidate_id": cid, "component_id": candidate.component_id,
+            "route": owner, "action": "REQUEST_OWNER_CHALLENGER_AND_HOLDOUT",
+            "reason": "supported_shadow_discovery_not_production_validation",
+        })
+        status["registered"] += 1
+
+
 def _read_experiences(path: Path | None) -> list[dict[str, Any]]:
     if path is None or not path.exists():
         return []
@@ -1263,6 +1379,7 @@ def run(
     belief_closed_loop_path: Path | None = None,
     hypothesis_challengers_path: Path | None = None,
     decision_lab_public_path: Path | None = None,
+    shadow_discoveries_path: Path | None = None,
     experience_store_path: Path | None = None,
     trading_regret_path: Path | None = None,
     belief_policy_path: Path = DEFAULT_BELIEF_POLICY,
@@ -1296,6 +1413,7 @@ def run(
     else:
         state["source_status"]["evidence_patterns"] = {"available": False}
 
+    _ingest_shadow_discoveries(state, _read_json(shadow_discoveries_path, None), now)
     _ingest_experience_store(state, experience_store_path, now)
     _ingest_trading_regret(state, regret, now)
 
@@ -1321,6 +1439,7 @@ def main() -> int:
     ap.add_argument("--belief-closed-loop", type=Path)
     ap.add_argument("--hypothesis-challengers", type=Path)
     ap.add_argument("--decision-lab-public", type=Path, default=Path("data/investments/decision_lab_public.json"))
+    ap.add_argument("--shadow-discoveries", type=Path, default=Path("data/investments/hypothesis_shadow_engine_v2_public.json"))
     ap.add_argument("--experience-store", type=Path)
     ap.add_argument("--trading-regret", type=Path)
     ap.add_argument("--belief-policy", type=Path, default=DEFAULT_BELIEF_POLICY)
@@ -1335,6 +1454,7 @@ def main() -> int:
         belief_closed_loop_path=args.belief_closed_loop,
         hypothesis_challengers_path=args.hypothesis_challengers,
         decision_lab_public_path=args.decision_lab_public,
+        shadow_discoveries_path=args.shadow_discoveries,
         experience_store_path=args.experience_store,
         trading_regret_path=args.trading_regret,
         belief_policy_path=args.belief_policy,
