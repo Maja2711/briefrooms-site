@@ -30,6 +30,18 @@ class ExperimentRegistryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertIsNone(build_registry(Path(tmp))["generated_at"])
 
+    def test_date_only_start_is_retained_but_not_a_freshness_timestamp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "data/public/brace_spx_generation6_public.json", {
+                "shadow": {"start": "2026-08-03", "updated_at": "2026-08-03"}
+            })
+            registry = build_registry(root)
+        row = next(x for x in registry["experiments"] if x["id"] == "brace-spx-generation6")
+        self.assertEqual(row["started_at"], "2026-08-03")
+        self.assertIsNone(row["last_updated"])
+        self.assertIsNone(registry["generated_at"])
+
     def test_summary_and_taxonomy_are_consistent(self):
         with tempfile.TemporaryDirectory() as tmp:
             registry = build_registry(Path(tmp))

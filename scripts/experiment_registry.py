@@ -62,13 +62,13 @@ def _int(value: Any) -> int | None:
         return None
 
 
-def _iso(value: Any) -> str | None:
+def _iso(value: Any, *, allow_date: bool = False) -> str | None:
     text = str(value or "").strip()
     if not text:
         return None
     try:
         dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
-        return text if dt.tzinfo is not None else None
+        return text if dt.tzinfo is not None or (allow_date and len(text) == 10) else None
     except ValueError:
         return None
 
@@ -379,7 +379,7 @@ def _brace_spx(root: Path) -> dict[str, Any]:
         category="trading",
         family="SPX",
         version=str(data.get("generation_id") or "Generation 6"),
-        started_at=_iso(shadow.get("start")),
+        started_at=_iso(shadow.get("start"), allow_date=True),
         minimum_sample=_int(shadow.get("warmup_required")) or 70,
         purpose="Zamrożony challenger BRACE-SPX z ortogonalnymi rodzinami sygnałów, działający bez zleceń live.",
         source=src,
