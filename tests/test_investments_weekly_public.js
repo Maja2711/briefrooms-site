@@ -42,7 +42,7 @@ function validWeek() {
   };
 }
 
-async function renderWithLive({ updatedAt, week = validWeek(), quarantine = { records: [] }, exposure = {} }) {
+async function renderWithLive({ updatedAt, week = validWeek(), quarantine = { records: [] }, exposure = {}, lang = 'pl' }) {
   const classes = new Set();
   const elements = {
     updated: {
@@ -63,7 +63,7 @@ async function renderWithLive({ updatedAt, week = validWeek(), quarantine = { re
       btcusd: { price: 64946.88 },
     },
   };
-  const window = { BR_WEEKLY: { lang: 'pl' } };
+  const window = { BR_WEEKLY: { lang } };
   const context = vm.createContext({
     console,
     document: {
@@ -253,8 +253,9 @@ test('pending BTC re-entry keeps the closed SHORT result publishable and separat
   const html = elements.app.innerHTML;
 
   assert.doesNotMatch(html, /DANE W AUDYCIE/);
-  assert.ok(html.includes('<h3>LONG</h3>'));
-  assert.match(html, /Poprzedni wynik/);
+  assert.ok(html.includes('<h3>SHORT</h3>'));
+  assert.doesNotMatch(html, /<h3>LONG<\/h3>|Poprzedni wynik/);
+  assert.match(html, /data-executed-state="closed"/);
   assert.match(html, /-297,86 USD · -2,98%/);
   assert.ok(html.includes('<td>SHORT</td>'));
   assert.equal(window.BR_WEEKLY_INTEGRITY.executedDir(week.instruments[0]), 'short');
@@ -264,7 +265,7 @@ test('pending BTC re-entry keeps the closed SHORT result publishable and separat
   );
 });
 
-test('WES 1.2 pending entry publishes the frozen target instead of a fake open price', async () => {
+test('WES 1.2 pending entry exposes no trade ticket before actual execution', async () => {
   const week = validWeek();
   week.method_version = '5.8.0-experimental';
   week.market_window = { exit_target_local: '2099-09-25T22:00:00+02:00' };
@@ -293,8 +294,8 @@ test('WES 1.2 pending entry publishes the frozen target instead of a fake open p
   const { elements } = await renderWithLive({ updatedAt: new Date().toISOString(), week });
   const html = elements.app.innerHTML;
   assert.doesNotMatch(html, /DANE W AUDYCIE/);
-  assert.match(html, /Cena docelowa wejścia/);
-  assert.match(html, /82(?:\s|&nbsp;|\u00a0)460,25/);
+  assert.doesNotMatch(html, /Cena docelowa wejścia|82(?:\s|&nbsp;|\u00a0)460,25/);
+  assertFlatCard(html);
   assert.doesNotMatch(html, /<dt>Cena otwarcia<\/dt><dd>84/);
 });
 
@@ -321,8 +322,8 @@ test('EURUSD MARKET pending cannot display archived LIMIT target as executable',
   }];
   const { elements } = await renderWithLive({ updatedAt: new Date().toISOString(), week });
   const html = elements.app.innerHTML;
-  assert.match(html, /<dt>Typ wejścia<\/dt><dd>MARKET<\/dd>/);
-  assert.match(html, /Oczekiwanie na potwierdzone wykonanie EPE/);
+  assert.doesNotMatch(html, /Typ wejścia|MARKET|Oczekiwanie na potwierdzone wykonanie EPE/);
+  assertFlatCard(html);
   assert.doesNotMatch(html, /Cena docelowa wejścia/);
   assert.doesNotMatch(html, /1,10029/);
 });
@@ -345,12 +346,14 @@ test('EURUSD expired or CB-blocked entry suppresses a stale target', async () =>
   };
   week.instruments = [item];
   const expired = await renderWithLive({ updatedAt: new Date().toISOString(), week });
-  assert.match(expired.elements.app.innerHTML, /Plan wejścia wygasł/);
+  assertFlatCard(expired.elements.app.innerHTML);
+  assert.doesNotMatch(expired.elements.app.innerHTML, /Plan wejścia wygasł/);
   assert.doesNotMatch(expired.elements.app.innerHTML, /1,10029/);
 
   item.next_entry_status = 'blocked_by_central_bank_event_risk';
   const blocked = await renderWithLive({ updatedAt: new Date().toISOString(), week });
-  assert.match(blocked.elements.app.innerHTML, /BLOKADA — ryzyko FED\/ECB/);
+  assertFlatCard(blocked.elements.app.innerHTML);
+  assert.doesNotMatch(blocked.elements.app.innerHTML, /BLOKADA — ryzyko FED\/ECB/);
   assert.doesNotMatch(blocked.elements.app.innerHTML, /1,10029/);
 });
 
@@ -426,7 +429,7 @@ test('directional forecast without pending decision is a valid planned lifecycle
   }];
   const { elements, window } = await renderWithLive({ updatedAt: new Date().toISOString(), week });
   assert.doesNotMatch(elements.app.innerHTML, /DANE W AUDYCIE/);
-  assert.match(elements.app.innerHTML, /oczekuje na otwarcie/);
+  assertFlatCard(elements.app.innerHTML);
   assert.deepEqual(Array.from(window.BR_WEEKLY_INTEGRITY.integrityIssues(week.instruments[0], week.method_version, week)), []);
 });
 
@@ -450,8 +453,8 @@ test('authorized pending entry remains publishable while waiting for its first e
   }];
   const { elements, window } = await renderWithLive({ updatedAt: new Date().toISOString(), week });
   assert.doesNotMatch(elements.app.innerHTML, /DANE W AUDYCIE/);
-  assert.match(elements.app.innerHTML, /oczekuje na otwarcie/);
-  assert.match(elements.app.innerHTML, /<h3>LONG<\/h3>/);
+  assertFlatCard(elements.app.innerHTML);
+  assert.doesNotMatch(elements.app.innerHTML, /<h3>LONG<\/h3>/);
   assert.deepEqual(Array.from(window.BR_WEEKLY_INTEGRITY.integrityIssues(week.instruments[0], week.method_version, week)), []);
 });
 
@@ -507,4 +510,291 @@ test('open state without entry price remains fail-closed', async () => {
     Array.from(window.BR_WEEKLY_INTEGRITY.integrityIssues(week.instruments[0], week.method_version, week)),
     ['directional_missing_entry'],
   );
+});
+
+function assertFlatCard(html, lang = 'pl') {
+  const cards = [...html.matchAll(/<article class="card neutral" data-executed-state="flat">([\s\S]*?)<\/article>/g)];
+  assert.ok(cards.length > 0);
+  for (const [, card] of cards) {
+    assert.match(card, /<div class="now">/);
+    assert.match(card, lang === 'pl' ? /<h3>Brak otwartej pozycji<\/h3>/ : /<h3>No open position<\/h3>/);
+    assert.doesNotMatch(card, /<dl|<dt>|MARKET|LONG|SHORT|NO TRADE|10000|10[\s,]000/);
+  }
+  return cards.length;
+}
+
+test('PL and EN: flat EURUSD MARKET, BTC LIMIT and SPX monitoring show flat label, instrument and live quote', async () => {
+  const week = validWeek();
+  week.market_window = { exit_target_local: '2099-09-25T22:00:00Z' };
+  week.instruments = ['eurusd', 'btcusd', 'sp500_futures'].map((instrument_id, index) => ({
+    instrument_id, label_pl: instrument_id, label_en: instrument_id,
+    direction: 'short', trade_status: index === 2 ? 'no_trade' : 'pending',
+    entry_price: null, exit_price: null, notional_eur: 10000, notional_usd: 10000,
+    risk_plan: { stop_loss_price: 90, take_profit_price: 80, reward_to_risk: 1.64 },
+    ...(index === 2 ? { wes_status: 'no_trade_monitoring_trigger' } : {
+      pending_entry_decision: {
+        decided_at: '2026-11-19T11:00:00+01:00', entry_not_before: '2026-11-19T11:00:00+01:00',
+        decision: { direction: 'short' },
+        entry_price_plan: { execution_mode: index === 0 ? 'market_now' : 'limit_pullback', target_price: 12345.67 }
+      }
+    })
+  }));
+  for (const lang of ['pl', 'en']) {
+    const { elements } = await renderWithLive({ updatedAt: new Date().toISOString(), week, lang });
+    assert.equal(assertFlatCard(elements.app.innerHTML, lang), 3);
+  }
+});
+
+test('terminal prioritizes selected-week tickets before performance history in both languages', async () => {
+  for (const lang of ['pl', 'en']) {
+    const { elements } = await renderWithLive({ updatedAt: new Date().toISOString(), lang });
+    const html = elements.app.innerHTML;
+    const selector = html.indexOf('weekly-week-selector');
+    const positions = html.indexOf('weekly-positions');
+    const performance = html.indexOf('weekly-performance');
+    assert.ok(selector >= 0 && selector < positions && positions < performance);
+    assert.match(html, /<details class="history">/);
+  }
+});
+
+
+// Actual rollover incident reduced to immutable execution facts; fixed clock
+// makes the test independent of the current production week and later exits.
+async function rolloverFixture(lang, { close = false, quarantine = false, currentExecuted = false, priorPending = false,
+    startAt = '2026-12-14T10:22:00Z', priorId = '2026-W50', currentId = '2026-W51', futureId = '2026-W52',
+    omitPrior = false, omitCurrent = false, omitFuture = false, omitCurrentSp = false } = {}) {
+  const prior = {week_id:priorId,method_version:'5.9.1',instruments:[{
+    instrument_id:'sp500_futures',label_pl:'S&P 500 futures',label_en:'S&P 500 futures',
+    direction:'short',trade_status:'open',entry_price:7257,exit_price:null,
+    entry_captured_at:'2026-12-08T19:50:00+01:00',
+    wes_weekend_carry_allowed:true, wes_holding_deadline_local:'2026-12-15T19:50:00+01:00',
+    risk_plan:{direction:'short',stop_loss_price:7409.49,take_profit_price:6927.9284,reward_to_risk:2.158}
+  }]};
+  const item = prior.instruments[0];
+  const current = {week_id:currentId,method_version:'5.9.1',
+    market_window:{exit_target_local:'2026-12-18T22:00:00+01:00'},
+    instruments:[
+      {instrument_id:'eurusd',direction:'neutral',trade_status:'no_trade'},
+      {instrument_id:'sp500_futures',label_pl:'S&P 500 futures',label_en:'S&P 500 futures',direction:'short',trade_status:'planned',entry_price:null,exit_price:null},
+      {instrument_id:'btcusd',direction:'neutral',trade_status:'no_trade'}
+    ]};
+  const future = {...current, week_id:futureId, instruments:structuredClone(current.instruments),
+    market_window:{exit_target_local:'2027-01-08T22:00:00+01:00'}};
+  if (omitCurrentSp) current.instruments.splice(1,1);
+  if (currentExecuted) Object.assign(current.instruments[1], item, {entry_price:7200,entry_captured_at:'2026-12-14T08:00:00+01:00'});
+  if (priorPending) Object.assign(item,{trade_status:'planned',entry_price:null,entry_captured_at:null});
+  const settle = () => Object.assign(item,{trade_status:'closed',exit_price:7100,exit_captured_at:'2026-12-14T11:25:00+01:00'});
+  if (close) settle();
+  const app = {innerHTML:''};
+  const updated = {classList:{add(){},toggle(){}},setAttribute(){}};
+  const window = {BR_WEEKLY:{lang}};
+  let clock = Date.parse(startAt);
+  class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [clock])); }
+    static now() { return clock; }
+  }
+  let refresh, detail;
+  const fetched = [];
+  const fixtures = {
+    [`/data/investments/weekly/${priorId}.json`]:prior,
+    [`/data/investments/weekly/${currentId}.json`]:current,
+    [`/data/investments/weekly/${futureId}.json`]:future,
+    '/data/investments/live_prices.json':{updated_at:'2026-12-14T10:22:00Z',prices:{sp500_futures:{price:7106}}},
+    '/data/investments/public_quarantine.json':{records:quarantine?[{week_id:priorId,instrument_id:'sp500_futures',public_status:'withheld',reason:'audit'}]:[]},
+    '/data/investments/multi_instrument_exposure_report_v5.json':{week_id:currentId,actions:[{instrument_id:'sp500_futures',action:'keep_prior_week_position',prior_week_id:priorId}]}
+  };
+  if (omitPrior) delete fixtures[`/data/investments/weekly/${priorId}.json`];
+  if (omitCurrent) delete fixtures[`/data/investments/weekly/${currentId}.json`];
+  if (omitFuture) delete fixtures[`/data/investments/weekly/${futureId}.json`];
+  vm.runInNewContext(script,{
+    window,Date:FixedDate,console,
+    document:{hidden:false,getElementById:id=>({app,updated})[id],addEventListener(){},dispatchEvent(e){detail=e.detail;}},
+    CustomEvent:class {constructor(type,opts){this.type=type;this.detail=opts.detail;}},
+    setInterval(fn){refresh=fn;},
+    fetch:async url=>{
+      const key=url.split('?')[0];fetched.push(key);
+      return {ok:Object.hasOwn(fixtures,key),json:async()=>structuredClone(fixtures[key])};
+    }
+  });
+  await new Promise(setImmediate);
+  return {app,window,prior,current,future,fixtures,detail:()=>detail,settle,
+    refresh:async(at)=>{clock=at?Date.parse(at):clock+61000;fetched.length=0;await refresh();},fetched};
+}
+const spxCard = app => [...app.innerHTML.matchAll(/<article\b[\s\S]*?<\/article>/g)].map(m=>m[0]).find(s=>s.includes('S&amp;P 500 futures'));
+const tradeHistory = app => app.innerHTML.match(/<tbody>([\s\S]*?)<\/tbody>/)[1];
+
+test('W50 carried S&P 500 short remains visible in current W51 in PL and EN, never in closed history',async()=>{
+  for (const lang of ['pl','en']) {
+    const {app,window,current,detail}=await rolloverFixture(lang);
+    const card=spxCard(app);
+    assert.match(app.innerHTML, /<h2>(Wybrany tydzień|Selected week): 2026-W51<\/h2>/);
+    assert.match(card,/data-executed-state="open"/);
+    assert.match(card,lang==='pl'?/pozycja z 2026-W50/:/position from 2026-W50/);
+    assert.match(card,/<h3>SHORT<\/h3>/);
+    assert.match(card,/7[\s,]?257[,.]00/);
+    assert.match(card,/7[\s,]?409[,.]49/);
+    assert.match(card,/6[\s,]?927[,.]93/);
+    assert.doesNotMatch(tradeHistory(app),/S&amp;P/);
+    assert.equal(detail().instruments[1].entry_price,7257);
+    assert.equal(current.instruments[1].entry_price,null);
+    assert.equal(current.instruments[1].trade_status,'planned');
+    assert.equal((app.innerHTML.match(/data-executed-state="flat"/g)||[]).length,2);
+    window.BR_WEEKLY_SELECT('2026-W50');
+    assert.match(spxCard(app),/data-executed-state="open"/);
+    assert.doesNotMatch(spxCard(app),/pozycja z|position from/);
+    window.BR_WEEKLY_SELECT('2026-W52');
+    assert.doesNotMatch(spxCard(app),/data-executed-state="open"/);
+  }
+});
+test('carried source is refreshed; closure appears once under original week and removes open ticket',async()=>{
+  const {app,detail,settle,refresh,fetched}=await rolloverFixture('pl');
+  settle();
+  await refresh();
+  assert.ok(fetched.includes('/data/investments/weekly/2026-W50.json'));
+  assert.match(spxCard(app),/data-executed-state="flat"/);
+  assert.equal(detail().instruments[1].entry_price,null);
+  assert.match(tradeHistory(app),/<td>2026-W50<\/td><td>S&amp;P 500 futures<\/td>/);
+  assert.equal((tradeHistory(app).match(/S&amp;P 500 futures/g)||[]).length,1);
+});
+test('current real execution wins, closed and never-filled prior records cannot appear open',async()=>{
+  for(const opts of [{close:true},{priorPending:true}]) {
+    const {app}=await rolloverFixture('pl',opts);
+    assert.match(spxCard(app),/data-executed-state="flat"/);
+  }
+  const {app}=await rolloverFixture('pl',{currentExecuted:true});
+  assert.match(spxCard(app),/data-executed-state="open"/);
+  assert.match(spxCard(app),/7[\s,]?200[,.]00/);
+  assert.doesNotMatch(spxCard(app),/pozycja z/);
+});
+test('carried source uses original audit key; quarantined exposure cannot claim open or result',async()=>{
+  const {app}=await rolloverFixture('en',{quarantine:true});
+  assert.match(spxCard(app),/DATA UNDER AUDIT/);
+  assert.doesNotMatch(spxCard(app),/data-executed-state="open"/);
+  assert.doesNotMatch(tradeHistory(app),/S&amp;P/);
+});
+
+
+test('Warsaw Monday rollover follows current tab before the regular refresh is due; close archives once in source week',async()=>{
+  for (const lang of ['pl','en']) {
+    const {app,current,detail,refresh,fetched}=await rolloverFixture(lang,{
+      startAt:'2026-12-20T22:59:50Z',currentExecuted:true,priorPending:true
+    });
+    assert.match(app.innerHTML,/<h2>(Wybrany tydzień|Selected week): 2026-W51<\/h2>/);
+    assert.match(spxCard(app),/data-executed-state="open"/);
+    await refresh('2026-12-20T23:00:10Z');
+    assert.match(app.innerHTML,/<h2>(Wybrany tydzień|Selected week): 2026-W52<\/h2>/);
+    assert.match(spxCard(app),/data-executed-state="open"/);
+    assert.match(spxCard(app),/2026-W51/);
+    assert.equal(detail().instruments[1].entry_price,7200);
+    assert.ok(fetched.includes('/data/investments/weekly/2026-W51.json'));
+    Object.assign(current.instruments[1],{trade_status:'closed',exit_price:7100,exit_captured_at:'2026-12-21T00:01:00+01:00'});
+    await refresh('2026-12-20T23:02:00Z');
+    assert.match(spxCard(app),/data-executed-state="flat"/);
+    assert.match(tradeHistory(app),/<td>2026-W51<\/td><td>S&amp;P 500 futures<\/td>/);
+    assert.equal((tradeHistory(app).match(/S&amp;P 500 futures/g)||[]).length,1);
+  }
+});
+
+test('missing new-week ledger leaves carried ticket visible; real ledger and slot recover without copying execution',async()=>{
+  const {app,current,future,fixtures,refresh,detail}=await rolloverFixture('pl',{
+    startAt:'2026-12-20T22:59:50Z',currentExecuted:true,priorPending:true,omitFuture:true
+  });
+  await refresh('2026-12-20T23:00:10Z');
+  assert.match(app.innerHTML,/<h2>Wybrany tydzień: 2026-W52<\/h2>/);
+  assert.match(app.innerHTML,/Dane bieżącego tygodnia są chwilowo niedostępne/);
+  assert.match(spxCard(app),/data-executed-state="open"/);
+  assert.equal(detail().instruments[0].entry_price,7200);
+  fixtures['/data/investments/weekly/2026-W52.json']=future;
+  await refresh('2026-12-20T23:02:00Z');
+  assert.doesNotMatch(app.innerHTML,/Dane bieżącego tygodnia są chwilowo niedostępne/);
+  assert.match(spxCard(app),/data-executed-state="open"/);
+  assert.equal(future.instruments[1].entry_price,null);
+  assert.equal(current.instruments[1].entry_price,7200);
+});
+
+test('current week missing the instrument slot still projects the authentic carried leg',async()=>{
+  const {app,detail}=await rolloverFixture('pl',{omitCurrentSp:true});
+  assert.match(spxCard(app),/data-executed-state="open"/);
+  assert.equal(detail().instruments.find(x=>x.instrument_id==='sp500_futures').entry_price,7257);
+});
+
+test('missing carry source is unknown, not flat; retry same source and restore canonical data',async()=>{
+  const {app,prior,fixtures,refresh,fetched}=await rolloverFixture('en',{omitPrior:true});
+  assert.match(spxCard(app),/data-executed-state="unavailable"/);
+  assert.match(spxCard(app),/Position status pending verification/);
+  assert.doesNotMatch(spxCard(app),/No open position|data-executed-state="open"/);
+  fixtures['/data/investments/weekly/2026-W50.json']=prior;
+  await refresh();
+  assert.ok(fetched.includes('/data/investments/weekly/2026-W50.json'));
+  assert.match(spxCard(app),/data-executed-state="open"/);
+});
+
+test('source outage retains last confirmed carry; price outage never blocks actual closure refresh',async()=>{
+  const {app,prior,fixtures,settle,refresh}=await rolloverFixture('pl');
+  delete fixtures['/data/investments/weekly/2026-W50.json'];
+  await refresh();
+  assert.match(spxCard(app),/data-executed-state="open"/);
+  assert.match(spxCard(app),/ostatni potwierdzony zapis/);
+  delete fixtures['/data/investments/live_prices.json'];
+  settle();
+  fixtures['/data/investments/weekly/2026-W50.json']=prior;
+  await refresh();
+  assert.match(spxCard(app),/data-executed-state="flat"/);
+  assert.equal((tradeHistory(app).match(/S&amp;P 500 futures/g)||[]).length,1);
+});
+
+test('explicit historical selection is not changed by the unattended rollover',async()=>{
+  const {app,window,refresh}=await rolloverFixture('pl',{
+    startAt:'2026-12-20T22:59:50Z',currentExecuted:true
+  });
+  window.BR_WEEKLY_SELECT('2026-W50');
+  await refresh('2026-12-20T23:00:10Z');
+  assert.match(app.innerHTML,/<h2>Wybrany tydzień: 2026-W50<\/h2>/);
+  window.BR_WEEKLY_SELECT('2026-W52');
+  assert.match(app.innerHTML,/<h2>Wybrany tydzień: 2026-W52<\/h2>/);
+  assert.match(spxCard(app),/data-executed-state="open"/);
+});
+
+test('Warsaw ISO year W53 -> W01 carries an authentic trade through the year boundary',async()=>{
+  const {app,refresh,detail,fetched,current}=await rolloverFixture('en',{
+    startAt:'2027-01-03T22:59:50Z',priorId:'2026-W52', currentId:'2026-W53',futureId:'2027-W01',
+    currentExecuted:true,priorPending:true
+  });
+  current.instruments[1].entry_captured_at='2026-12-31T12:00:00+01:00';
+  assert.match(app.innerHTML,/<h2>Selected week: 2026-W53<\/h2>/);
+  await refresh('2027-01-03T23:00:10Z');
+  assert.match(app.innerHTML,/<h2>Selected week: 2027-W01<\/h2>/);
+  assert.match(spxCard(app),/data-executed-state="open"/);
+  assert.match(spxCard(app),/position from 2026-W53/);
+  assert.equal(detail().instruments[1].entry_price,7200);
+  assert.ok(fetched.includes('/data/investments/weekly/2026-W53.json'));
+});
+
+
+test('direct Monday load without current ledger renders confirmed carried exposure, not a planned future slot',async()=>{
+  for (const lang of ['pl','en']) {
+    const {app,detail}=await rolloverFixture(lang,{omitCurrent:true});
+    assert.match(app.innerHTML,/<h2>(Wybrany tydzień|Selected week): 2026-W51<\/h2>/);
+    assert.match(spxCard(app),/data-executed-state="open"/);
+    assert.equal(detail().instruments[0].entry_price,7257);
+    assert.doesNotMatch(tradeHistory(app),/S&amp;P/);
+  }
+});
+
+test('rollover can display all three carried instruments from their original ledger',async()=>{
+  const {app,current,refresh,detail}=await rolloverFixture('pl',{
+    startAt:'2026-12-20T22:59:50Z',currentExecuted:true,priorPending:true
+  });
+  const executed=(instrument_id,label,price,sl,tp)=>({
+    instrument_id,label_pl:label,label_en:label,direction:'short',trade_status:'open',
+    entry_price:price,exit_price:null,entry_captured_at:'2026-12-18T12:00:00+01:00',
+    risk_plan:{direction:'short',stop_loss_price:sl,take_profit_price:tp,reward_to_risk:2}
+  });
+  current.instruments[0]=executed('eurusd','EUR/USD',1.08,1.09,1.06);
+  current.instruments[2]=executed('btcusd','BTC/USD',48000,50000,44000);
+  await refresh('2026-12-20T23:00:10Z');
+  assert.match(app.innerHTML,/<h2>Wybrany tydzień: 2026-W52<\/h2>/);
+  assert.equal((app.innerHTML.match(/data-executed-state="open"/g)||[]).length,3);
+  assert.equal(detail().instruments.filter(x=>x.trade_status==='open').length,3);
+  assert.doesNotMatch(tradeHistory(app),/S&amp;P|EUR\/USD|BTC\/USD/);
 });

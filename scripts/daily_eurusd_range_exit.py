@@ -316,3 +316,78 @@ def assess_extreme_profit(
                     "trend_reversal_required": False}}
     except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError):
         return {**base, "reason": "invalid_extension_input"}
+
+
+def assess_ma30_structure(position: Mapping[str, Any], bars: Sequence[Any],
+                          observed_at: datetime) -> dict[str, Any]:
+    """Adverse first post-entry H1 OPEN is the structural exit signal.
+
+    Freeze SMA30 from completed H1s at the new hour's open. The genuine
+    first M1 open is known before that minute completes. Its unfinished
+    close is not an execution price. A fresh completed post-signal M1
+    supplies execution, regardless of whether price has since recrossed.
+    """
+    base = {"policy": "H1_MA30_STRUCTURAL_HOLD_V1", "available": False,
+            "confirmed": False, "direction_authority": False,
+            "execution_authority": False}
+    try:
+        if observed_at.tzinfo is None:
+            return {**base, "reason": "unaware_clock"}
+        now = observed_at.astimezone(timezone.utc)
+        side = str(position.get("direction", "")).upper()
+        opened = datetime.fromisoformat(str(position["opened_at"]).replace("Z", "+00:00"))
+        if side not in {"LONG", "SHORT"} or opened.tzinfo is None or opened >= now:
+            return {**base, "reason": "invalid_position"}
+        rows = {}
+        duplicates = set()
+        for b in bars:
+            at = b.timestamp
+            if at.tzinfo is None:
+                continue
+            at = at.astimezone(timezone.utc)
+            if at.second or at.microsecond or at>now:
+                continue
+            o,h,l,c = (float(getattr(b,k)) for k in ("open","high","low","close"))
+            if not all(isfinite(x) and x>0 for x in (o,h,l,c)) or not l<=min(o,c)<=max(o,c)<=h:
+                continue
+            if at in rows:
+                duplicates.add(at)
+            rows[at]=b
+        if not rows:
+            return {**base,"reason":"no_completed_minute"}
+        boundary=now.replace(minute=0,second=0,microsecond=0)
+        if boundary not in rows or boundary in duplicates:
+            return {**base,"reason":"await_verified_h1_open"}
+        completed_rows=[t for t in rows if t+timedelta(minutes=1)<=now]
+        last=max(completed_rows) if completed_rows else None
+        completed=last+timedelta(minutes=1) if last is not None else None
+        ready=bool(last is not None and completed is not None and last>=boundary
+                   and last>=opened and last not in duplicates
+                   and now-completed<=timedelta(seconds=120))
+        # Reconstruct the 30 H1 reference with unique, complete minute data.
+        # Missing older session hours may be skipped, never interpolated.
+        history=[b for at,b in rows.items() if at<boundary and at not in duplicates]
+        band=snapback.completed_h1_band(history,boundary,minutes=1,timestamp_field="timestamp")
+        if not band.get("available") or band.get("asof")!=boundary.isoformat():
+            return {**base,"reason":"missing_exact_completed_h1_reference"}
+        previous_at=boundary-timedelta(minutes=1)
+        if previous_at not in rows or boundary not in rows or boundary in duplicates:
+            return {**base,"reason":"missing_verified_next_h1_open"}
+        mid=float(band["middle"])
+        prev=float(rows[previous_at].close)
+        new_open=float(rows[boundary].open)
+        # The open itself is decisive (including a gap across SMA30).
+        # A later recross cannot veto the signal in this H1. No historic
+        # open is claimed as a fill; the writer needs a fresh post-signal mark.
+        adverse=lambda p: p>mid if side=="SHORT" else p<mid
+        confirmed=bool(boundary>opened and adverse(new_open))
+        return {**base,"available":True,"confirmed":confirmed,
+                "execution_ready":bool(confirmed and ready),
+                "reason":"confirmed_adverse_h1_open" if confirmed else "hold_until_h1_structure_break",
+                "direction":side,"middle":mid,"lower":band["lower"],"upper":band["upper"],
+                "prior_h1_close":prev,"next_h1_open":new_open,"next_h1_open_at":boundary.isoformat(),
+                "mark_price":float(rows[last].close) if ready else None,
+                "mark_bar_open":last.isoformat() if ready else None,
+                "mark_completed_at":completed.isoformat() if ready else None}
+    except (ValueError,TypeError,KeyError,AttributeError,ArithmeticError):
+        return {**base,"reason":"invalid_ma30_evidence"}

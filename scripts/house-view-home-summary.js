@@ -26,7 +26,7 @@
       pressure: 'Ryzyko dalszej korekty S&P 500 pozostaje podwyższone.',
       positiveContext: 'Momentum sprzyja odbiciu, ale samo nie potwierdza hossy.',
       neutralContext: 'Kierunek rynku wymaga potwierdzenia kolejnymi danymi.',
-      down: 'Futures S&P 500 za 20 sesji',
+      down: 'Indeks S&P 500 za 20 sesji', downFutures:'Futures S&P 500 za 20 sesji',
       yield: 'UST 10Y',
       inflation: 'core PCE',
       growth: 'PKB USA q/q SAAR',
@@ -49,7 +49,7 @@
       pressure: 'Further near-term S&P 500 correction risk remains elevated.',
       positiveContext: 'Momentum supports a rebound, not necessarily a lasting rally.',
       neutralContext: 'The market direction needs confirmation from subsequent data.',
-      down: 'S&P 500 futures over 20 sessions',
+      down: 'S&P 500 cash index over 20 sessions', downFutures:'S&P 500 futures over 20 sessions',
       yield: '10-year Treasury yield',
       inflation: 'core PCE',
       growth: 'U.S. GDP q/q SAAR',
@@ -86,6 +86,15 @@
     if (!(inputs.brent_usd_bbl > 0 && inputs.us_10y_pct >= 0 &&
           inputs.core_pce_yoy_pct > -15 && inputs.core_pce_yoy_pct < 50)) return null;
     if (inputs.spx_futures_20d_return_pct != null && !number(inputs.spx_futures_20d_return_pct)) return null;
+    if (inputs.spx_index_20d_return_pct != null && !number(inputs.spx_index_20d_return_pct)) return null;
+    if (inputs.spx_index_20d_return_pct != null) {
+      const o=snapshot.spx_index_20d_observation;
+      if (!o || o.source_id!=='SP500' || o.sessions!==20 ||
+          !dateOnly(o.start_date) || !dateOnly(o.end_date) ||
+          o.end_date>snapshot.as_of || !number(o.start_close) ||
+          !number(o.end_close) || o.start_close<=0 || o.end_close<=0 ||
+          Math.abs(100*(o.end_close/o.start_close-1)-inputs.spx_index_20d_return_pct)>0.02) return null;
+    }
     if (snapshot.schema_version === '2.0' &&
         (!snapshot.research || !Array.isArray(snapshot.research.sections) ||
          !snapshot.research.sections.some(s => s.id === 'thesis' &&
@@ -116,9 +125,11 @@
       dir === 'neutral' ? T.neutral :
       dir === 'mild_positive' ? T.positive : T.unknown;
 
-    const mom = i.spx_futures_20d_return_pct;
+    const spot=number(i.spx_index_20d_return_pct);
+    const mom=spot?i.spx_index_20d_return_pct:i.spx_futures_20d_return_pct;
     const facts = [];
-    if (number(mom)) facts.push(T.down + ': ' + (mom > 0 ? '+' : '') + pct(mom, lang));
+    const span=spot?' ('+snapshot.spx_index_20d_observation.start_date+' – '+snapshot.spx_index_20d_observation.end_date+')':'';
+    if (number(mom)) facts.push((spot?T.down:T.downFutures)+span+': '+(mom>0?'+':'')+pct(mom,lang));
     const fmtAmount = v => v.toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-GB', {
       minimumFractionDigits: 2, maximumFractionDigits: 2
     });

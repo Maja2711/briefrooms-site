@@ -35,6 +35,19 @@ def preflight():
             continue
         if wes.sf(item.get("entry_price")) is not None and wes.sf(item.get("exit_price")) is None: continue
 
+        if wes.v5.participation_enabled(policy,iid):
+            # Participation is not permission to clear a hard lock, or to
+            # replace an invalidated thesis during the same week.
+            lock=item.get("reentry_lock") or {}
+            lock_until=wes.parse_dt(lock.get("until"))
+            hard_lock=(lock.get("active") is True and lock.get("scope")!="wes_no_trade_monitoring"
+                       and (lock_until is None or now<lock_until))
+            if (hard_lock or (wes.v5.closed_position(item) and wes.v5.invalidation_exit(item))
+                    or not wes.v5.spx_reentry_cooldown_passed(item,now)):
+                report["actions"].append({"instrument_id":iid,"action":"wait",
+                    "reason":"weekly_participation_hard_lock_or_cooldown"})
+                continue
+
         early_reentry = lifecycle.early_close_reentry_candidate(item, week, now)
         if wes.sf(item.get("exit_price")) is not None and not early_reentry:
             continue
@@ -93,6 +106,15 @@ def preflight():
         penalty = wes.learning_threshold_penalty(stats, learning_class)
         profile = {**profile, "raw": float(profile["raw"]) + penalty, "learning_threshold_adjustment": penalty}
         raw = abs(float(decision.get("raw_score") or 0.0)); utility = float(decision.get("utility") or 0.0)
+        spx_coverage=wes.v5.participation_decision(policy,iid,decision)
+        if spx_coverage:
+            profile={**profile,"raw":0.0,"utility":utility,"confirmations":0,"delta":0.0,
+                     "profile":admission_meta["version"],"learning_threshold_adjustment":0.0}
+            if early_reentry:
+                exit_at=wes.parse_dt(item.get("exit_captured_at"))
+                delay=15 if item.get("exit_reason")=="stop_loss" else 5
+                if exit_at is None or now<exit_at+timedelta(minutes=delay):
+                    profile["allowed"]=False
 
         if early_reentry or initial_plan:
             baseline = 0.0
@@ -140,6 +162,12 @@ def preflight():
             and str(existing_pending_decision.get("strategy_id") or "") == str(decision.get("strategy_id") or "")
             and base_thresholds_passed
         )
+        # Keep a still-valid paper plan and authorization stable until renewal
+        # is needed, so a completed 5m bar can actually follow the decision.
+        plan_expiry = wes.parse_dt((existing_pending.get("entry_price_plan") or {}).get("expires_at"))
+        preserve_paper_plan = bool(spx_coverage and same_pending_thesis and plan_expiry
+            and plan_expiry > now + timedelta(minutes=5)
+            and (existing_pending_decision.get("directional_admission") or {}).get("version") == admission_meta.get("version"))
         reaffirmed_pending = (
             wes.v5.reaffirm_pending_decision(
                 item,
@@ -148,7 +176,7 @@ def preflight():
                 policy,
                 week_id=str(week.get("week_id") or ""),
             )
-            if same_pending_thesis else None
+            if same_pending_thesis and not preserve_paper_plan else None
         )
         persistent_plan_reaffirmed = reaffirmed_pending is not None
         if reaffirmed_pending is not None:
@@ -170,6 +198,7 @@ def preflight():
             "entry_class": cls,
             "execution_authority": decision.get("execution_authority"),
             "directional_admission": admission_meta,
+            **({key:decision[key] for key in ("weekly_paper_participation","spx_continuous_paper_exposure") if key in decision} if spx_coverage else {}),
             "delta_gate": {
                 "delta": round(delta, 4),
                 "required_delta": round(float(profile["delta"]), 4),
@@ -211,17 +240,22 @@ def preflight():
                 if initial_plan
                 else "trigger_qualified_waiting_governed_v5_entry"
             )
-            item["wes_entry_authorization"] = {
-                "authorized_at": now.isoformat(timespec="seconds"),
-                "expires_at": (now + timedelta(minutes=int((policy.get("directional_admission") or {}).get("authorization_ttl_minutes") or 20))).isoformat(timespec="seconds"),
-                "authorization_type": authorization_type,
-                "holding_policy": lifecycle.CONTINUOUS_HOLDING_POLICY if not early_reentry else lifecycle.HOLDING_POLICY,
-                "directional_admission_passed": True,
-                "candidate": candidate,
-                "required": profile,
-                "source_exit_at": item.get("wes_early_reentry_source_exit_at") if early_reentry else None,
-                "source_exit_reason": item.get("wes_early_reentry_source_exit_reason") if early_reentry else None,
-            }
+            # A new authorization must not erase the original active window
+            # for the same versioned thesis merely because preflight ran again.
+            keep_authorization = bool(spx_coverage and (preserve_paper_plan or persistent_plan_reaffirmed)
+                and wes.v5.wes_authorization_matches(item, decision, now, policy)[0])
+            if not keep_authorization:
+                item["wes_entry_authorization"] = {
+                    "authorized_at": now.isoformat(timespec="seconds"),
+                    "expires_at": (now + timedelta(minutes=int((policy.get("directional_admission") or {}).get("authorization_ttl_minutes") or 20))).isoformat(timespec="seconds"),
+                    "authorization_type": authorization_type,
+                    "holding_policy": lifecycle.CONTINUOUS_HOLDING_POLICY if not early_reentry else lifecycle.HOLDING_POLICY,
+                    "directional_admission_passed": True,
+                    "candidate": candidate,
+                    "required": profile,
+                    "source_exit_at": item.get("wes_early_reentry_source_exit_at") if early_reentry else None,
+                    "source_exit_reason": item.get("wes_early_reentry_source_exit_reason") if early_reentry else None,
+                }
             report["actions"].append({
                 "instrument_id": iid,
                 "action": (
@@ -257,12 +291,13 @@ def preflight():
         changed = True
     week["wes"] = {
         "version":wes.VERSION,
-        "objective":"maximize_total_net_profit_with_no_forced_trades",
+        "objective":"maximize_verified_weekly_paper_participation_and_net_results_without_forced_fills",
+        "weekly_participation_target_per_instrument":{iid:1 for iid in wes.v5.PARTICIPATION_INSTRUMENTS if wes.v5.participation_enabled(policy,iid)},
         "directional_admission_for_all_entries":True,
         "champion_challenger_hardening":True,
         "no_trade_is_active_monitoring":True,
         "early_close_reentry":True,
-        "early_close_days":["monday","tuesday"],
+        "early_close_days":["monday","tuesday","wednesday","thursday","friday"],
         "replacement_holding_days":lifecycle.HOLDING_DAYS,
         "replacement_weekend_carry":True,
         "continuous_horizon_days":lifecycle.HOLDING_DAYS,

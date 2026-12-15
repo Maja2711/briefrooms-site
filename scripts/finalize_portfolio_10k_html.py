@@ -20,17 +20,9 @@ PAGES = (
 CANONICAL_VERSIONS = {
     "portfolio-10k-dashboard.js": "10",
     "portfolio-10k-dashboard-en.js": "10",
-    "ai-tournament-public.js": "6",
-    "ai-tournament-readiness.js": "6",
-    "ai-tournament-company-profiles.js": "2",
-    "ai-tournament-summary.js": "2",
-    "portfolio-10k-navigation-guard.js": "8",
+    "portfolio-10k-navigation-guard.js": "9",
 }
 REQUIRED_SHARED = (
-    "ai-tournament-public.js",
-    "ai-tournament-readiness.js",
-    "ai-tournament-company-profiles.js",
-    "ai-tournament-summary.js",
     "portfolio-10k-navigation-guard.js",
 )
 
@@ -69,7 +61,30 @@ def _normalize_one(source: str, name: str, *, required: bool) -> str:
     return "".join(chunks)
 
 
+# Tournament remains a separate research dataset; it is not part of 10K UI.
+TOURNAMENT_ASSETS = (
+    "ai-tournament-public.js",
+    "ai-tournament-readiness.js",
+    "ai-tournament-company-profiles.js",
+    "ai-tournament-summary.js",
+)
+
+
+def strip_tournament(source: str) -> str:
+    for name in TOURNAMENT_ASSETS:
+        source = script_pattern(name).sub("", source)
+    for pattern in (
+        r'<article class="dash-card agents-wide">.*?</article>',
+        r'<section class="i10k-panel" data-panel="agents">.*?</section>',
+        r'<button\b[^>]*\bdata-tab="agents"[^>]*>.*?</button>',
+        r'<a\b[^>]*\bhref="#agents"[^>]*>.*?</a>',
+    ):
+        source = re.sub(pattern, "", source, flags=re.DOTALL)
+    return source.replace(" i benchmark agentów AI", "").replace(" and AI-agent benchmark", "")
+
+
 def finalize_text(source: str) -> str:
+    source = strip_tournament(source)
     # Normalize whichever language-specific dashboard controller is present.
     for controller in ("portfolio-10k-dashboard.js", "portfolio-10k-dashboard-en.js"):
         source = _normalize_one(source, controller, required=False)

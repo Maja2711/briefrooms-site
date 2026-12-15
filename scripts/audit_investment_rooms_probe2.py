@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright
 
-TABS = ("overview", "portfolio", "benchmark", "agents", "analytics", "history", "rules", "lab")
+TABS = ("overview", "portfolio", "benchmark", "analytics", "history", "rules", "lab")
 NAV = ("news", "investing", "health", "science", "geopolitics", "about")
 BASE = os.environ.get("AUDIT_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 OUTPUT = Path(os.environ.get("AUDIT_OUTPUT_PATH", "data/portfolio10k/investment_room_full_audit.json"))
@@ -29,7 +29,6 @@ REQUIRED = {
     "overview": ("#portfolio-value", "#allocation-list .allocation-row", "#benchmark-bars .bar-row"),
     "portfolio": ("#portfolio-table tr",),
     "benchmark": ("#benchmark-full .bar-row",),
-    "agents": ("#agent-cards .aitx-shell", "#agent-cards .aitx-agent-card"),
     "analytics": ("#kpis > *", "#chart > *", "#positions > *"),
     "history": ("#reviews > *", "#audit-body > tr"),
     "rules": ("#rules-grid > div",),
@@ -73,7 +72,7 @@ def panel_state(page, tab: str) -> dict:
           const text=(panel.innerText||'').trim();
           const style=getComputedStyle(panel);
           const counts=Object.fromEntries(selectors.map(selector=>[selector,panel.querySelectorAll(selector).length]));
-          const nodesReady=selectors.every(selector=>tab==='agents'&&selector.includes('aitx-agent-card')?counts[selector]===5:counts[selector]>0);
+          const nodesReady=selectors.every(selector=>counts[selector]>0);
           const requiredNodes=selectors.flatMap(selector=>Array.from(panel.querySelectorAll(selector)));
           const active=panel.classList.contains('active');
           const visible=!panel.hidden&&style.display!=='none'&&style.visibility!=='hidden'&&panel.getClientRects().length>0;
@@ -168,11 +167,10 @@ def worker(language: str, tab: str) -> int:
             page.wait_for_timeout(1000)
             switched_path = page.evaluate("location.pathname")
             result["language_switch"].update({"pointer": pointer, "switched_path": switched_path, "passed": pointer.get("clicked") and switched_path == expected_other})
-        if tab == "agents":
-            pointer_click(page, ".i10k-tabs [data-tab='overview']")
-            result["tournament_cta"] = click_and_verify(page, ".agents-wide [data-tab='agents']", "agents")
-        else:
-            result["tournament_cta"] = {"not_applicable": True, "passed": True}
+        result["tournament_cta"] = {
+            "expected_absent": True,
+            "passed": page.locator('[data-tab="agents"],[data-panel="agents"],a[href="#agents"],#agents-preview,#agent-cards').count() == 0,
+        }
         result["passed"] = bool(
             result["data"].get("loaded")
             and result["navigation_passed"]
@@ -236,7 +234,6 @@ def main() -> int:
     for language in PAGES:
         language_workers = [workers[(language, tab)] for tab in TABS]
         overview = workers[(language, "overview")]
-        agents = workers[(language, "agents")]
         result = {
             "language": language,
             "url": PAGES[language],
@@ -247,7 +244,7 @@ def main() -> int:
             "tabs": [item.get("top", {"tab": item.get("tab"), "passed": False}) for item in language_workers],
             "sidebar_tabs": [item.get("sidebar", {"tab": item.get("tab"), "passed": False}) for item in language_workers],
             "language_switch": overview.get("language_switch", {}),
-            "tournament_cta": agents.get("tournament_cta", {}),
+            "tournament_cta": overview.get("tournament_cta", {}),
             "console_errors": [error for item in language_workers for error in item.get("console_errors", [])],
             "page_errors": [error for item in language_workers for error in item.get("page_errors", [])],
             "critical_request_failures": [error for item in language_workers for error in item.get("critical_request_failures", [])],

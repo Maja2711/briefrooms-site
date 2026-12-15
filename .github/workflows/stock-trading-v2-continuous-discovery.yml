@@ -50,7 +50,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: stock-trading-v2-research-writer
+  group: ${{ github.event_name == 'push' && 'stock-trading-v2-research-writer-validation' || 'stock-trading-v2-research-writer' }}
   cancel-in-progress: false
 
 jobs:
@@ -78,7 +78,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: stock-trading-v2
-          fetch-depth: 0
+          fetch-depth: 2
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -145,7 +145,7 @@ jobs:
       - name: Read current canonical portfolio and policy from main without merging main
         run: |
           set -euo pipefail
-          git fetch origin main
+          git fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
           rm -f /tmp/stock-trading-v2-production-portfolio.json /tmp/stock-trading-v2-production-policy.json /tmp/briefrooms-event-intelligence.json
           if git cat-file -e "origin/main:data/investments/stock_trading_portfolio.json" 2>/dev/null; then
             git show "origin/main:data/investments/stock_trading_portfolio.json" > /tmp/stock-trading-v2-production-portfolio.json
@@ -302,17 +302,19 @@ jobs:
               frontier_path=Path(f'data/investments/stock_trading_v2_frontier/{market}.json')
               evidence_path=Path(f'data/investments/stock_trading_v2_evidence/{market}.json')
               fundamentals_path=Path(f'data/investments/stock_trading_v2_fundamentals/{market}.json')
-              if fundamentals_path.exists():
-                  fundamentals=json.loads(fundamentals_path.read_text(encoding='utf-8'))
-                  validate_fundamentals(fundamentals)
-                  assert fundamentals['source_frontier_sha256'] == frontier['frontier_sha256']
               opportunity_path=Path(f'data/investments/stock_trading_v2_opportunity/{market}.json')
               if not frontier_path.exists():
+                  assert not any(path.exists() for path in (fundamentals_path, evidence_path, opportunity_path)), f'{market}: orphan derived artifacts without frontier'
                   continue
               frontier=json.loads(frontier_path.read_text(encoding='utf-8'))
               validate_frontier(frontier)
               assert frontier['global_selection_cutoff'] is None
               assert frontier['governance']['production_decision_influence'] is False
+              # Each market must validate against its own loaded frontier.
+              if fundamentals_path.exists():
+                  fundamentals=json.loads(fundamentals_path.read_text(encoding='utf-8'))
+                  validate_fundamentals(fundamentals)
+                  assert fundamentals['source_frontier_sha256'] == frontier['frontier_sha256']
               if market == 'us':
                   from scripts.briefrooms_market_relationship_trigger import load_config as load_trigger_config, validate_snapshot as validate_trigger_snapshot
                   from scripts.briefrooms_trigger_deep_belief import validate_snapshot as validate_trigger_deep_belief_snapshot
@@ -424,14 +426,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: stock-trading-v2
-          fetch-depth: 0
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Read main trial registrations and native input data only
         run: |
           set -euo pipefail
-          git fetch origin main
+          git fetch --depth=1 origin +refs/heads/main:refs/remotes/origin/main
           git show origin/main:data/investments/stock_trading_component_trials.json > /tmp/stock-trading-trials.json
           mkdir -p /tmp/stock-trading-native
           if git cat-file -e origin/main:data/investments/stock_trading_v2_production_replay_frames 2>/dev/null; then

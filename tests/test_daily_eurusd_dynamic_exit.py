@@ -50,77 +50,81 @@ class DailyEURUSDDynamicExitTests(unittest.TestCase):
         self.assertEqual(upgraded["expires_at"], "2026-08-25T12:00:00Z")
         self.assertEqual(upgraded["dynamic_exit_policy"], "R_PACE_V1")
 
-    def test_profit_is_protected_after_meaningful_giveback_and_adverse_momentum(self):
+    def test_generic_profit_giveback_without_h1_confirmation_holds(self):
         bars = [
             bar(0, 1.1000),
             bar(3, 1.1070, high=1.1080),
             bar(5, 1.1060),
             bar(6, 1.1035),
         ]
-        trade = v14.evaluate_position(position("LONG"), bars, bars[-1].timestamp)
-        self.assertIsNotNone(trade)
-        self.assertEqual(trade["exit_reason"], "DYNAMIC_PROFIT_EXIT")
-        self.assertGreater(trade["r_multiple"], 0.0)
-        self.assertGreaterEqual(trade["monitor"]["dynamic_exit"]["giveback_r"], 0.25)
+        pos = v14.normalize_position(position("LONG"))
+        diag = v14.dynamic_exit_diagnostics(pos,bars,bars[-1].timestamp)
+        self.assertGreaterEqual(diag["giveback_r"], 0.25)
+        self.assertGreater(diag["current_r"],0)
+        self.assertIsNone(v14.evaluate_position(pos,bars,bars[-1].timestamp))
 
-    def test_losing_long_is_cut_before_stop_when_pace_deteriorates(self):
+    def test_losing_long_without_h1_confirmation_holds(self):
         bars = [
             bar(0, 1.1000),
             bar(3, 1.0990),
             bar(5, 1.0980),
             bar(6, 1.0960),
         ]
-        trade = v14.evaluate_position(position("LONG"), bars, bars[-1].timestamp)
-        self.assertIsNotNone(trade)
-        self.assertEqual(trade["exit_reason"], "DYNAMIC_RISK_EXIT")
-        self.assertGreater(trade["r_multiple"], -1.0)
+        pos = v14.normalize_position(position("LONG"))
+        diag = v14.dynamic_exit_diagnostics(pos,bars,bars[-1].timestamp)
+        self.assertLessEqual(diag["current_r"],v14.LOSS_CONTAINMENT_R)
+        self.assertGreater(diag["current_r"],-1.0)
+        self.assertIsNone(v14.evaluate_position(pos,bars,bars[-1].timestamp))
 
-    def test_losing_short_is_cut_symmetrically_before_stop(self):
+    def test_losing_short_without_h1_confirmation_holds(self):
         bars = [
             bar(0, 1.1000),
             bar(3, 1.1010),
             bar(5, 1.1020),
             bar(6, 1.1040),
         ]
-        trade = v14.evaluate_position(position("SHORT"), bars, bars[-1].timestamp)
-        self.assertIsNotNone(trade)
-        self.assertEqual(trade["exit_reason"], "DYNAMIC_RISK_EXIT")
-        self.assertGreater(trade["r_multiple"], -1.0)
+        pos = v14.normalize_position(position("SHORT"))
+        diag = v14.dynamic_exit_diagnostics(pos,bars,bars[-1].timestamp)
+        self.assertLessEqual(diag["current_r"],v14.LOSS_CONTAINMENT_R)
+        self.assertGreater(diag["current_r"],-1.0)
+        self.assertIsNone(v14.evaluate_position(pos,bars,bars[-1].timestamp))
 
-    def test_dynamic_risk_exit_has_no_four_hour_age_gate(self):
+    def test_pace_deterioration_before_four_hours_not_structural_invalidation(self):
         bars = [
             bar(0, 1.1000),
             bar(1.0, 1.1010),
             bar(2.0, 1.1030),
             bar(3.0, 1.1040),
         ]
-        trade = v14.evaluate_position(position("SHORT"), bars, bars[-1].timestamp)
-        self.assertIsNotNone(trade)
-        self.assertEqual(trade["exit_reason"], "DYNAMIC_RISK_EXIT")
-        self.assertLess(trade["monitor"]["dynamic_exit"]["age_hours"], 4.0)
+        pos = v14.normalize_position(position("SHORT"))
+        diag = v14.dynamic_exit_diagnostics(pos,bars,bars[-1].timestamp)
+        self.assertLess(diag["age_hours"],4.0)
+        self.assertLessEqual(diag["current_r"],v14.LOSS_CONTAINMENT_R)
+        self.assertIsNone(v14.evaluate_position(pos,bars,bars[-1].timestamp))
 
-    def test_dynamic_risk_exit_has_no_first_hour_age_gate(self):
+    def test_first_hour_pace_deterioration_not_structural_invalidation(self):
         bars = [
             bar(0, 1.1000),
             bar(0.20, 1.1010),
             bar(0.40, 1.1040),
         ]
-        trade = v14.evaluate_position(position("SHORT"), bars, bars[-1].timestamp)
-        self.assertIsNotNone(trade)
-        self.assertEqual(trade["exit_reason"], "DYNAMIC_RISK_EXIT")
-        self.assertLess(trade["monitor"]["dynamic_exit"]["age_hours"], 1.0)
+        pos = v14.normalize_position(position("SHORT"))
+        diag = v14.dynamic_exit_diagnostics(pos,bars,bars[-1].timestamp)
+        self.assertLess(diag["age_hours"],1.0)
+        self.assertLessEqual(diag["current_r"],v14.LOSS_CONTAINMENT_R)
+        self.assertIsNone(v14.evaluate_position(pos,bars,bars[-1].timestamp))
 
-    def test_large_edge_giveback_can_close_after_crossing_breakeven(self):
+    def test_large_edge_giveback_without_h1_confirmation_is_diagnostic(self):
         bars = [
             bar(0, 1.1000),
             bar(1.5, 1.0930, low=1.0920),
             bar(2.5, 1.1010, high=1.1015),
         ]
-        trade = v14.evaluate_position(position("SHORT"), bars, bars[-1].timestamp)
-        self.assertIsNotNone(trade)
-        self.assertEqual(trade["exit_reason"], "DYNAMIC_EDGE_GIVEBACK_EXIT")
-        self.assertGreaterEqual(trade["monitor"]["dynamic_exit"]["mfe_r"], 0.5)
-        self.assertGreaterEqual(trade["monitor"]["dynamic_exit"]["giveback_r"], 0.5)
+        pos = v14.normalize_position(position("SHORT"))
+        diag = v14.dynamic_exit_diagnostics(pos,bars,bars[-1].timestamp)
+        self.assertGreaterEqual(diag["mfe_r"],0.5)
+        self.assertGreaterEqual(diag["giveback_r"],0.5)
+        self.assertIsNone(v14.evaluate_position(pos,bars,bars[-1].timestamp))
 
     def test_soft_24h_horizon_extends_when_hold_economics_remain_positive(self):
         bars = [

@@ -144,13 +144,14 @@ test('genuine invalid chronology remains withheld', async () => {
   assert.equal(eurCard(app),'');
   assert.match(app.innerHTML,/exit_before_entry/);
 });
-test('WES overlay cannot replace closed EURUSD direction or status', () => {
+test('WES overlay cannot replace closed, open or flat execution-only cards', () => {
   let touched = false;
-  const card = {getAttribute:()=> 'closed',querySelector:()=>{touched=true;throw Error('closed card mutated');}};
+  let state = 'closed';
+  const card = {getAttribute:()=> state,querySelector:()=>{touched=true;throw Error('execution-only card mutated');}};
   let listener;
   vm.runInNewContext(fs.readFileSync(path.join(ROOT,'scripts/investments-wes-public.js'),'utf8'), {
     window:{BR_WEEKLY:{lang:'pl'}},document:{querySelectorAll:()=>[card],addEventListener:(_,fn)=>{listener=fn;}}
   });
-  listener({detail:{instruments:[{wes_status:'no_trade_monitoring_trigger'}]}});
+  for (state of ['closed', 'open', 'flat']) listener({detail:{instruments:[{wes_status:'no_trade_monitoring_trigger'}]}});
   assert.equal(touched,false);
 });

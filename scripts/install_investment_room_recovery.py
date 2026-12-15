@@ -6,6 +6,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+try:
+    from finalize_portfolio_10k_html import finalize_text
+except ImportError:
+    from scripts.finalize_portfolio_10k_html import finalize_text
+
 ROOT = Path(__file__).resolve().parents[1]
 PL_PAGE = ROOT / "pl" / "inwestycje" / "portfel-10k.html"
 EN_PAGE = ROOT / "en" / "investing" / "portfolio-10k.html"
@@ -48,15 +53,11 @@ def patch_page(source: str, *, language: str) -> str:
         raise RuntimeError(f"{language} investment page has no closing body tag")
 
     scripts = [
-        ASSETS["tournament"],
-        ASSETS["readiness"],
-        ASSETS["profiles"],
-        ASSETS["summary"],
         ASSETS["nav_order"],
     ]
     if language == "en":
         scripts.append(ASSETS["en_recovery"])
-    return source.replace("</body>", "".join(scripts) + "</body>", 1)
+    return finalize_text(source.replace("</body>", "".join(scripts) + "</body>", 1))
 
 
 def process(path: Path, language: str) -> bool:

@@ -67,6 +67,22 @@ class WesV5AuditSealTests(unittest.TestCase):
             "head_record_hash": None,
         }), encoding="utf-8")
 
+    def test_public_no_trade_quarantine_is_exact_and_keeps_other_errors_fatal(self):
+        row = {"week_id":"2026-W46","instrument_id":"eurusd",
+               "public_status":"no_trade_invalid_settlement",
+               "reason_code":"exit_before_entry",
+               "recorded_entry_at":"2026-11-13T23:02:32+01:00",
+               "invalid_exit_at":"2026-11-13T22:00:00+01:00",
+               "resolution":"publication_no_trade_only_immutable_history_retained"}
+        issue = {"error":"exit_before_entry","entry_captured_at":row["recorded_entry_at"],
+                 "exit_captured_at":row["invalid_exit_at"]}
+        self.assertEqual(row,audit.quarantine_index({"records":[row]})[("2026-W46","eurusd")])
+        self.assertTrue(audit.quarantine_matches(row,[issue]))
+        self.assertFalse(audit.quarantine_matches(row,[{**issue,"exit_captured_at":"2026-11-13T21:59:00+01:00"}]))
+        self.assertFalse(audit.quarantine_matches(row,[issue,{"error":"result_percent_mismatch"}]))
+        self.assertFalse(audit.quarantine_matches(row,[{"error":"closed_missing_exit"}]))
+        self.assertFalse(audit.quarantine_matches({**row,"reason_code":"unknown"},[issue]))
+
     def test_audit_blocks_historical_leg_drift_after_seal(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

@@ -10,7 +10,7 @@ import time as monotonic_time
 from contextlib import contextmanager
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from zoneinfo import ZoneInfo
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -80,15 +80,19 @@ CLOCK_HORIZON_LABELS = {3:"3H", 12:"12H", 24:"24H", 72:"3D", 120:"5D"}
 SESSION_HORIZON_LABELS = {3:"0.125S", 12:"0.5S", 24:"1S", 72:"3S", 120:"5S"}
 PRODUCTION_POLICY_PATH = SCRIPT_DIR.parent / "data" / "investments" / "belief_core_production_overrides.json"
 
-# Live market APIs can publish the current partial bar a second or two after the
-# workflow captures its cycle clock. Treat only that tiny same-cycle skew as
-# contemporaneous. Larger future timestamps remain untouched and are still
-# rejected by BeliefAuditor as look-ahead.
+# Keep the tiny skew tolerance for deterministic callers without a receipt clock.
+# Real live cycles instead pass their independently measured receipt time; the
+# BeliefAuditor still rejects genuinely future-dated evidence.
 LIVE_INGEST_CLOCK_SKEW_SECONDS = 5.0
 
 
-def bounded_live_recompute_time(cycle_now: datetime, evidence: Sequence[Any]) -> datetime:
+def bounded_live_recompute_time(cycle_now: datetime, evidence: Sequence[Any], *, received_at: Optional[datetime] = None) -> datetime:
     base = parse_time(cycle_now)
+    if received_at is not None:
+        # In a real live cycle use the independently measured receipt clock.
+        # Network collection can take longer than five seconds. Never derive
+        # a live decision clock from an evidence timestamp, even if it is close.
+        return max(base, parse_time(received_at))
     out = base
     for item in evidence:
         raw = getattr(item, "observed_at", None)
@@ -776,7 +780,8 @@ def verify_due(core: BeliefCore, client: YahooChartClient, now: datetime,
     return count
 
 
-def run_cycle(state_dir: Path, now: datetime, client: YahooChartClient) -> Dict[str, Any]:
+def run_cycle(state_dir: Path, now: datetime, client: YahooChartClient, *,
+              live_clock: Optional[Callable[[], datetime]] = None) -> Dict[str, Any]:
     if TRADE_EXECUTION_ENABLED or POLICY_OUTPUT_ENABLED or AUTOMATIC_TUNING_ENABLED:
         raise RuntimeError("Belief Core live adapter safety invariant violated")
     timings: Dict[str, float] = {}
@@ -865,6 +870,8 @@ def run_cycle(state_dir: Path, now: datetime, client: YahooChartClient) -> Dict[
                 observation_count += append_observations(state_dir, ois_result.observations)
             if ois_result.evidence:
                 core.ingest(ois_result.evidence)
+                if live_clock:
+                    now = bounded_live_recompute_time(now, ois_result.evidence, received_at=live_clock())
                 core.recompute(now)
                 evidence_count += len(ois_result.evidence)
                 adapter_counts["fed_ecb_ois_forward"] = {
@@ -891,7 +898,7 @@ def run_cycle(state_dir: Path, now: datetime, client: YahooChartClient) -> Dict[
             observation_count += append_observations(state_dir, asset_result.observations)
             if asset_result.evidence:
                 core.ingest(asset_result.evidence)
-                now = bounded_live_recompute_time(now, asset_result.evidence)
+                now = bounded_live_recompute_time(now, asset_result.evidence, received_at=live_clock() if live_clock else None)
                 core.recompute(now)
                 core.save()
             evidence_count += len(asset_result.evidence)
@@ -924,9 +931,9 @@ def run_cycle(state_dir: Path, now: datetime, client: YahooChartClient) -> Dict[
                 # on selected world/forecast slots, allowing Daily EURUSD to consume a
                 # freshly packaged but stale belief projection and fall to artificial
                 # 50/0 NO_TRADE. Recompute on every successful market ingest.
-                # Bound sub-five-second provider/runtime clock skew without weakening
-                # the auditor's rejection of genuinely future-dated evidence.
-                now = bounded_live_recompute_time(now, evidence)
+                # Use the actual receipt time for live collection, not the cycle-start
+                # timestamp or timestamps claimed by incoming evidence.
+                now = bounded_live_recompute_time(now, evidence, received_at=live_clock() if live_clock else None)
                 core.recompute(now)
                 evidence_count += len(evidence)
                 adapter_counts.update(payload["adapter_counts"])
@@ -1013,7 +1020,8 @@ def main() -> int:
     parser.add_argument("--now", help="ISO timestamp override for deterministic testing/manual replay")
     args = parser.parse_args()
     now = parse_time(args.now) if args.now else datetime.now(timezone.utc)
-    status = run_cycle(Path(args.state_dir), now, YahooChartClient())
+    status = run_cycle(Path(args.state_dir), now, YahooChartClient(),
+                       live_clock=None if args.now else lambda: datetime.now(timezone.utc))
     print(json.dumps(status, indent=2, sort_keys=True))
     return 0
 

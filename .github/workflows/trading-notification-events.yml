@@ -26,7 +26,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: trading-notification-events
+  # Read-only PR validation must not compete with the production writer queue.
+  group: ${{ github.event_name == 'pull_request' && format('trading-notification-pr-{0}', github.event.pull_request.number) || 'trading-notification-events' }}
   cancel-in-progress: false
 
 jobs:
@@ -36,7 +37,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # PR validation is read-only: only the candidate and its parent are needed.
+          # Keep the production writer's existing full-history rebase contract.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

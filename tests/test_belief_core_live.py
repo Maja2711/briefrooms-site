@@ -126,6 +126,22 @@ class BeliefCoreLiveTest(unittest.TestCase):
         mixed = bounded_live_recompute_time(cycle, [tiny, far])
         self.assertEqual(mixed, datetime(2026, 10, 8, 9, 28, 48, tzinfo=utc))
 
+    def test_live_receipt_clock_accepts_slow_collection_but_never_future_evidence(self) -> None:
+        utc = ZoneInfo("UTC")
+        cycle = datetime(2026, 12, 8, 18, 2, 0, tzinfo=utc)
+        received = cycle + timedelta(seconds=16)
+
+        class E:
+            def __init__(self, observed_at):
+                self.observed_at = observed_at
+
+        observed_during_fetch = E("2026-12-08T18:02:10Z")
+        genuinely_future = E("2026-12-08T18:02:18Z")
+        self.assertEqual(received, bounded_live_recompute_time(
+            cycle, [observed_during_fetch, genuinely_future], received_at=received))
+        self.assertEqual(cycle, bounded_live_recompute_time(
+            cycle, [observed_during_fetch], received_at=cycle - timedelta(seconds=1)))
+
     def test_floor_half_hour(self) -> None:
         self.assertEqual(floor_half_hour(datetime(2026,8,18,10,7,tzinfo=NY)).time(), time(10,0))
         self.assertEqual(floor_half_hour(datetime(2026,8,18,10,37,tzinfo=NY)).time(), time(10,30))

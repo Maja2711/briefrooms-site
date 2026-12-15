@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { chromium } from 'playwright';
 
 const baseUrl = process.env.AUDIT_BASE_URL || 'http://127.0.0.1:8000';
-const tabs = ['overview', 'portfolio', 'benchmark', 'agents', 'projections', 'rules', 'brace', 'analytics', 'history'];
+const tabs = ['overview', 'portfolio', 'benchmark', 'projections', 'rules', 'brace', 'analytics', 'history'];
 const expectedNav = ['news', 'investing', 'health', 'science', 'geopolitics', 'about'];
 const pages = [
   { lang: 'pl', path: '/pl/inwestycje/portfel-10k.html' },

@@ -3,8 +3,7 @@
 
   const lang=(document.documentElement.lang||'pl').toLowerCase().startsWith('en')?'en':'pl';
   const copy=lang==='pl'?{
-    eyebrow:'Najnowsze briefy',
-    heading:'Co dziś naprawdę ma znaczenie',
+    heading:'Najnowsze briefy',
     lab:'BriefRooms Lab — modele, testy i wyniki',
     shareTitle:'BriefRooms Ci się przydał? Podaj dalej.',
     shareText:'Krótkie briefy, konkretne źródła i mniej informacyjnego szumu.',
@@ -12,8 +11,7 @@
     engineStock:'BriefRooms Stock Trading · OPEN',
     thoughtLabel:'Myśl AXIOM-a'
   }:{
-    eyebrow:'Latest briefs',
-    heading:'What really matters today',
+    heading:'Latest briefs',
     lab:'BriefRooms — Lab, models, tests and results',
     shareTitle:'Found BriefRooms useful? Share it.',
     shareText:'Concise briefs, concrete sources and less information noise.',
@@ -41,18 +39,21 @@
     const style=document.createElement('style');
     style.id='home-intelligence-layout-style';
     style.textContent=[
-      '.home-intelligence-eyebrow{display:block;margin:0 0 7px;color:#75eee5;font-size:10px;font-weight:950;letter-spacing:.08em;text-transform:uppercase}',
-      '.home-intelligence-promise{max-width:760px;margin:10px 0 0;color:#9fb2c8;font-size:13px;line-height:1.5}',
-      '.main-head{position:relative}',
-      '.axiom-thought{position:absolute;top:28px;right:0;width:min(440px,46%);text-align:right;pointer-events:none;z-index:2}',
+      '.main-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);column-gap:28px;row-gap:10px;padding:26px 0 18px;align-items:start}',
+      '.main-head > *{min-width:0;grid-column:1/-1}',
+      '.main-head > #updated-at{grid-column:1;grid-row:1;justify-self:start;align-self:end;margin:0;font-weight:650}',
+      '.main-head > .section-head{grid-column:1;grid-row:2;margin:0;align-self:start}',
+      '.main-head .section-head h1{font-size:clamp(26px,2.6vw,36px);font-weight:750;letter-spacing:-.035em;line-height:1.15}',
+      '.main-head > .axiom-thought{grid-column:2;grid-row:1/span 2;position:static;min-width:0;margin:0;align-self:center;padding-left:18px;border-left:1px solid rgba(142,197,255,.22);text-align:left}',
+      '.main-head > #home-market-signal{grid-column:1/-1;grid-row:auto;margin-top:4px}',
       '.axiom-thought blockquote{margin:0}',
-      '.axiom-thought__quote{margin:0;color:#8EC5FF;font-size:14px;font-weight:650;line-height:1.48;font-style:italic;text-wrap:balance;text-shadow:0 1px 12px rgba(0,0,0,.18)}',
-      '.axiom-thought__signature{display:flex;justify-content:flex-end;align-items:baseline;gap:7px;margin-top:7px;font-style:normal}',
+      '.axiom-thought__quote{margin:0;color:#8EC5FF;font-size:14px;font-weight:550;line-height:1.55;font-style:italic;overflow-wrap:anywhere}',
+      '.axiom-thought__signature{display:flex;justify-content:flex-start;align-items:baseline;gap:7px;margin-top:7px;font-style:normal}',
       '.axiom-thought__signature strong{color:#8ffff6;font-size:10px;font-weight:950;letter-spacing:.08em}',
       '.axiom-thought__signature small{color:#7f93a8;font-size:9px;letter-spacing:.02em}',
       '.br-share-strip.br-share-strip--footer{margin:30px 0 0}',
-      '@media(max-width:1240px){.axiom-thought{position:static;width:auto;max-width:680px;margin:0 0 16px auto;text-align:left}.axiom-thought__signature{justify-content:flex-start}}',
-      '@media(max-width:680px){.home-intelligence-promise{font-size:12px}.axiom-thought{margin:0 0 14px}.axiom-thought__quote{font-size:13px}.br-share-strip.br-share-strip--footer{margin-top:22px}}'
+      '@media(max-width:1100px){.main-head{grid-template-columns:minmax(0,1fr);row-gap:14px}.main-head > #updated-at,.main-head > .section-head,.main-head > .axiom-thought{grid-column:1;grid-row:auto}.main-head > .axiom-thought{padding-left:14px}}',
+      '@media(max-width:680px){.main-head{padding-top:20px;row-gap:12px}.main-head .section-head h1{font-size:26px}.axiom-thought__quote{font-size:13px}.br-share-strip.br-share-strip--footer{margin-top:22px}}'
     ].join('');
     document.head.appendChild(style);
   }
@@ -62,13 +63,8 @@
     const heading=box&&box.querySelector('h1');
     if(!box||!heading)return;
     setText(heading,copy.heading);
-    let eyebrow=box.querySelector('.home-intelligence-eyebrow');
-    if(!eyebrow){
-      eyebrow=document.createElement('span');
-      eyebrow.className='home-intelligence-eyebrow';
-      box.insertBefore(eyebrow,heading);
-    }
-    setText(eyebrow,copy.eyebrow);
+    const eyebrow=box.querySelector('.home-intelligence-eyebrow');
+    if(eyebrow)eyebrow.remove();
     const promise=box.querySelector('.home-intelligence-promise');
     if(promise)promise.remove();
   }

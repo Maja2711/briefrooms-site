@@ -231,7 +231,7 @@ def _investment_editorial_sections(inputs: dict, views: dict, engines: list,
     pce = float(inputs["pce_yoy_pct"])
     ten = float(inputs["us_10y_pct"])
     oil = float(inputs["brent_usd_bbl"])
-    momentum = inputs.get("spx_futures_20d_return_pct")
+    momentum = inputs.get("spx_index_20d_return_pct")
     one = views["1M"]["bias"]
     six = views["6M"]["bias"]
     twelve = views["12M"]["bias"]
@@ -283,7 +283,7 @@ def _investment_editorial_sections(inputs: dict, views: dict, engines: list,
         f"Economic growth of {gdp:+.2f}% does not by itself indicate an activity collapse, "
         f"but core inflation at {core:.2f}% and the 10-year yield at {ten:.2f}% constrain equity valuation multiples. "
         "A stronger upside case would require less inflation pressure or verified earnings improvement.",
-        ["GDPC1", "PCEPILFE", "DGS10"] + (["WES"] if momentum is not None else []))
+        ["GDPC1", "PCEPILFE", "DGS10"] + (["SP500"] if momentum is not None else []))
 
     if gdp >= 2 and core >= 2.7:
         growth_pl = ("Gospodarka rośnie na tyle szybko, że wspiera potencjał przychodów spółek, "
@@ -384,29 +384,29 @@ def _investment_editorial_sections(inputs: dict, views: dict, engines: list,
                    "so there is no new one-month directional call. The investor risk view "
                    "is limited to verified macro data.")
     elif momentum <= -3:
-        tech_pl = (f"S&P 500 futures straciły {abs(momentum):.2f}% w 20 sesjach. "
+        tech_pl = (f"Indeks S&P 500 stracił {abs(momentum):.2f}% w 20 sesjach. "
                    "To sygnał osłabienia rynku i ryzyka dalszych przecen w 1M; "
                    "sam spadek nie pozwala jednak wskazać dna ani ceny odbicia. "
                    "Poprawa impetu byłaby pierwszym warunkiem ograniczenia tej ostrożności.")
-        tech_en = (f"S&P 500 futures fell {abs(momentum):.2f}% over 20 sessions. "
+        tech_en = (f"The S&P 500 cash index fell {abs(momentum):.2f}% over 20 sessions. "
                    "This indicates a weaker market and further near-term drawdown risk; "
                    "it does not identify a bottom or rebound price. "
                    "Improving momentum would be the first condition for reducing caution.")
     elif momentum >= 3:
-        tech_pl = (f"S&P 500 futures wzrosły {momentum:.2f}% w 20 sesjach. "
+        tech_pl = (f"Indeks S&P 500 wzrósł {momentum:.2f}% w 20 sesjach. "
                    "Rynek ma dodatni impuls krótkoterminowy, co poprawia szanse odbicia, "
                    "lecz przy wysokim koszcie kapitału nie oznacza automatycznie trwałego trendu 6M/12M.")
-        tech_en = (f"S&P 500 futures gained {momentum:.2f}% over 20 sessions. "
+        tech_en = (f"The S&P 500 cash index gained {momentum:.2f}% over 20 sessions. "
                    "Positive short-term momentum improves rebound conditions, "
                    "but at elevated funding costs it does not establish a durable 6M/12M bull market.")
     else:
-        tech_pl = (f"Zmiana S&P 500 futures w 20 sesjach wynosi {momentum:+.2f}%. "
+        tech_pl = (f"Zmiana indeksu S&P 500 w 20 sesjach wynosi {momentum:+.2f}%. "
                    "Impuls cenowy nie daje jednoznacznego przełomu. "
                    "Dopiero trwalsza poprawa cen i otoczenia inflacyjnego zwiększyłaby wiarygodność wzrostowego scenariusza.")
-        tech_en = (f"S&P 500 futures changed {momentum:+.2f}% over 20 sessions. "
+        tech_en = (f"The S&P 500 cash index changed {momentum:+.2f}% over 20 sessions. "
                    "Price momentum does not signal a clear breakout. "
                    "Sustained price improvement alongside easier inflation would strengthen the upside case.")
-    refs = ["WES"] if momentum is not None else []
+    refs = ["SP500"] if momentum is not None else []
     if "structural_caution" in flags:
         tech_pl += (" Dane struktury rynku wskazują dodatkowo na podwyższone ryzyko gwałtownych wahań; "
                     "wzmacnia to potrzebę ostrożnej interpretacji krótkiego terminu, ale nie jest osobną prognozą spadku.")
@@ -428,7 +428,7 @@ def _investment_editorial_sections(inputs: dict, views: dict, engines: list,
                        "point to different pressures. We do not claim one will prevail for the S&P 500; "
                        "price persistence, inflation and yields are the relevant checks. "
                        "Overlapping models are not treated as independent votes.")
-        refs = ["GSE", "FSE", "WES"]
+        refs = ["GSE", "FSE", "SP500"]
     elif one == "defensive":
         disagree_pl = ("Co zaneguje ostrożną tezę 1M? Trwała poprawa momentum S&P 500, "
                        "słabnięcie inflacji bazowej i spadek rentowności bez pogorszenia wzrostu. "
@@ -438,7 +438,7 @@ def _investment_editorial_sections(inputs: dict, views: dict, engines: list,
                        "easing core inflation and lower yields without weakening growth. "
                        "There is not enough evidence yet for a durable reversal; "
                        "positive GDP offsets the bearish case but does not establish a market bottom.")
-        refs = ["GDPC1", "PCEPILFE", "DGS10"] + (["WES"] if momentum is not None else [])
+        refs = ["GDPC1", "PCEPILFE", "DGS10"] + (["SP500"] if momentum is not None else [])
     else:
         disagree_pl = ("Warunki zmiany opinii: utrzymująca się presja inflacyjna i wzrost rentowności "
                        "przemawiają za większą ostrożnością; równoczesne schłodzenie inflacji, "
@@ -448,7 +448,7 @@ def _investment_editorial_sections(inputs: dict, views: dict, engines: list,
                        "would argue for more caution; easing inflation with steady growth "
                        "and better momentum would strengthen the upside case. "
                        "Lack of a model disagreement does not validate a forecast.")
-        refs = ["GDPC1", "PCEPILFE", "DGS10"] + (["WES"] if momentum is not None else [])
+        refs = ["GDPC1", "PCEPILFE", "DGS10"] + (["SP500"] if momentum is not None else [])
     _add_section(sections, "disagreements", disagree_pl, disagree_en, refs)
     return sections
 
@@ -473,7 +473,7 @@ def enrich_monthly_snapshot(snapshot: dict, today: date, data_dir: Path, previou
     bias = lambda horizon, lang: LABELS[lang][views[horizon]["bias"]]
     engine_flags = [x["risk_flag"] for x in engines if x.get("risk_flag")]
     has_caution = bool(engine_flags)
-    market = inputs.get("spx_futures_20d_return_pct")
+    market = inputs.get("spx_index_20d_return_pct")
     conflicts = []
     gse = next(e for e in engines if e["id"] == "GSE")
     if gse.get("risk_flag") == "geopolitical_caution" and market is not None and market >= 3:
@@ -481,6 +481,18 @@ def enrich_monthly_snapshot(snapshot: dict, today: date, data_dir: Path, previou
     if "structural_caution" in engine_flags and views["6M"]["bias"] == "mild_positive":
         conflicts.append("positive_macro_vs_structural_risk")
     sections = _investment_editorial_sections(inputs, views, engines, fundamentals, conflicts)
+    # The 20-session market stance is sourced to dated cash-index closes,
+    # never the possibly older WES forecast freeze.
+    spot = snapshot.get("spx_index_20d_observation")
+    if spot:
+        span_pl = (f"Okres pomiaru: {spot['start_date']}–{spot['end_date']} "
+                   f"({spot['start_close']:.2f} → {spot['end_close']:.2f} pkt; 20 pełnych sesji).")
+        span_en = (f"Measurement window: {spot['start_date']}–{spot['end_date']} "
+                   f"({spot['start_close']:.2f} → {spot['end_close']:.2f} points; 20 completed sessions).")
+        for part in sections:
+            if part["id"] == "tactical_and_models":
+                part["pl"] += " " + span_pl
+                part["en"] += " " + span_en
     scenarios = [
         {"id": "base", "probability": None,
          "pl": f"Scenariusz bazowy dla S&P 500: 1M {LABELS['pl'][views['1M']['bias']]}, 6M {LABELS['pl'][views['6M']['bias']]}, 12M {LABELS['pl'][views['12M']['bias']]}. "
@@ -514,9 +526,9 @@ def enrich_monthly_snapshot(snapshot: dict, today: date, data_dir: Path, previou
         {"id": "ten_year", "source_id": "DGS10", "threshold": 4.5,
          "pl": "UST 10Y trwale poniżej 4,5% bez osłabienia PKB: korzystniejszy koszt kapitału mógłby pomóc mnożnikom P/E.",
          "en": "10-year yield sustainably below 4.5% without weaker GDP: a better cost of capital could support P/E multiples."},
-        {"id": "momentum", "source_id": "WES", "threshold": 3.0,
-         "pl": "Momentum S&P 500 futures powyżej +3% za 20 sesji: mocniejszy argument za odzyskiwaniem trendu wzrostowego w 1M.",
-         "en": "S&P 500 futures 20-session momentum above +3%: stronger evidence for renewed near-term upward trend."},
+        {"id": "momentum", "source_id": "SP500", "threshold": 3.0,
+         "pl": "Momentum indeksu S&P 500 powyżej +3% za 20 sesji: mocniejszy argument za odzyskiwaniem trendu wzrostowego w 1M.",
+         "en": "S&P 500 cash index 20-session momentum above +3%: stronger evidence for renewed near-term upward trend."},
     ]
     changes = []
     if isinstance(previous, dict) and previous.get("month", "") < snapshot["month"]:

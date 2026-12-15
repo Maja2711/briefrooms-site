@@ -8,7 +8,7 @@
       updated: 'Aktualizacja', summary: 'Podsumowanie', current: 'Wybrany tydzień',
       open: 'Cena otwarcia', entryTarget: 'Cena docelowa wejścia', close: 'Cena zamknięcia', price: 'Cena teraz', lastPrice: 'Ostatni dostępny kurs', priceTime: 'Stan na',
       status: 'Status', pnl: 'Wynik', notional: 'Nominał', sl: 'Stop Loss', tp: 'Take Profit',
-      rr: 'Risk/Reward', closed: 'zamknięta', active: 'otwarta pozycja', neutral: 'bez pozycji',
+      rr: 'Risk/Reward', closed: 'zamknięta', active: 'otwarta pozycja', neutral: 'bez pozycji', flat: 'Brak otwartej pozycji',
       planned: 'oczekuje na otwarcie', history: 'Historia pozycji', week: 'Tydzień',
       instrument: 'Instrument', position: 'Pozycja', result: 'Wynik', points: 'pkt',
       stale: 'Dane rynkowe są opóźnione. Pokazujemy ostatnią zapisaną cenę wraz z godziną jej aktualizacji.',
@@ -17,14 +17,14 @@
       correctedNoTrade: 'NO TRADE', correctedResult: 'Wynik rozliczenia nieważny',
       auditText: 'Rekord nie przeszedł kontroli spójności.', previousResult: 'Poprzedni wynik',
       total: 'Łączny wynik zamkniętych pozycji', wins: 'Zyskowne / stratne',
-      next: 'następny tydzień', settled: 'wynik historyczny',
+      next: 'następny tydzień', settled: 'wynik historyczny', carriedFrom: 'pozycja z', ledgerPending: 'Dane bieżącego tygodnia są chwilowo niedostępne — pokazujemy ostatnie potwierdzone pozycje.', sourcePending: 'Stan pozycji do potwierdzenia', sourcePendingText: 'Silnik wskazuje pozycję z poprzedniego tygodnia. Oczekujemy na jej rekord źródłowy.', lastRecorded: 'ostatni potwierdzony zapis',
       legal: 'Treści mają charakter edukacyjny i analityczny. To nie jest rekomendacja inwestycyjna ani porada finansowa.'
     },
     en: {
       updated: 'Updated', summary: 'Summary', current: 'Selected week',
       open: 'Open price', entryTarget: 'Entry target', close: 'Close price', price: 'Price now', lastPrice: 'Last available quote', priceTime: 'As of',
       status: 'Status', pnl: 'Result', notional: 'Notional', sl: 'Stop Loss', tp: 'Take Profit',
-      rr: 'Risk/Reward', closed: 'closed', active: 'open position', neutral: 'no position',
+      rr: 'Risk/Reward', closed: 'closed', active: 'open position', neutral: 'no position', flat: 'No open position',
       planned: 'waiting for entry', history: 'Position history', week: 'Week',
       instrument: 'Instrument', position: 'Position', result: 'Result', points: 'pts',
       stale: 'Market data is delayed. The last stored price is shown together with its update time.',
@@ -33,7 +33,7 @@
       correctedNoTrade: 'NO TRADE', correctedResult: 'Invalid settlement result',
       auditText: 'The record failed the consistency check.', previousResult: 'Previous result',
       total: 'Total closed result', wins: 'Profitable / losing',
-      next: 'next week', settled: 'historical result',
+      next: 'next week', settled: 'historical result', carriedFrom: 'position from', ledgerPending: 'Current-week data is temporarily unavailable — showing the last confirmed positions.', sourcePending: 'Position status pending verification', sourcePendingText: 'The engine reports a prior-week position. Waiting for its source record.', lastRecorded: 'last confirmed record',
       legal: 'Content is educational and analytical. It is not investment advice or financial advice.'
     }
   }[L];
@@ -167,6 +167,11 @@
   function hasClose(item) {
     return executedDir(item) !== 'neutral' && good(item.entry_price) !== null && good(item.exit_price) !== null;
   }
+  function hasOpen(item) {
+    return tradeStatus(item) === 'open' && good(item.entry_price) !== null
+      && good(item.exit_price) === null && parseTime(item.entry_captured_at) !== null
+      && executedDir(item) !== 'neutral';
+  }
   function status(item) {
     const state = tradeStatus(item);
     if (state === 'planned' || state === 'pending' || item.forecast_status === 'scheduled') return T.planned;
@@ -175,8 +180,14 @@
     if (state === 'closed' || hasClose(item)) return T.closed;
     return T.active;
   }
-  function isoWeek(date) {
-    const x = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  // Use the same calendar as the WES backend regardless of the browser's
+  // timezone. Offset calendar dates in UTC so DST and ISO-year rollover agree.
+  function isoWeek(date, offsetWeeks = 0) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(date);
+    const p = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    const x = new Date(Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day) + 7 * offsetWeeks));
     const day = x.getUTCDay() || 7;
     x.setUTCDate(x.getUTCDate() + 4 - day);
     const year = new Date(Date.UTC(x.getUTCFullYear(), 0, 1));
@@ -188,22 +199,16 @@
     if (!response.ok) throw new Error(url);
     return response.json();
   }
-  async function loadWeeks() {
-    const ids = [];
-    const next = new Date();
-    next.setDate(next.getDate() + 7);
-    ids.push(isoWeek(next));
-    for (let i = 0; i < 26; i += 1) {
-      const date = new Date();
-      date.setDate(date.getDate() - i * 7);
-      const id = isoWeek(date);
-      if (!ids.includes(id)) ids.push(id);
-    }
+  async function readWeek(id) {
+    const week = await json(`/data/investments/weekly/${id}.json`);
+    if (week?.week_id !== id || !Array.isArray(week.instruments)) throw new Error(`Invalid weekly ledger: ${id}`);
+    return week;
+  }
+  async function loadWeeks(now) {
+    const ids = Array.from({length: 27}, (_, i) => isoWeek(now, 1 - i));
     const out = [];
-    await Promise.all(ids.map((id) => json(`/data/investments/weekly/${id}.json`)
-      .then((week) => out.push(week)).catch(() => {})));
-    return out.filter((week) => week && week.week_id)
-      .sort((a, b) => String(b.week_id).localeCompare(String(a.week_id)));
+    await Promise.all(ids.map(id => readWeek(id).then(week => out.push(week)).catch(() => {})));
+    return out.sort((a, b) => b.week_id.localeCompare(a.week_id));
   }
   async function loadQuarantine() {
     try { return await json('/data/investments/public_quarantine.json'); }
@@ -329,7 +334,7 @@
     const date = new Date(String((live || {}).updated_at || ''));
     return Number.isNaN(date.getTime()) || Date.now() - date.getTime() > 45 * 60 * 1000;
   }
-  function card(item, live, state) {
+  function card(item, live, state, sourceWeekId = null) {
     const currentRecord = liveRecord(live, item.instrument_id);
     const current = livePrice(live, item.instrument_id);
     const currentTime = fmtTime(liveTimestamp(live, item.instrument_id));
@@ -337,6 +342,10 @@
     const currentLabel = item.instrument_id === 'eurusd' && (currentRecord.fresh !== true || currentSource.includes('fxapi'))
       ? T.lastPrice
       : T.price;
+    if (state.sourceUnavailable) {
+      const sourceLabel = sourceWeekId ? `${label(item)} · ${T.carriedFrom} ${sourceWeekId}` : label(item);
+      return `<article class="card neutral integrity-withheld" data-executed-state="unavailable"><div class="head"><div><p>${esc(sourceLabel)}</p><h3>${esc(T.sourcePending)}</h3></div></div><p>${esc(T.sourcePendingText)}</p></article>`;
+    }
     if (state.correctedNoTrade) {
       return `<article class="card neutral integrity-corrected"><div class="head"><div><p>${esc(label(item))}</p><h3>${esc(T.correctedNoTrade)}</h3></div></div><dl class="grid"><div class="cell big"><dt>${esc(T.pnl)}</dt><dd class="neutral">${esc(T.no)}</dd></div><div class="cell"><dt>${esc(T.status)}</dt><dd>${esc(T.correctedNoTrade)}</dd></div><div class="cell big"><dt>${esc(T.correctedResult)}</dt><dd>${esc(state.reason)}</dd></div></dl></article>`;
     }
@@ -344,81 +353,26 @@
       return `<article class="card ${esc(dir(item))} integrity-withheld"><div class="head"><div><p>${esc(label(item))}</p><h3>${esc(dirText(item))}</h3></div></div><dl class="grid"><div class="cell big"><dt>${T.pnl}</dt><dd class="neutral">${esc(T.withheld)}</dd></div><div class="cell"><dt>${T.status}</dt><dd>${esc(T.audit)}</dd></div><div class="cell big"><dt>${T.audit}</dt><dd>${esc(state.reason)}</dd></div></dl></article>`;
     }
     item = state.item;
-    // EURUSD may have a CLOSED executed leg and a separate pending re-entry.
-    // Preserve the actual leg's direction, prices, risk and result.
-    const eurClosed = item.instrument_id === 'eurusd' && hasClose(item);
-    const cardDirection = eurClosed ? executedDir(item) : dir(item);
-    const cardDirectionText = eurClosed ? executedDirText(item) : dirText(item);
-    const neutral = cardDirection === 'neutral';
-    const pendingDirection = String(item?.pending_entry_decision?.decision?.direction || '').toLowerCase();
-    const pendingPlan = item?.pending_entry_decision?.entry_price_plan || {};
-    const pendingTarget = good(pendingPlan?.target_price);
-    const pendingEntry = tradeStatus(item) === 'pending'
-      && ['long', 'short'].includes(pendingDirection)
-      && pendingTarget !== null;
-    const pendingReentry = tradeStatus(item) === 'pending'
-      && ['long', 'short'].includes(pendingDirection)
-      && good(item.entry_price) !== null
-      && good(item.exit_price) !== null;
-    const mark = hasClose(item) ? item.exit_price : current;
+    // Public tickets report executions, never internal plans or pending re-entries.
+    // Preserve a verified closed leg even if the engine is considering another entry.
+    const closed = hasClose(item);
+    const open = hasOpen(item);
+    const quote = `<div class="now"><span>${currentLabel}</span><strong>${esc(fmt(current, item.instrument_id))}</strong><small>${currentTime ? esc(`${T.priceTime}: ${currentTime}`) : T.no}</small></div>`;
+    if (!closed && !open) {
+      // No entry price, direction, nominal, risk, status or plan on an empty ticket.
+      // The live quote remains independent of the trade lifecycle.
+      return `<article class="card neutral" data-executed-state="flat"><div class="head"><div><p>${esc(label(item))}</p><h3>${esc(T.flat)}</h3></div></div>${quote}</article>`;
+    }
+    const cardDirection = executedDir(item);
+    const cardDirectionText = executedDirText(item);
+    const mark = closed ? item.exit_price : current;
     const result = metrics(item, mark);
     const value = result?.value ?? null;
-    const risk = pendingReentry && !eurClosed ? { sl: null, tp: null, rr: null } : riskPlan(item);
-    // EUR/USD MARKET does not have a resting LIMIT price. The historical
-    // target_price is immutable audit evidence, NOT an executable entry quote.
-    // A frozen LIMIT is displayed only while both plan and authorization live.
-    const eurPending = item.instrument_id === 'eurusd' && pendingEntry;
-    const marketMode = eurPending && pendingPlan.execution_mode === 'market_now';
-    const nowMs = Date.now();
-    const expiresAt = parseTime(pendingPlan.expires_at);
-    const auth = item.wes_entry_authorization || {};
-    const authExpiresAt = parseTime(auth.expires_at);
-    const planLive = Boolean(expiresAt && expiresAt.getTime() > nowMs
-      && authExpiresAt && authExpiresAt.getTime() > nowMs
-      && auth.directional_admission_passed === true);
-    const exposureAt = parseTime(exposureCache.checked_at);
-    const exposureFresh = exposureCache.week_id === selectedWeekId && exposureAt
-      && nowMs >= exposureAt.getTime() && nowMs - exposureAt.getTime() <= 25 * 60_000;
-    const blockedByCb = eurPending && (
-      item.next_entry_status === 'blocked_by_central_bank_event_risk'
-      || (exposureFresh && Array.isArray(exposureCache.actions)
-        && exposureCache.actions.some((action) => action.instrument_id === 'eurusd'
-          && action.action === 'block_new_entry')));
-    const blockedByCbError = eurPending && item.next_entry_status === 'blocked_cb_monitor_error';
-    let openLabel = pendingEntry ? T.entryTarget : T.open;
-    let openValue = pendingEntry ? esc(fmt(pendingTarget, item.instrument_id))
-      : (neutral ? T.no : esc(fmt(item.entry_price, item.instrument_id)));
-    let currentStatus = status(item);
-    if (eurPending) {
-      if (blockedByCb || blockedByCbError) {
-        openLabel = L === 'pl' ? 'Wejście wstrzymane' : 'Entry paused';
-        openValue = T.no;
-        currentStatus = blockedByCb
-          ? (L === 'pl' ? 'BLOKADA — ryzyko FED/ECB; oczekiwanie na weryfikację' : 'BLOCKED — Fed/ECB event risk; verification required')
-          : (L === 'pl' ? 'BLOKADA — awaria monitoringu FED/ECB' : 'BLOCKED — Fed/ECB monitor failure');
-      } else if (!planLive) {
-        openLabel = L === 'pl' ? 'Cena wejścia' : 'Entry price';
-        openValue = T.no;
-        currentStatus = L === 'pl'
-          ? 'Plan wejścia wygasł — wymagany nowy przegląd'
-          : 'Entry plan expired — new review required';
-      } else if (marketMode) {
-        openLabel = L === 'pl' ? 'Typ wejścia' : 'Entry mode';
-        openValue = 'MARKET';
-        currentStatus = L === 'pl'
-          ? 'Oczekiwanie na potwierdzone wykonanie EPE'
-          : 'Awaiting EPE-verified market execution';
-      }
-    }
-    if (eurClosed) {
-      // Public tickets show executed trades only, never internal reentry plans.
-      openLabel = T.open;
-      openValue = esc(fmt(item.entry_price, item.instrument_id));
-      currentStatus = T.closed;
-    }
-    const closeValue = pendingReentry && !eurClosed ? T.no : (hasClose(item) ? esc(fmt(item.exit_price, item.instrument_id)) : T.no);
-    const resultLabel = pendingReentry && !eurClosed ? T.previousResult : T.pnl;
-    return `<article class="card ${esc(cardDirection)}"${eurClosed ? ' data-executed-state="closed"' : ''}><div class="head"><div><p>${esc(label(item))}</p><h3>${esc(cardDirectionText)}</h3></div></div><div class="now"><span>${currentLabel}</span><strong>${esc(fmt(current, item.instrument_id))}</strong><small>${currentTime ? esc(`${T.priceTime}: ${currentTime}`) : T.no}</small></div><dl class="grid"><div class="cell"><dt>${openLabel}</dt><dd>${openValue}</dd></div><div class="cell"><dt>${T.close}</dt><dd>${closeValue}</dd></div><div class="cell"><dt>${T.notional}</dt><dd>${neutral ? T.no : esc(notionalText(item))}</dd></div><div class="cell"><dt>${T.status}</dt><dd>${esc(currentStatus)}</dd></div><div class="cell"><dt>${T.sl}</dt><dd>${neutral ? T.no : esc(fmt(risk.sl, item.instrument_id))}</dd></div><div class="cell"><dt>${T.tp}</dt><dd>${neutral ? T.no : esc(fmt(risk.tp, item.instrument_id))}</dd></div><div class="cell big"><dt>${T.rr}</dt><dd>${neutral ? T.no : esc(rrText(risk.rr))}</dd></div><div class="cell big"><dt>${resultLabel}</dt><dd class="${tone(value)}">${neutral ? T.no : esc(resultText(item, mark))}</dd></div></dl></article>`;
+    const risk = riskPlan(item);
+    const closeValue = closed ? esc(fmt(item.exit_price, item.instrument_id)) : T.no;
+    const sourceLabel = sourceWeekId ? `${label(item)} · ${T.carriedFrom} ${sourceWeekId}` : label(item);
+    const displayedLabel = state.lastKnown ? `${sourceLabel} · ${T.lastRecorded}` : sourceLabel;
+    return `<article class="card ${esc(cardDirection)}" data-executed-state="${closed ? 'closed' : 'open'}"><div class="head"><div><p>${esc(displayedLabel)}</p><h3>${esc(cardDirectionText)}</h3></div></div>${quote}<dl class="grid"><div class="cell"><dt>${T.open}</dt><dd>${esc(fmt(item.entry_price, item.instrument_id))}</dd></div><div class="cell"><dt>${T.close}</dt><dd>${closeValue}</dd></div><div class="cell"><dt>${T.notional}</dt><dd>${esc(notionalText(item))}</dd></div><div class="cell"><dt>${T.status}</dt><dd>${esc(closed ? T.closed : T.active)}</dd></div><div class="cell"><dt>${T.sl}</dt><dd>${esc(fmt(risk.sl, item.instrument_id))}</dd></div><div class="cell"><dt>${T.tp}</dt><dd>${esc(fmt(risk.tp, item.instrument_id))}</dd></div><div class="cell big"><dt>${T.rr}</dt><dd>${esc(rrText(risk.rr))}</dd></div><div class="cell big"><dt>${T.pnl}</dt><dd class="${tone(value)}">${esc(resultText(item, mark))}</dd></div></dl></article>`;
   }
 
   let weeksCache = [];
@@ -426,8 +380,56 @@
   let liveCache = {};
   let exposureCache = {};
   let selectedWeekId = null;
+  let followCurrentWeek = true;
   let liveRefreshInFlight = false;
   let lastContractRefresh = 0;
+  let lastContractWeek = null;
+  const unavailableWeeks = new Set();
+
+  function carryHints(exposure, currentWeek) {
+    const actions = exposure?.week_id === currentWeek && Array.isArray(exposure.actions) ? exposure.actions : [];
+    return actions.filter(action => action.action === 'keep_prior_week_position'
+      && ['eurusd', 'sp500_futures', 'btcusd'].includes(action.instrument_id)
+      && /^\d{4}-W\d{2}$/.test(action.prior_week_id)
+      && action.prior_week_id < currentWeek);
+  }
+
+  function earlierWeeks(weeks, currentWeek) {
+    return weeks.filter(week => week.week_id < currentWeek)
+      .sort((a, b) => b.week_id.localeCompare(a.week_id)).slice(0, 7);
+  }
+
+  function upsertWeek(week) {
+    const index = weeksCache.findIndex(existing => existing.week_id === week.week_id);
+    if (index >= 0) weeksCache[index] = week;
+    else weeksCache.push(week);
+    weeksCache.sort((a, b) => b.week_id.localeCompare(a.week_id));
+    unavailableWeeks.delete(week.week_id);
+  }
+
+  async function refreshWeek(id) {
+    try { upsertWeek(await readWeek(id)); }
+    catch (_) { unavailableWeeks.add(id); } // Keep the last confirmed canonical record, if any.
+  }
+
+  async function recoverHintedSources(currentWeek, alreadyRequested = new Set()) {
+    const ids = new Set(carryHints(exposureCache, currentWeek)
+      .map(action => action.prior_week_id)
+      .filter(id => !alreadyRequested.has(id) && (unavailableWeeks.has(id) || !weeksCache.some(week => week.week_id === id))));
+    await Promise.all(Array.from(ids, refreshWeek));
+  }
+
+  function currentView(currentWeek) {
+    const actual = weeksCache.find(week => week.week_id === currentWeek);
+    if (actual) return actual;
+    const carries = earlierWeeks(weeksCache, currentWeek).some(week => week.instruments.some(hasOpen));
+    // A view-only shell is permitted only to keep confirmed exposure or an
+    // explicit carry hint visible when the new weekly ledger has not loaded.
+    if (carries || carryHints(exposureCache, currentWeek).length) {
+      return { week_id: currentWeek, instruments: [], ledgerUnavailable: true };
+    }
+    return null;
+  }
 
   function updateLiveStatus(live, loadFailed = false) {
     const updated = $('updated');
@@ -444,9 +446,69 @@
     updated.setAttribute('role', 'status');
   }
 
+  // A weekly file is the original execution ledger, not the current exposure
+  // boundary. Project a carried open leg from its own source week only into the
+  // current week's unexecuted slot. Never copy it into history or alter a ledger.
+  function displayRows(selected, weeks, quarantine, currentWeek) {
+    const isCurrent = selected.week_id === currentWeek;
+    const earlier = earlierWeeks(weeks, currentWeek);
+    const hints = carryHints(exposureCache, currentWeek);
+    const carry = new Map();
+    const missing = new Map();
+    if (isCurrent) {
+      // Only a canonical OPEN record can create an OPEN card. A report merely
+      // identifies which source to fetch; it never creates execution facts.
+      for (const source of earlier) {
+        for (const item of source.instruments || []) {
+          if (!hasOpen(item) || carry.has(item.instrument_id)) continue;
+          carry.set(item.instrument_id, {
+            item, state: {...auditState(source, item, quarantine), lastKnown: unavailableWeeks.has(source.week_id)},
+            sourceWeekId: source.week_id
+          });
+        }
+      }
+      for (const hint of hints) {
+        if (carry.has(hint.instrument_id)) continue;
+        const source = weeks.find(week => week.week_id === hint.prior_week_id);
+        // A confirmed source closure or unexecuted row takes precedence over
+        // a stale hint. Missing/malformed execution evidence remains unknown.
+        if (source?.instruments.some(item => item.instrument_id === hint.instrument_id &&
+            (hasClose(item) || (noEntryLifecycleStates.has(tradeStatus(item)) && good(item.entry_price) === null)))) continue;
+        const labels = { eurusd: 'EUR/USD', sp500_futures: 'S&P 500 futures', btcusd: 'BTC/USD' };
+        const item = selected.instruments.find(row => row.instrument_id === hint.instrument_id)
+          || { instrument_id: hint.instrument_id, label_pl: labels[hint.instrument_id], label_en: labels[hint.instrument_id] };
+        missing.set(hint.instrument_id, { item, state: { sourceUnavailable: true }, sourceWeekId: hint.prior_week_id });
+      }
+    }
+    const seen = new Set();
+    const rows = selected.instruments.map(item => {
+      seen.add(item.instrument_id);
+      if (isCurrent && noEntryLifecycleStates.has(tradeStatus(item))
+          && good(item.entry_price) === null && good(item.exit_price) === null) {
+        const projected = carry.get(item.instrument_id) || missing.get(item.instrument_id);
+        if (projected) return projected;
+      }
+      return { item, state: {...auditState(selected, item, quarantine), lastKnown: unavailableWeeks.has(selected.week_id)}, sourceWeekId: null };
+    });
+    // The new-week ledger may have no row for a carried instrument (or may
+    // not yet exist). Append only canonical carried records or explicit
+    // unverified hints, never a manufactured flat/closed instrument.
+    for (const [id, row] of [...carry, ...missing]) {
+      if (!seen.has(id)) rows.push(row);
+      seen.add(id);
+    }
+    return rows;
+  }
+
   function render() {
-    if (!weeksCache.length) return;
-    const selected = weeksCache.find((week) => week.week_id === selectedWeekId) || weeksCache[0];
+    const currentWeek = isoWeek(new Date());
+    const liveView = currentView(currentWeek);
+    const available = liveView?.ledgerUnavailable
+      ? [liveView, ...weeksCache].sort((a, b) => b.week_id.localeCompare(a.week_id))
+      : weeksCache;
+    const selected = (followCurrentWeek ? liveView : available.find(week => week.week_id === selectedWeekId))
+      || available.find(week => week.week_id < currentWeek) || available[0];
+    if (!selected) return;
     selectedWeekId = selected.week_id;
 
     let total = 0, wins = 0, losses = 0, closed = 0;
@@ -466,51 +528,72 @@
       }
     }
 
-    const tabs = weeksCache.slice(0, 8).map((week, index) => {
+    const tabs = available.slice(0, 8).map((week, index) => {
       const active = week.week_id === selected.week_id;
       const suffix = index === 0 && week.forecast_status === 'scheduled' ? ` · ${T.next}` : '';
       return `<button type="button" class="week-tab ${active ? 'active' : ''}" aria-pressed="${active}" onclick="window.BR_WEEKLY_SELECT('${esc(week.week_id)}')">${esc(week.week_id + suffix)}</button>`;
     }).join('');
 
-    const cards = (selected.instruments || []).map((item) =>
-      card(item, liveCache, auditState(selected, item, quarantineCache))).join('');
+    const displayed = displayRows(selected, weeksCache, quarantineCache, currentWeek);
+    const cards = displayed.map(({ item, state, sourceWeekId }) =>
+      card(item, liveCache, state, sourceWeekId)).join('');
 
-    $('app').innerHTML = `<section class="panel"><div class="week-tabs">${tabs}</div></section><section class="panel"><h2>${T.summary}</h2><div class="summary-top"><div class="kpi"><span>${T.total}</span><strong class="${tone(total)}">${esc(money(total))}</strong></div><div class="kpi"><span>${T.wins}</span><strong>${wins} / ${losses}</strong><small>${closed ? Math.round(wins / closed * 100) : 0}%</small></div></div><details class="history"><summary>${T.history}</summary><table><thead><tr><th>${T.week}</th><th>${T.instrument}</th><th>${T.position}</th><th>${T.open}</th><th>${T.close}</th><th>${T.result}</th></tr></thead><tbody>${rows.join('') || `<tr><td colspan="6">${T.no}</td></tr>`}</tbody></table></details></section><section class="panel"><h2>${T.current}: ${esc(selected.week_id)}</h2><div class="cards">${cards}</div></section><p class="legal">${T.legal}</p>`;
-    document.dispatchEvent(new CustomEvent('br:weekly-rendered', { detail: selected }));
+    const ledgerNotice = selected.ledgerUnavailable || unavailableWeeks.has(selected.week_id)
+      ? `<p role="status">${esc(T.ledgerPending)}</p>` : '';
+    $('app').innerHTML = `<section class="panel weekly-week-selector"><div class="week-tabs">${tabs}</div></section><section class="panel weekly-positions"><h2>${T.current}: ${esc(selected.week_id)}</h2>${ledgerNotice}<div class="cards">${cards}</div></section><section class="panel weekly-performance"><h2>${T.summary}</h2><div class="summary-top"><div class="kpi"><span>${T.total}</span><strong class="${tone(total)}">${esc(money(total))}</strong></div><div class="kpi"><span>${T.wins}</span><strong>${wins} / ${losses}</strong><small>${closed ? Math.round(wins / closed * 100) : 0}%</small></div></div><details class="history"><summary>${T.history}</summary><table><thead><tr><th>${T.week}</th><th>${T.instrument}</th><th>${T.position}</th><th>${T.open}</th><th>${T.close}</th><th>${T.result}</th></tr></thead><tbody>${rows.join('') || `<tr><td colspan="6">${T.no}</td></tr>`}</tbody></table></details></section><p class="legal">${T.legal}</p>`;
+    // Downstream live-price and execution-time decorators must read the same
+    // canonical item as the rendered ticket, not the empty current-week slot.
+    document.dispatchEvent(new CustomEvent('br:weekly-rendered', {
+      detail: { ...selected, instruments: displayed.map(({ item, state }) => state.item || item) }
+    }));
   }
 
   window.BR_WEEKLY_SELECT = (weekId) => {
-    if (weeksCache.some((week) => week.week_id === weekId)) {
+    const currentWeek = isoWeek(new Date());
+    if (weeksCache.some(week => week.week_id === weekId) || (weekId === currentWeek && currentView(currentWeek))) {
+      followCurrentWeek = weekId === currentWeek;
       selectedWeekId = weekId;
       render();
     }
   };
   window.BR_WEEKLY_INTEGRITY = { integrityIssues, auditState, plannedEntryIsValid, pendingEntryContractIssues, executedDir };
 
+  async function refreshContracts(now) {
+    const currentWeek = isoWeek(now);
+    lastContractRefresh = Date.now();
+    lastContractWeek = currentWeek;
+    // The immediate predecessor is always re-read, even if its cached slot
+    // was still flat just before midnight. Existing carried ledgers are also
+    // polled until a genuine close is visible in the original source.
+    const ids = new Set([currentWeek, isoWeek(now, -1)]);
+    for (const week of earlierWeeks(weeksCache, currentWeek)) {
+      if (week.instruments.some(hasOpen)) ids.add(week.week_id);
+    }
+    for (const action of carryHints(exposureCache, currentWeek)) ids.add(action.prior_week_id);
+    await Promise.all([
+      ...Array.from(ids, refreshWeek),
+      json('/data/investments/multi_instrument_exposure_report_v5.json')
+        .then(exposure => { exposureCache = exposure; }).catch(() => {}),
+      json('/data/investments/public_quarantine.json')
+        .then(quarantine => { quarantineCache = quarantineMap(quarantine); }).catch(() => {}),
+    ]);
+    // On the same cycle, recover a source identified by the newest report.
+    await recoverHintedSources(currentWeek, ids);
+  }
+
   async function refreshLive() {
     if (liveRefreshInFlight || document.hidden) return;
     liveRefreshInFlight = true;
     try {
-      const live = await json('/data/investments/live_prices.json');
-      liveCache = live;
-      // Refresh execution state independently of the fast price display.
-      // Otherwise a trade/CB block can remain invisible until a full reload.
-      if (Date.now() - lastContractRefresh > 60_000) {
-        lastContractRefresh = Date.now();
-        const currentWeek = isoWeek(new Date());
-        const changes = await Promise.allSettled([
-          json(`/data/investments/weekly/${currentWeek}.json`),
-          json('/data/investments/multi_instrument_exposure_report_v5.json'),
-        ]);
-        if (changes[0].status === 'fulfilled') {
-          const updated = changes[0].value;
-          const index = weeksCache.findIndex((week) => week.week_id === updated.week_id);
-          if (index >= 0) weeksCache[index] = updated;
-          else if (updated.week_id) weeksCache.unshift(updated);
-        }
-        if (changes[1].status === 'fulfilled') exposureCache = changes[1].value;
-      }
-      updateLiveStatus(live);
+      const now = new Date();
+      const contractDue = isoWeek(now) !== lastContractWeek || Date.now() - lastContractRefresh > 60_000;
+      let priceFailed = false;
+      await Promise.all([
+        json('/data/investments/live_prices.json')
+          .then(live => { liveCache = live; }).catch(() => { priceFailed = true; }),
+        contractDue ? refreshContracts(now) : Promise.resolve()
+      ]);
+      updateLiveStatus(liveCache, priceFailed);
       render();
     } catch (_) {
       updateLiveStatus(liveCache, true);
@@ -521,19 +604,23 @@
 
   async function main() {
     try {
+      const now = new Date();
+      const currentWeek = isoWeek(now);
+      let priceFailed = false;
       const [live, weeks, quarantine, exposure] = await Promise.all([
-        json('/data/investments/live_prices.json'),
-        loadWeeks(),
+        json('/data/investments/live_prices.json').catch(() => { priceFailed = true; return {}; }),
+        loadWeeks(now),
         loadQuarantine(),
         json('/data/investments/multi_instrument_exposure_report_v5.json').catch(() => ({})),
       ]);
       liveCache = live;
       exposureCache = exposure;
       lastContractRefresh = Date.now();
+      lastContractWeek = currentWeek;
       weeksCache = weeks;
       quarantineCache = quarantineMap(quarantine);
-      selectedWeekId = selectedWeekId || weeks[0]?.week_id || null;
-      updateLiveStatus(live);
+      await recoverHintedSources(currentWeek);
+      updateLiveStatus(live, priceFailed);
       render();
     } catch (_) {
       updateLiveStatus(liveCache, true);

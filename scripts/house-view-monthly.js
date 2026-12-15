@@ -9,6 +9,7 @@
     title:'S&P 500 · House View',tag:'Analiza rynku · scenariusz 1M / 6M / 12M',
     modelDetails:'Szczegóły techniczne silników BRs',sourceDetails:'Metodologia, źródła i ograniczenia',
     editorialVersion:'Interpretacja rynkowa v2.1 opracowana z zamrożonych danych — bez zmiany historii',
+    correctionLabel:'Korekta daty odczytu rynku (archiwalna wersja zachowana)', correctionLink:'Skorygowany raport',
     scenarioNames:{base:'Scenariusz bazowy',downside:'Ryzyko spadkowe',upside:'Warunki odbicia'},
     horizonMeaning:{defensive:'Przeważa ryzyko spadków',neutral:'Brak wyraźnej przewagi kierunku',mild_positive:'Umiarkowana przewaga argumentów za wzrostem',unassessed:'Brak podstaw do oceny kierunku'},
     methodDetails:'Ocena punktowa (skala heurystyczna, nie prognoza prawdopodobieństwa)',
@@ -27,13 +28,15 @@
     limitation:'Oceny są niewalidowaną heurystyką, nie prawdopodobieństwami ani targetami indeksu. Brak wycen i EPS ogranicza ocenę 6M/12M.',
     values:{defensive:'defensywny',neutral:'neutralny',mild_positive:'lekko pozytywny',unassessed:'brak oceny'},
     data:{gdp_qoq_saar_pct:'PKB USA q/q SAAR',pce_yoy_pct:'PCE r/r',core_pce_yoy_pct:'Core PCE r/r',
-      us_10y_pct:'UST 10Y',brent_usd_bbl:'Brent USD/bbl',spx_futures_20d_return_pct:'S&P futures 20 sesji'},
+      us_10y_pct:'UST 10Y',brent_usd_bbl:'Brent USD/bbl',
+      spx_index_20d_return_pct:'Indeks S&P 500 · 20 sesji',spx_futures_20d_return_pct:'S&P futures 20 sesji'},
     fundamental:'Weryfikacja EPS/P-E',belief:'Publiczny Belief SPX',months:'Archiwum JSON',
     note:'Pojedyncze źródło/miesiąc jest zamrażane. Historia redakcyjna poniżej ma zachowaną oryginalną datę.'
   }:{
     title:'S&P 500 · House View',tag:'Market outlook · 1M / 6M / 12M scenario',
     modelDetails:'Technical details of BRs engines',sourceDetails:'Methods, evidence and limitations',
     editorialVersion:'v2.1 market interpretation from frozen data — historical records unchanged',
+    correctionLabel:'Market-date correction (original archive retained)', correctionLink:'Corrected report',
     scenarioNames:{base:'Base scenario',downside:'Downside risks',upside:'Recovery conditions'},
     horizonMeaning:{defensive:'Downside risk dominates',neutral:'No clear directional advantage',mild_positive:'Modest upside balance',unassessed:'Insufficient basis for a directional call'},
     methodDetails:'Factor scoring (unvalidated heuristic, not a probability forecast)',
@@ -52,7 +55,8 @@
     limitation:'Views are unvalidated heuristics, not probabilities or index targets. Missing earnings and valuation coverage limits the 6M/12M case.',
     values:{defensive:'defensive',neutral:'neutral',mild_positive:'mildly positive',unassessed:'unassessed'},
     data:{gdp_qoq_saar_pct:'U.S. GDP q/q SAAR',pce_yoy_pct:'PCE y/y',core_pce_yoy_pct:'Core PCE y/y',
-      us_10y_pct:'UST 10Y',brent_usd_bbl:'Brent USD/bbl',spx_futures_20d_return_pct:'S&P futures 20 sessions'},
+      us_10y_pct:'UST 10Y',brent_usd_bbl:'Brent USD/bbl',
+      spx_index_20d_return_pct:'S&P 500 cash index · 20 sessions',spx_futures_20d_return_pct:'S&P futures 20 sessions'},
     fundamental:'EPS/P-E coverage',belief:'Public SPX Belief',months:'Frozen JSON archive',
     note:'Each monthly source set is frozen. The older editorial report below retains its original date.'
   };
@@ -86,8 +90,15 @@
     const f=doc.inputs,v=doc.views,r=doc.research;
     const need=['gdp_qoq_saar_pct','pce_yoy_pct','core_pce_yoy_pct','us_10y_pct','brent_usd_bbl'];
     if(!need.every(k=>typeof f[k]==='number'&&Number.isFinite(f[k])))return null;
-    const mom=typeof f.spx_futures_20d_return_pct==='number'&&Number.isFinite(f.spx_futures_20d_return_pct)
+    const spot=typeof f.spx_index_20d_return_pct==='number'&&Number.isFinite(f.spx_index_20d_return_pct);
+    const mom=spot?f.spx_index_20d_return_pct:
+      typeof f.spx_futures_20d_return_pct==='number'&&Number.isFinite(f.spx_futures_20d_return_pct)
       ?f.spx_futures_20d_return_pct:null;
+    const sourceId=spot?'SP500':'WES';
+    const marketPl=spot?'Indeks S&P 500':'S&P 500 futures';
+    const marketEn=spot?'The S&P 500 cash index':'S&P 500 futures';
+    const period=spot&&doc.spx_index_20d_observation
+      ?' ('+doc.spx_index_20d_observation.start_date+' – '+doc.spx_index_20d_observation.end_date+')':'';
     const gdp=f.gdp_qoq_saar_pct,core=f.core_pce_yoy_pct,rate=f.us_10y_pct,
       pce=f.pce_yoy_pct,oil=f.brent_usd_bbl;
     const n=(x)=>x.toLocaleString(pl?'pl-PL':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -157,16 +168,16 @@
         :'Without a qualified 20-session price observation we do not make a fresh 1M directional call. Risk assessment is limited to verified macro facts.';
     }else if(mom<=-3){
       tactical=pl
-        ?'S&P 500 futures straciły '+n(Math.abs(mom))+'% w ostatnich 20 sesjach. To osłabienie rynku zwiększa ryzyko kolejnej fali korekty w 1M, lecz nie wyznacza poziomu dna. Trwała poprawa momentum byłaby pierwszym sygnałem słabnięcia tej tezy.'
-        :'S&P 500 futures lost '+n(Math.abs(mom))+'% over 20 sessions. Market weakness increases the risk of another correction leg over 1M, but does not identify a bottom. Sustained momentum improvement would be an early reason to reconsider this view.';
+        ?marketPl+' '+(spot?'stracił':'straciły')+' '+n(Math.abs(mom))+'% w ostatnich 20 sesjach'+period+'. To osłabienie rynku zwiększa ryzyko kolejnej fali korekty w 1M, lecz nie wyznacza poziomu dna. Trwała poprawa momentum byłaby pierwszym sygnałem słabnięcia tej tezy.'
+        :marketEn+' lost '+n(Math.abs(mom))+'% over 20 sessions'+period+'. Market weakness increases the risk of another correction leg over 1M, but does not identify a bottom. Sustained momentum improvement would be an early reason to reconsider this view.';
     }else if(mom>=3){
       tactical=pl
-        ?'S&P 500 futures wzrosły '+n(mom)+'% w 20 sesjach. To sprzyja krótkoterminowemu odbiciu, ale samo momentum nie wystarcza do tezy o trwałym wzroście 6–12M.'
-        :'S&P 500 futures gained '+n(mom)+'% over 20 sessions. That favors a near-term rebound, but momentum alone cannot establish a sustained 6–12M advance.';
+        ?marketPl+' '+(spot?'wzrósł':'wzrosły')+' '+n(mom)+'% w 20 sesjach'+period+'. To sprzyja krótkoterminowemu odbiciu, ale samo momentum nie wystarcza do tezy o trwałym wzroście 6–12M.'
+        :marketEn+' gained '+n(mom)+'% over 20 sessions'+period+'. That favors a near-term rebound, but momentum alone cannot establish a sustained 6–12M advance.';
     }else{
       tactical=pl
-        ?'S&P 500 futures zmieniły się o '+n(mom)+'% w 20 sesjach; nie widać jednoznacznego impulsu. Silniejsze potwierdzenie trendu wymagałoby poprawy cen i otoczenia makro.'
-        :'S&P 500 futures changed '+n(mom)+'% over 20 sessions, without a clear impulse. Stronger trend confirmation would require improving prices and macro conditions.';
+        ?marketPl+' '+(spot?'zmienił się':'zmieniły się')+' o '+n(mom)+'% w 20 sesjach'+period+'; nie widać jednoznacznego impulsu. Silniejsze potwierdzenie trendu wymagałoby poprawy cen i otoczenia makro.'
+        :marketEn+' changed '+n(mom)+'% over 20 sessions'+period+', without a clear impulse. Stronger trend confirmation would require improving prices and macro conditions.';
     }
     if(structureRisk)tactical+=pl
       ?' Dodatkowo rynek wykazuje ryzyko gwałtownych wahań, co zwiększa niepewność krótkoterminową, ale nie przesądza kierunku.'
@@ -186,7 +197,7 @@
           ?'Co zmieni bilans? Wyższa inflacja i rentowności zwiększą presję na S&P 500; ich spadek przy stabilnym wzroście i lepszym momentum wzmocni scenariusz wzrostowy. Brak sporu między silnikami nie jest potwierdzeniem prognozy.'
           :'What changes the balance? Higher inflation and yields increase pressure on the S&P 500; easing inflation with stable growth and improved momentum strengthens the upside case. No model disagreement does not validate a forecast.');
     const sections=[
-      sect('thesis',lead,['GDPC1','PCEPILFE','DGS10',...(mom===null?[]:['WES'])]),
+      sect('thesis',lead,['GDPC1','PCEPILFE','DGS10',...(mom===null?[]:[sourceId])]),
       sect('growth_and_inflation',(pl
         ?'PKB USA '+n(gdp)+'% q/q SAAR, PCE '+n(pce)+'% r/r, core PCE '+n(core)+'% r/r. '
         :'U.S. GDP '+n(gdp)+'% q/q SAAR, PCE '+n(pce)+'% y/y, core PCE '+n(core)+'% y/y. ')+growth,
@@ -196,8 +207,8 @@
         :'U.S. 10Y: '+n(rate)+'%; Brent: USD '+n(oil)+'/bbl. ')+rateEffect+' '+oilEffect,
         ['DGS10','DCOILBRENTEU','PCEPILFE']),
       sect('earnings_and_valuation',valuations,fund.status==='curated_not_live'?['FUNDAMENTALS','DGS10']:['GDPC1','DGS10']),
-      sect('tactical_and_models',tactical,[...(mom===null?[]:['WES']),...(structureRisk?['FSE']:[]),...(geoRisk?['GSE']:[])]),
-      sect('disagreements',disagreement,['GDPC1','PCEPILFE','DGS10',...(mom===null?[]:['WES'])])
+      sect('tactical_and_models',tactical,[...(mom===null?[]:[sourceId]),...(structureRisk?['FSE']:[]),...(geoRisk?['GSE']:[])]),
+      sect('disagreements',disagreement,['GDPC1','PCEPILFE','DGS10',...(mom===null?[]:[sourceId])])
     ];
     const scenarios=[
       {id:'base',[lang]:pl
@@ -218,14 +229,14 @@
       {id:'rates',[lang]:pl?'Rentowność 10Y poniżej 4,5% przy stabilnym PKB: argument za łagodniejszą presją na wyceny akcji.':'10-year yield below 4.5% with stable GDP: a less restrictive equity valuation backdrop.'},
       {id:'growth',[lang]:pl?'PKB poniżej 1% q/q SAAR: większe ryzyko słabszego EPS, które mogłoby obniżyć tezę 6M/12M.':'GDP below 1% q/q SAAR: higher risk of weaker EPS and a downgrade to the 6M/12M case.'},
       {id:'oil',[lang]:pl?'Brent powyżej 110 USD/bbl: ryzyko kosztów i inflacji może zwiększyć presję na S&P 500.':'Brent above USD 110/bbl: cost and inflation risks could pressure the S&P 500.'},
-      {id:'momentum',[lang]:pl?'Momentum S&P 500 futures powyżej +3% w 20 sesjach: większe potwierdzenie odbicia krótkoterminowego.':'S&P 500 futures momentum above +3% over 20 sessions: stronger near-term rebound confirmation.'}
+      {id:'momentum',[lang]:pl?'Momentum indeksu S&P 500 powyżej +3% w 20 sesjach: większe potwierdzenie odbicia krótkoterminowego.':'S&P 500 cash index momentum above +3% over 20 sessions: stronger near-term rebound confirmation.'}
     ];
     return {sections,scenarios,gates};
   };
 
   const safeUrl=(value)=>{
     if(typeof value!=='string')return null;
-    if(/^https:\/\/fred\.stlouisfed\.org\/graph\/fredgraph\.csv\?id=(GDPC1|PCEPI|PCEPILFE|DGS10|DCOILBRENTEU)$/.test(value))return value;
+    if(/^https:\/\/fred\.stlouisfed\.org\/graph\/fredgraph\.csv\?id=(GDPC1|PCEPI|PCEPILFE|DGS10|DCOILBRENTEU|SP500)$/.test(value))return value;
     if(/^\/data\/(gse\/gse_v2_lab_public|investments\/fse_public|public\/brace_spx_platform_public|investments\/weekly\/20\d\d-W\d\d)\.json$/.test(value))return value;
     try{
       const u=new URL(value);
@@ -243,6 +254,9 @@
     const days=Math.floor((Date.now()-dt.getTime())/86400000);
     if(!Number.isFinite(days)||days<0)throw new Error('invalid as-of');
     add(card,'p','hvm-date',labels.asOf+': '+doc.as_of+' · '+doc.month);
+    if(doc.correction&&doc.correction.revision==='2026-12-r1'){
+      add(card,'p','hvm-correction',labels.correctionLabel+' · '+doc.correction.reason[lang]);
+    }
     if(days>45)add(card,'p','hvm-stale',labels.age);
   };
   const horizonCards=(card,doc)=>{
@@ -258,6 +272,8 @@
     const panel=section(card,labels.metrics);
     const grid=add(panel,'div','hvm-fields');
     Object.entries(labels.data).forEach(([id,label])=>{
+      if(id==='spx_futures_20d_return_pct'&&typeof doc.inputs.spx_index_20d_return_pct==='number')return;
+      if(id==='spx_index_20d_return_pct'&&typeof doc.inputs.spx_index_20d_return_pct!=='number')return;
       const tile=add(grid,'div','hvm-field'),v=doc.inputs[id];
       add(tile,'small','',label);
       add(tile,'b','',num(v)+(typeof v==='number'?(id==='brent_usd_bbl'?' USD':'%'):''));
@@ -358,6 +374,10 @@
     const end=add(card,'div','hvm-publication-end');
     const a=add(end,'a','',labels.months+' · '+doc.month);
     a.href='/data/investments/house_view_monthly_archive/'+doc.month+'.json';
+    if(doc.correction&&doc.correction.revision==='2026-12-r1'){
+      const fixed=add(end,'a','',labels.correctionLink);
+      fixed.href='/data/investments/house_view_monthly_corrections/2026-12-r1.json';
+    }
     add(end,'p','hvm-note',labels.note);
     legacyOpened(false);
   };

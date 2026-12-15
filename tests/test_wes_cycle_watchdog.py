@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -95,6 +96,27 @@ class WesCycleWatchdogTests(unittest.TestCase):
             self.assertEqual("stale", result["status"])
             self.assertIn("wes_state_version_mismatch", result["reasons"])
             self.assertIn("wes_report_version_mismatch", result["reasons"])
+
+    def test_recovery_dispatches_only_one_serialized_weekly_writer(self):
+        workflow = (ROOT / ".github/workflows/wes-cycle-watchdog.yml").read_text()
+        step = workflow.split("name: Dispatch controlled recovery (never fabricates fills)", 1)[1]
+        script = step.split("          if [", 1)[1].split("          echo ", 1)[0]
+        # Run the real branch selection with a mock dispatch, no workflow API calls.
+        for stale, recovery, expected in [
+            ("true", "true", "investments-wes.yml"),
+            ("true", "false", "investments-wes.yml"),
+            ("false", "true", "wes-live-execution.yml"),
+            ("false", "false", ""),
+        ]:
+            with self.subTest(stale=stale, recovery=recovery):
+                fragment = ("if [" + script).replace(
+                    "${{ steps.liveness.outputs.stale }}", stale
+                ).replace("${{ steps.blockers.outputs.recovery }}", recovery)
+                completed = subprocess.run(
+                    ["bash", "-eu", "-c", 'dispatch() { printf "%s\\n" "$1"; }\n' + fragment],
+                    check=True, capture_output=True, text=True,
+                )
+                self.assertEqual(expected, completed.stdout.strip())
 
 
 if __name__ == "__main__":

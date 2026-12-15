@@ -254,7 +254,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
+          # The publication verifier compares the current baseline and its parent.
+          fetch-depth: 2
+          fetch-tags: false
 
       - name: Set up Python
         uses: actions/setup-python@v5

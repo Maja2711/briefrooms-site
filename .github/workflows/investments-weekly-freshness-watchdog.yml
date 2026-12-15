@@ -28,12 +28,11 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: investment-weekly-positions
-  cancel-in-progress: false
-
 jobs:
   validate-push-handoff:
+    concurrency:
+      group: investments-weekly-freshness-watchdog-validation
+      cancel-in-progress: false
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -51,6 +50,9 @@ jobs:
           python -m unittest tests.test_trading_push_handoff -v
 
   freshness-watchdog:
+    concurrency:
+      group: investment-weekly-positions
+      cancel-in-progress: false
     if: github.event_name != 'push' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'push'))
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -257,6 +257,17 @@
     "entry_authority": false,
     "threshold_mutation_allowed": false
   },
+  "spx_continuous_paper_exposure": {
+    "enabled": true,
+    "scope": "sp500_futures",
+    "objective": "maximize_verified_directional_paper_exposure_not_forced_fills",
+    "policy": "SPX_CONTINUOUS_PAPER_V1",
+    "research_context_only": [
+      "BRACE_SPX",
+      "HOUSE_VIEW"
+    ],
+    "real_broker_orders": false
+  },
   "directional_admission": {
     "version": "WES-1.3.1",
     "enabled": true,
@@ -370,5 +381,24 @@
     "active_until_week_exit": true,
     "auto_dispatch_recovery": true,
     "rule": "During the active weekly trading window, the persisted WES preflight and final postflight must both be no older than 25 minutes. A stale cycle is a production-liveness failure and the independent watchdog dispatches Weekly Engine Star recovery; it never fabricates entries."
+  },
+  "weekly_paper_participation": {
+    "enabled": true,
+    "policy": "WEEKLY_PAPER_PARTICIPATION_V1",
+    "scope": [
+      "eurusd",
+      "btcusd",
+      "sp500_futures"
+    ],
+    "minimum_verified_exposure_episodes_per_iso_week": 1,
+    "carry_counts": true,
+    "seek_reentry_after_exit": true,
+    "weekly_weight": 0.6,
+    "daily_weight": 0.4,
+    "minimum_absolute_composite_score": 3,
+    "minimum_minutes_after_stop": 15,
+    "minimum_minutes_after_other_exit": 5,
+    "real_broker_orders": false,
+    "rule": "Each instrument independently seeks at least one verified paper exposure episode per ISO week and renews exposure when eligible. Preserve hard guards, no fabricated direction, fill, or profit. Research context is not authority."
   }
 }

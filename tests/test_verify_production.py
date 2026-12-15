@@ -7,6 +7,16 @@ from scripts import verify_production as verify
 
 
 class ProductionParityCoverageTests(unittest.TestCase):
+    def test_weekly_trading_rollover_renderer_is_protected_by_parity(self) -> None:
+        required = {
+            "pl/inwestycje/pozycje-tygodniowe.html",
+            "pl/inwestycje/prognozy-tygodniowe.html",
+            "en/investing/open-weekly-positions.html",
+            "en/investing/weekly-forecasts.html",
+            "scripts/investments-weekly-public.js",
+        }
+        self.assertTrue(required.issubset(set(verify.PARITY_PATHS)))
+
     def test_decision_lab_assets_are_protected_by_production_parity(self) -> None:
         required = {
             "pl/inwestycje/decision-lab.html",

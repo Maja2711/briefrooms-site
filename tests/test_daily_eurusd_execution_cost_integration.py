@@ -121,10 +121,33 @@ class DailyEURUSDExecutionCostIntegrationTests(unittest.TestCase):
                 self.assertEqual(diag["mark_price"], expected_exit)
                 expected_best = lifecycle.execution_exit_price(p, 1.1 + sign * .008)
                 self.assertAlmostEqual(diag["mfe_r"], sign * (expected_best - p["entry"]) / risk, places=4)
-                trade = dynamic.evaluate_position(p, bars, bars[-1].timestamp)
-                self.assertEqual(trade["exit_reason"], "DYNAMIC_PROFIT_EXIT")
-                self.assertEqual(trade["exit_price"], expected_exit)
-                self.assertEqual(trade["r_multiple"], diag["current_r"])
+                # R_PACE still reports the executable-side mark and MFE,
+                # but sparse momentum/giveback cannot authorize an exit.
+                self.assertIsNone(dynamic.evaluate_position(p,bars,bars[-1].timestamp))
+                legacy_trade=dynamic._dynamic_close(p,bars,"DYNAMIC_PROFIT_EXIT",diag)
+                self.assertEqual(legacy_trade["exit_price"],expected_exit)
+                self.assertEqual(legacy_trade["r_multiple"],diag["current_r"])
+
+    def test_structural_exit_charges_execution_buffer_once(self):
+        for direction in ("LONG","SHORT"):
+            with self.subTest(direction=direction):
+                p=position(direction)
+                sign=1 if direction=="LONG" else -1
+                boundary=OPENED+timedelta(hours=1)
+                start=boundary-timedelta(hours=32)
+                bars=[]
+                for minute in range(32*60):
+                    ts=start+timedelta(minutes=minute)
+                    px=1.1+(.0001 if minute//60%2 else -.0001)
+                    bars.append(Bar(timestamp=ts,open=px,high=px,low=px,close=px))
+                mid=1.1-sign*.002
+                bars.append(Bar(timestamp=boundary,open=mid,high=mid,low=mid,close=mid))
+                at=boundary+timedelta(minutes=1)
+                trade=dynamic.evaluate_position(p,bars,at)
+                self.assertIsNotNone(trade)
+                self.assertEqual(trade["exit_reason"],"DYNAMIC_H1_MA30_STRUCTURE_EXIT")
+                self.assertEqual(trade["exit_price"],lifecycle.execution_exit_price(p,mid))
+                self.assertAlmostEqual(trade["r_multiple"],sign*(trade["exit_price"]-p["entry"])/abs(p["entry"]-p["stop"]),places=4)
 
     def test_macro_and_event_exits_use_the_same_execution_price(self):
         for direction in ("LONG", "SHORT"):

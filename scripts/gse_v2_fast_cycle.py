@@ -34,6 +34,7 @@ def run_fast_cycle(
     frozen forecasts/verifications, recalibrates prospective quality, recomputes
     readiness, persists state and appends a hash-chained Learning Ledger record.
     """
+    freeze_clock = (lambda: datetime.now(UTC)) if now is None else None
     now = (now or datetime.now(UTC)).astimezone(UTC)
     market = market or loop.HistoricalMarketClient()
 
@@ -55,7 +56,7 @@ def run_fast_cycle(
     current_catalog_sha = loop.canonical_sha256(loop._catalog_projection(catalog))
     historical_refresh_required = enriched.get("catalog_sha256") != current_catalog_sha
 
-    candidates_added = loop.generate_candidates(state_dir, enriched, market, now=now)
+    candidates_added = loop.generate_candidates(state_dir, enriched, market, now=now, clock=freeze_clock)
     verifications_added = loop.verify_candidates(state_dir, now=now)
     calibration = loop.build_calibration(state_dir)
     loop.write_json(state_dir / "gse_v2_regime_calibration.json", calibration)

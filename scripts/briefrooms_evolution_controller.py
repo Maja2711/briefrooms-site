@@ -797,13 +797,62 @@ def _ingest_v3(
 
 def _hypothesis(state: dict[str, Any], payload: Mapping[str, Any]) -> dict[str, Any]:
     hid = str(payload.get("hypothesis_id") or stable_id("evo-hyp", payload))
-    row = dict(payload)
+    previous = state["hypotheses"].get(hid, {})
+    row = {**previous, **payload}
     row["hypothesis_id"] = hid
-    row.setdefault("created_at", utc_now_z())
-    row.setdefault("status", "AUTO_CREATED")
-    row.setdefault("production_authority", False)
+    row["created_at"] = previous.get("created_at") or row.get("created_at") or utc_now_z()
+    row["status"] = previous.get("status", row.get("status", "AUTO_CREATED"))
+    row["production_authority"] = False
+    if row.get("kind") == "recurring_decision_failure":
+        versions = list(previous.get("evidence_versions") or [])
+        old_evidence = previous.get("evidence")
+        if not versions and isinstance(old_evidence, Mapping):
+            versions.append({
+                "evidence_sha256": sha256(old_evidence),
+                "recorded_at": previous.get("created_at"),
+                "evidence": dict(old_evidence),
+            })
+        evidence = row.get("evidence")
+        if isinstance(evidence, Mapping):
+            digest = sha256(evidence)
+            if not versions or versions[-1]["evidence_sha256"] != digest:
+                versions.append({
+                    "evidence_sha256": digest,
+                    "recorded_at": payload.get("created_at") or utc_now_z(),
+                    "evidence": dict(evidence),
+                })
+        row["evidence_versions"] = versions
     state["hypotheses"][hid] = row
     return row
+
+
+def _experience_hypothesis_id(hypotheses: Mapping[str, Any], source_ref: str) -> str:
+    """Reuse the oldest recorded identity; retain legacy duplicates as history."""
+    stable = stable_id("hyp-exp", {"source_ref": source_ref})
+    matches = [
+        (str(row.get("created_at") or "9999"), hid)
+        for hid, row in hypotheses.items()
+        if isinstance(row, Mapping)
+        and row.get("kind") == "recurring_decision_failure"
+        and row.get("source_ref") == source_ref
+    ]
+    if stable in {hid for _, hid in matches}:
+        return stable
+    return min(matches)[1] if matches else stable
+
+
+def _current_hypotheses(state: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """Project one current hypothesis per experience group without deleting history."""
+    hypotheses = state.get("hypotheses", {})
+    return [
+        row for hid, row in hypotheses.items()
+        if isinstance(row, Mapping)
+        and (
+            row.get("kind") != "recurring_decision_failure"
+            or not row.get("source_ref")
+            or hid == _experience_hypothesis_id(hypotheses, str(row["source_ref"]))
+        )
+    ]
 
 
 def _ingest_hypothesis_challengers(
@@ -1062,11 +1111,12 @@ def _ingest_experience_store(state: dict[str, Any], experience_path: Path | None
             "action": action,
             "regime": regime,
         }
+        source_ref = f"experience-store://{engine}/{action}/{regime}"
         _hypothesis(state, {
-            "hypothesis_id": stable_id("hyp-exp", {"engine": engine, "action": action, "regime": regime, "evidence": evidence}),
+            "hypothesis_id": _experience_hypothesis_id(state["hypotheses"], source_ref),
             "created_at": now,
             "source_module": "LE-01",
-            "source_ref": f"experience-store://{engine}/{action}/{regime}",
+            "source_ref": source_ref,
             "kind": "recurring_decision_failure",
             "claim": f"{engine} {action} decisions in regime {regime} show recurring adverse outcomes and warrant a bounded challenger",
             "evidence": evidence,
@@ -1149,7 +1199,8 @@ def _summarize(state: dict[str, Any]) -> None:
         "retired_or_rolled_back": sum(x.get("status") in {"RETIRED", "ROLLED_BACK"} for x in candidates if isinstance(x, Mapping)),
         "gate_pass": sum(x.get("status") == "PASS" for x in gates if isinstance(x, Mapping)),
         "active_production_versions": len(active_versions),
-        "hypotheses": len(state["hypotheses"]),
+        "hypotheses": len(_current_hypotheses(state)),
+        "historical_hypothesis_records": len(state["hypotheses"]) - len(_current_hypotheses(state)),
         "delegated_actions": len(state["delegated_actions"]),
         "rollback_events": len(state["rollback_events"]),
         "retirement_actions": len(state["retirement_actions"]),
@@ -1196,7 +1247,7 @@ def _public(state: Mapping[str, Any]) -> dict[str, Any]:
         "promotion_gates": gates,
         "production_versions": state.get("production_versions", {}),
         "rollback_events": list(state.get("rollback_events") or [])[-30:],
-        "hypotheses": list(state.get("hypotheses", {}).values())[-50:],
+        "hypotheses": _current_hypotheses(state)[-50:],
         "delegated_actions": list(state.get("delegated_actions") or [])[-30:],
         "retirement_actions": list(state.get("retirement_actions") or [])[-30:],
         "source_status": dict(state.get("source_status") or {}),

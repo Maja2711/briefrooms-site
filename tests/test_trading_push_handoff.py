@@ -135,6 +135,47 @@ sleep() { return 0; }
 
 
 class TradingPushWorkflowBoundaryTests(unittest.TestCase):
+    @unittest.skipUnless(BASH and shutil.which("git"), "Bash and Git are required")
+    def test_wes_live_stages_exact_persistence_paths(self):
+        # Run the actual workflow staging fragment against an isolated Git repo.
+        # A doubled continuation backslash previously caused a literal pathspec
+        # error *after* execution and provenance had succeeded.
+        import textwrap
+        source = (ROOT / ".github/workflows/wes-live-execution.yml").read_text(encoding="utf-8")
+        step = source.split("- name: Persist execution state", 1)[1]
+        stage = step.split("          for cb_path", 1)[1].split("          if git diff --cached", 1)[0]
+        stage = textwrap.dedent("          for cb_path" + stage)
+        expected = {
+            "data/investments/live_prices.json",
+            "data/investments/weekly/fixture.json",
+            "data/investments/intraday_risk_audit.json",
+            "data/investments/wes_risk_observatory.json",
+            "data/investments/multi_instrument_exposure_state_v5.json",
+            "data/investments/multi_instrument_exposure_report_v5.json",
+            "data/investments/wes_decision_ledger.json",
+            "data/investments/wes_v5_history_seal_manifest.json",
+            "data/notifications/wes-event-outbox.json",
+            "pl/inwestycje/pozycje-tygodniowe.html",
+            "en/investing/open-weekly-positions.html",
+            "pl/inwestycje/prognozy-tygodniowe.html",
+            "en/investing/weekly-forecasts.html",
+            "data/investments/eurusd_weekly_cb_event_risk.json",
+            "data/investments/eurusd_cb_audit/weekly/fixture.json",
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            for path in expected | {"data/investments/daily/untouched.json"}:
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("fixture\n", encoding="utf-8")
+            result = subprocess.run([BASH, "-e", "-c", stage], cwd=root,
+                                    capture_output=True, text=True, timeout=20)
+            self.assertEqual(0, result.returncode, result.stderr)
+            staged = subprocess.check_output(["git", "diff", "--cached", "--name-only"],
+                                             cwd=root, text=True).splitlines()
+            self.assertEqual(expected, set(staged))
+
     def test_canonical_sync_steps_forward_request_scoped_github_token(self):
         for path in (ROOT / ".github/workflows").glob("*.yml"):
             source = path.read_text(encoding="utf-8")

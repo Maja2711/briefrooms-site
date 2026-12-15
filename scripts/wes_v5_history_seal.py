@@ -36,6 +36,7 @@ MANIFEST_SCHEMA = "briefrooms-wes-v5-history-seal-manifest-v1"
 SEAL_SCHEMA = "briefrooms-wes-v5-history-seal-v1"
 FORECAST_SCHEMA = "briefrooms-wes-v5-frozen-forecast-v1"
 SETTLEMENT_SCHEMA = "briefrooms-wes-v5-settlement-v1"
+RECOVERY_TYPE = "historical_manifest_recovery"
 
 
 class WesHistorySealError(RuntimeError):
@@ -102,6 +103,7 @@ def verify_manifest_payload(manifest: Mapping[str, Any]) -> None:
 
     previous: Optional[str] = None
     ids: set[str] = set()
+    chain_hashes: set[str] = set()
     for index, record in enumerate(records):
         if not isinstance(record, dict):
             raise WesHistorySealError(f"invalid WES v5 seal record at index {index}")
@@ -116,7 +118,48 @@ def verify_manifest_payload(manifest: Mapping[str, Any]) -> None:
         expected = _record_hash(record)
         if record.get("record_hash") != expected:
             raise WesHistorySealError(f"WES v5 seal record hash mismatch at index {index}")
+        # A narrowly scoped historical receipt preserves the original two seals
+        # and the canonical linear chain. It is not a new execution or settlement.
+        if record.get("artifact_type") == RECOVERY_TYPE:
+            recovered = record.get("recovered_records")
+            source = record.get("source_commit")
+            if (
+                not isinstance(source, str) or len(source) != 40
+                or any(c not in "0123456789abcdef" for c in source)
+                or not isinstance(recovered, list) or len(recovered) != 2
+                or not all(isinstance(item, dict) for item in recovered)
+                or record.get("payload_hash") != sha256(recovered)
+            ):
+                raise WesHistorySealError("invalid historical manifest recovery receipt")
+            settlement, leg = recovered
+            sid = settlement.get("artifact_id")
+            lid = leg.get("artifact_id")
+            if (
+                settlement.get("artifact_type") != "settlement"
+                or leg.get("artifact_type") != "position_leg"
+                or not isinstance(sid, str) or not sid.startswith("settlement:")
+                or lid != "position_leg:" + sid.removeprefix("settlement:")
+                or artifact_id != f"recovery:{source}:{sid}"
+                or settlement.get("previous_record_hash") not in chain_hashes
+                or leg.get("previous_record_hash") != settlement.get("record_hash")
+            ):
+                raise WesHistorySealError("invalid historical manifest recovery chain")
+            for item in recovered:
+                item_id = item.get("artifact_id")
+                if (
+                    item_id in ids or item_id == artifact_id
+                    or item.get("schema_version") != SEAL_SCHEMA
+                    or item.get("week_id") != record.get("week_id")
+                    or item.get("instrument_id") != record.get("instrument_id")
+                    or not isinstance(item.get("payload_hash"), str)
+                    or len(item["payload_hash"]) != 64
+                    or _record_hash(item) != item.get("record_hash")
+                ):
+                    raise WesHistorySealError("invalid or duplicate recovered historical record")
+                ids.add(item_id)
+
         previous = expected
+        chain_hashes.add(expected)
         ids.add(artifact_id)
 
     if manifest.get("head_record_hash") != previous:
@@ -143,7 +186,7 @@ def _append_record(
     verify_manifest_payload(manifest)
     records = list(manifest.get("records") or [])
 
-    for existing in records:
+    for existing in _record_index(manifest).values():
         if existing.get("artifact_id") != artifact_id:
             continue
         if (
@@ -441,11 +484,19 @@ def is_wes_v5_week(week: Mapping[str, Any]) -> bool:
 
 
 def _record_index(manifest: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
-    return {
-        str(record.get("artifact_id")): record
-        for record in manifest.get("records", [])
-        if isinstance(record, dict) and record.get("artifact_id")
-    }
+    records: dict[str, Mapping[str, Any]] = {}
+    for record in manifest.get("records", []):
+        if not isinstance(record, dict) or not record.get("artifact_id"):
+            continue
+        if record.get("artifact_type") == RECOVERY_TYPE:
+            # Callers normally verify the manifest first; do not make a recovery
+            # receipt authoritative if a caller passes an unverified manifest.
+            verify_manifest_payload(manifest)
+            for original in record["recovered_records"]:
+                records[original["artifact_id"]] = original
+        else:
+            records[str(record["artifact_id"])] = record
+    return records
 
 
 def _verify_seal_ref(

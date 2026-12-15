@@ -2,10 +2,11 @@ name: WES Live Execution
 
 on:
   workflow_dispatch:
-  # A verified calendar correction should promptly re-evaluate pending EURUSD
-  # without waiting for GitHub's potentially delayed 5-minute cron.
+  # A verified calendar correction should promptly re-evaluate pending EURUSD.
+  # Independent Cloudflare heartbeat dispatches this workflow separately.
   workflow_run:
     workflows: ["EURUSD Fed ECB Wire SHADOW"]
+    branches: [main]
     types: [completed]
   push:
     branches: [main]
@@ -39,16 +40,14 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  # Serialize every WES writer so state + outbox commits cannot race.
-  group: investment-weekly-positions
-  cancel-in-progress: false
-
 jobs:
   validate-push-handoff:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: wes-live-execution-validation
+      cancel-in-progress: false
     permissions:
       contents: read
     steps:
@@ -69,14 +68,17 @@ jobs:
           python -m py_compile scripts/wes_risk_observatory.py scripts/investments_wes_guarded_lifecycle.py
 
   execute:
-    if: github.event_name != 'push' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))
+    if: github.event_name != 'push' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.name == 'EURUSD Fed ECB Wire SHADOW' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 8
+    concurrency:
+      group: investment-weekly-positions
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 2
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -132,19 +134,23 @@ jobs:
           for cb_path in data/investments/eurusd_weekly_cb_event_risk.json data/investments/eurusd_cb_audit/weekly; do
             if [ -e "$cb_path" ]; then git add -- "$cb_path"; fi
           done
-          git add data/investments/live_prices.json \
-                  data/investments/weekly \
-                  data/investments/intraday_risk_audit.json \
-                  data/investments/wes_risk_observatory.json \
-                  data/investments/multi_instrument_exposure_state_v5.json \
-                  data/investments/multi_instrument_exposure_report_v5.json \
-                  data/investments/wes_decision_ledger.json \
-                  data/investments/wes_v5_history_seal_manifest.json \
-                  data/notifications/wes-event-outbox.json \\
-                  pl/inwestycje/pozycje-tygodniowe.html \\
-                  en/investing/open-weekly-positions.html \\
-                  pl/inwestycje/prognozy-tygodniowe.html \\
-                  en/investing/weekly-forecasts.html
+          # A Bash array avoids escaped line-continuation pathspecs.
+          wes_paths=(
+            data/investments/live_prices.json
+            data/investments/weekly
+            data/investments/intraday_risk_audit.json
+            data/investments/wes_risk_observatory.json
+            data/investments/multi_instrument_exposure_state_v5.json
+            data/investments/multi_instrument_exposure_report_v5.json
+            data/investments/wes_decision_ledger.json
+            data/investments/wes_v5_history_seal_manifest.json
+            data/notifications/wes-event-outbox.json
+            pl/inwestycje/pozycje-tygodniowe.html
+            en/investing/open-weekly-positions.html
+            pl/inwestycje/prognozy-tygodniowe.html
+            en/investing/weekly-forecasts.html
+          )
+          git add -- "${wes_paths[@]}"
           if git diff --cached --quiet; then
             echo "No WES execution state changes"
             echo "changed=false" >> "$GITHUB_OUTPUT"

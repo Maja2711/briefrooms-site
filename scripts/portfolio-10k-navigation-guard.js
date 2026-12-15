@@ -5,8 +5,8 @@
   const DATA_TAB_SELECTOR = `${APP_SELECTOR} [data-tab]`;
   const PROJECT_HASH_SELECTOR = `${APP_SELECTOR} .i10k-projects a[href^="#"]`;
   const PANEL_SELECTOR = `${APP_SELECTOR} .i10k-panel[data-panel]`;
-  const VALID_TABS = new Set(['overview','portfolio','benchmark','agents','analytics','history','rules']);
-  const TAB_ALIASES = Object.freeze({ brace: 'analytics' });
+  const VALID_TABS = new Set(['overview','portfolio','benchmark','analytics','history','rules']);
+  const TAB_ALIASES = Object.freeze({ brace: 'analytics', agents: 'overview' });
   const isEn = document.documentElement.lang.toLowerCase().startsWith('en');
   const currency = isEn ? 'USD' : 'PLN';
   const FRESHNESS_SLA_MS = 100 * 60 * 1000;
@@ -77,7 +77,6 @@
     document.body.dataset.investmentActiveTab = name;
     document.body.dataset.investmentNavigationGuard = 'active-v2';
 
-    if (name === 'agents') requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
     try {
       window.dispatchEvent(new CustomEvent('briefrooms:investment-tab-change', { detail: { tab: name } }));
     } catch (_) {}

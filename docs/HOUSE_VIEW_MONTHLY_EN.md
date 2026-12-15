@@ -6,14 +6,15 @@ TR-08 (Long View / BRACE-SPX) and CT-05 (public projection) publish a **complete
 v2 is deterministic source-bounded synthesis, **not** an LLM editor, a validated probability forecast, a valuation model or investment advice. Missing source data is disclosed; it is never replaced by invented consensus.
 
 ## Implementation
-- Workflow: .github/workflows/house-view-monthly.yml, UTC 09:17 on day 8, 10 and 12; manual workflow_dispatch supported.
+- - Workflow: `.github/workflows/house-view-monthly.yml`, **1st day of every month at 09:17 UTC** (10:17 in Polish winter time / 11:17 in summer), plus manual `workflow_dispatch`.
 - Macro: scripts/publish_monthly_house_view.py retains the fixed v1 1M/6M/12M factor balance. Mandatory FRED GDPC1 (max age 200d), PCEPI/PCEPILFE (100d), DGS10 (15d), DCOILBRENTEU (22d). Headline and core PCE must cover the same month. Missing, implausible, future or stale => NO PUBLICATION.
 - Synthesis: scripts/house_view_research_v2.py consumes existing read-only GSE (3d), FSE (7d), BRACE-SPX (14d) and optional frozen WES SPX (14d) projections; nonqualifying observations cannot be treated as current.
 - UI: scripts/house-view-monthly.js and assets/house-view-monthly.css render the entire current article in the established design. The October 2026 editorial is inside an expandable archive, open if no verified new report exists.
 - Immutable monthly files: data/investments/house_view_monthly_archive/YYYY-MM.json and house_view_monthly_current.json pointer. A frozen v1 month and a deliberately rolled-back pointer are never overwritten.
 
 ## Existing engine authority
-- **WES**: only verified frozen SPX futures 20-session return ret20_pct contributes to the baseline 1M balance. Forecast freeze time is not a market tick (price_tick_at=null).
+- **S&P 500 cash index — 1M reference:** mandatory FRED `SP500` daily closing observations, at least 21 verified closes for **20 completed trading sessions**. Both dates and closing levels are recorded; most recent close must be no more than 5 calendar days old. A WES forecast-freeze timestamp cannot substitute for a market close.
+- **WES:** separate historical frozen ES futures `ret20_pct` context only (`price_tick_at=null`). It does not supply the current index return or the 1M risk-balance input.
 - **GSE**: fresh SPX/720h source, at least 10 effective clusters, research_only=true, decision_influence=false. DOWN with model reading >=0.60 yields only a **geopolitical caution flag**, not a calibrated index downside probability.
 - **FSE**: SPX risk_score/regime; caution at risk >=0.65 or regime TURBULENT. ABSTAIN stays no opinion. SPY price is not passed off as an SPX index value.
 - **BRACE-SPX**: research/candidate and promotion gate only; no single authorized direction without single_champion_authorized. Challenger status cannot vote in the House View.
@@ -53,3 +54,13 @@ There is no second JSON writer, manual copying of an archival date or title, cha
 Malformed schema, future date, `month`/`as_of` mismatch, missing horizon or essential observation are fail-closed; never fall back to October's static editorial. After 45 days the card is explicitly marked **ARCHIVE**, without current directional metrics. Homepage copy is a short evidence-bounded interpretation, not an independent forecast or a GSE/FSE/WES/BRACE authority change.
 
 Both `pl/index.html` and `en/index.html` now load exactly one `home-lab.js` renderer (the competing `home-lab-v5.js` loader is retired). `scripts/sync_home_lab.py` preserves the correct loader; `tests/test_house_view_home_card.cjs` checks November 2026, synthetic next-month updates, languages, staleness, fail-closed validation and unique scripts. Monthly publishing PR and production checks run this test.
+
+## Monthly schedule from December 2026
+Automatic publication runs **only on day 1 of each month**; the former 8th/10th/12th retries are retired. A tightly scoped `push` on `main` changing the workflow allows a same-day bootstrap on 1 December after the missed morning slot, but no push-triggered publication is allowed outside Warsaw calendar day 1. `workflow_dispatch` remains available for explicitly governed manual recovery. `--as-of` uses `Europe/Warsaw` dates, avoiding UTC day-boundary drift. Frozen monthly archives remain immutable, and missing or stale required FRED observations block publication. Publishing on the first day does **not** imply official macro releases are already available for that calendar month: actual observation dates remain explicit in the report.
+
+## December 2026 correction — revision r1 (1 December 2026)
+The originally published December House View described a November 29 frozen WES ES futures return of **−5.75%** as though it were the latest 20-session S&P 500 market return. The latest completed cash index session on December 1 was **November 30, 2026**: 7,344.73 versus 7,580.07 at October 30. This equals **−3.10%** across 20 completed trading sessions. Source: FRED SP500, independently corroborated against Yahoo Finance history. ES futures prices for the same dates are 7,614.00 and 7,351.00 (roughly −3.45%), and are not the current cash index measure.
+
+**Immutable original:** `house_view_monthly_archive/2026-12.json` is never rewritten. Full corrected report: `house_view_monthly_corrections/2026-12-r1.json`, with documented date range and original Git blob identity. The current pointer `house_view_monthly_current.json` now references this explicit correction. Stances remain 1M defensive and 6M/12M neutral. Both Long View and homepage display the corrected index return; Long View displays the correction notice and links to the frozen original and revision. WES signals, positions and trading state are not mutated.
+
+Future monthly publishing requires a verified fresh FRED `SP500` cash-index close and derives the last 20 *completed* trading-session return, rather than copying the historical WES weekly freeze. Missing or stale closes block publication.

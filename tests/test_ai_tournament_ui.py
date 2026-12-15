@@ -94,10 +94,10 @@ class AiTournamentUiTests(unittest.TestCase):
         self.assertEqual(installer.SUMMARY_VERSION, "2")
         source = '<html><body><script src="/scripts/ai-tournament-public.js?v=4" defer></script></body></html>'
         patched = installer.patch_text(source)
-        self.assertIn('/scripts/ai-tournament-company-profiles.js?v=2', patched)
-        self.assertIn('/scripts/ai-tournament-summary.js?v=2', patched)
+        self.assertNotIn('/scripts/ai-tournament-company-profiles.js', patched)
+        self.assertNotIn('/scripts/ai-tournament-summary.js', patched)
 
-    def test_installer_deploys_v6_profiles_and_summary_once(self) -> None:
+    def test_installer_never_reinstalls_tournament_assets_on_10k(self) -> None:
         self.assertEqual(installer.SCRIPT_VERSION, "6")
         self.assertEqual(installer.PROFILE_VERSION, "2")
         self.assertEqual(installer.SUMMARY_VERSION, "2")
@@ -110,10 +110,10 @@ class AiTournamentUiTests(unittest.TestCase):
             '</body></html>'
         )
         patched = installer.patch_text(source)
-        self.assertEqual(patched.count('ai-tournament-public.js?v=6'), 1)
-        self.assertEqual(patched.count('ai-tournament-readiness.js?v=6'), 1)
-        self.assertEqual(patched.count('ai-tournament-company-profiles.js?v=2'), 1)
-        self.assertEqual(patched.count('ai-tournament-summary.js?v=2'), 1)
+        self.assertNotIn('ai-tournament-public.js', patched)
+        self.assertNotIn('ai-tournament-readiness.js', patched)
+        self.assertNotIn('ai-tournament-company-profiles.js', patched)
+        self.assertNotIn('ai-tournament-summary.js', patched)
         self.assertNotIn('ai-tournament-public.js?v=4', patched)
         self.assertNotIn('ai-tournament-readiness.js?v=4', patched)
         self.assertNotIn('ai-tournament-company-profiles.js?v=old', patched)
@@ -122,8 +122,8 @@ class AiTournamentUiTests(unittest.TestCase):
     def test_workflow_validates_event_driven_v6_contract(self) -> None:
         self.assertIn("assert 'briefrooms:ai-tournament-rendered' in profiles_script", self.workflow)
         self.assertIn("assert 'MutationObserver' not in profiles_script", self.workflow)
-        self.assertIn("ai-tournament-public.js?v=6", self.workflow)
-        self.assertIn("ai-tournament-company-profiles.js?v=2", self.workflow)
+        self.assertIn("ai-tournament-public.js", self.workflow)
+        self.assertIn("ai-tournament-company-profiles.js", self.workflow)
         self.assertIn("ai-tournament-ui-status-v4", self.workflow)
 
 

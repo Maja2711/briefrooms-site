@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -15,7 +15,15 @@ TODAY = date(2026, 11, 8)
 
 
 def sources():
+    closes = []
+    observed = date(2026, 11, 6)
+    while len(closes) < 21:
+        if observed.weekday() < 5:
+            closes.append(observed)
+        observed -= timedelta(days=1)
+    closes.reverse()
     return {
+        "SP500": [(day, 1000 - 2*i) for i, day in enumerate(closes)],
         "GDPC1": [(date(2026, 4, 1), 100.0), (date(2026, 7, 1), 100.6)],
         "PCEPI": [(date(2025, 9, 1), 100.0), (date(2026, 9, 1), 103.4)],
         "PCEPILFE": [(date(2025, 9, 1), 100.0), (date(2026, 9, 1), 103.1)],
@@ -36,12 +44,30 @@ class MonthlyHouseViewTests(unittest.TestCase):
         self.assertFalse(out["governance"]["trade_authority"])
         self.assertFalse(out["governance"]["auto_promotion"])
         self.assertIsNone(out["governance"]["forecast_probability"])
-        self.assertEqual(len(out["indicators"]), 5)
+        self.assertEqual(len(out["indicators"]), 6)
+        self.assertEqual(out["inputs"]["spx_index_20d_return_pct"], -4.0)
+        self.assertIsNone(out["inputs"]["spx_futures_20d_return_pct"])
+        self.assertEqual(out["spx_index_20d_observation"]["sessions"], 20)
+        self.assertEqual(out["spx_index_20d_observation"]["end_date"], "2026-11-06")
 
-    def test_unavailable_spx_market_observation_is_not_neutral_signal(self):
+    def test_unavailable_wes_does_not_remove_fresh_cash_index_signal(self):
         out = m.build_snapshot(sources(), TODAY, None)
-        self.assertEqual(out["views"]["1M"]["bias"], "unassessed")
-        self.assertIsNone(out["views"]["1M"]["risk_balance_score"])
+        self.assertEqual(out["views"]["1M"]["bias"], "defensive")
+        self.assertEqual(out["inputs"]["spx_index_20d_return_pct"], -4.0)
+        self.assertIsNone(out["weekly_market_observation"])
+
+    def test_cash_sp500_stale_incomplete_or_future_is_blocked(self):
+        s = sources()
+        self.assertEqual(m.checked_sp500_20d(s["SP500"], TODAY)["return_pct"], -4.0)
+        with self.assertRaises(m.PublicationBlocked):
+            m.checked_sp500_20d(s["SP500"][:-1], date(2026, 11, 20))
+        with self.assertRaises(m.PublicationBlocked):
+            m.checked_sp500_20d(s["SP500"][-20:], TODAY)
+        with self.assertRaises(m.PublicationBlocked):
+            m.checked_sp500_20d(s["SP500"], date(2026, 11, 5))
+        s["SP500"] = [(d, v) for d, v in s["SP500"][:-1]] + [(date(2026, 11, 9), 900)]
+        with self.assertRaises(m.PublicationBlocked):
+            m.checked_sp500_20d(s["SP500"], TODAY)
 
     def test_outdated_critical_source_blocks_publication(self):
         s = sources()
@@ -124,6 +150,18 @@ class MonthlyHouseViewTests(unittest.TestCase):
         s["DGS10"] = [(date(2026, 11, 9), 4.9)]
         with self.assertRaises(m.PublicationBlocked):
             m.build_snapshot(s, TODAY, None)
+
+
+    def test_schedule_is_month_first_with_warsaw_day_bootstrap_only(self):
+        workflow = (m.ROOT / ".github/workflows/house-view-monthly.yml").read_text(encoding="utf-8")
+        self.assertIn('cron: "17 9 1 * *"', workflow)
+        self.assertNotIn('cron: "17 9 8,10,12 * *"', workflow)
+        self.assertIn('paths:\n      - ".github/workflows/house-view-monthly.yml"', workflow)
+        self.assertIn('now.day == 1', workflow)
+        self.assertIn('event in ("schedule", "push")', workflow)
+        self.assertIn('event == "workflow_dispatch"', workflow)
+        self.assertIn('steps.calendar.outputs.run', workflow)
+        self.assertIn('TZ=Europe/Warsaw date +%F', workflow)
 
 
 if __name__ == "__main__":

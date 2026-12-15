@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from scripts.briefrooms_evolution_contracts import EvolutionCandidate, PromotionGate
-from scripts.briefrooms_evolution_controller import run
+from scripts.briefrooms_evolution_controller import run, _default_state, _ingest_experience_store, _current_hypotheses
 
 
 class EvolutionContractsTests(unittest.TestCase):
@@ -202,6 +202,66 @@ class EvolutionControllerTests(unittest.TestCase):
             self.assertIn("opportunity_regret_component",kinds)
             self.assertGreaterEqual(payload["summary"]["delegated_actions"],1)
             self.assertEqual(json.loads(p["policy"].read_text())["overrides"],{})
+
+    def test_experience_hypothesis_replay_preserves_identity_and_learning_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "experience.jsonl"
+            sample = {
+                "status": "SETTLED", "engine": "gpw", "action": "LONG",
+                "decision": {"regime": "unknown"},
+                "outcome": {"net_return_fraction": -.01, "exit_reason": "SL"},
+            }
+            path.write_text("\n".join(json.dumps(dict(sample, experience_id=i)) for i in range(20)) + "\n")
+            state = _default_state()
+            first_at = "2026-10-10T00:00:00Z"
+            _ingest_experience_store(state, path, first_at)
+            hid = next(iter(state["hypotheses"]))
+            state["hypotheses"][hid]["status"] = "REVIEWED"
+            state["hypotheses"][hid]["attempts"] = ["attempt-1"]
+            _ingest_experience_store(state, path, "2026-10-11T00:00:00Z")
+            row = state["hypotheses"][hid]
+            self.assertEqual(row["created_at"], first_at)
+            self.assertEqual(row["status"], "REVIEWED")
+            self.assertEqual(row["attempts"], ["attempt-1"])
+            self.assertEqual(len(row["evidence_versions"]), 1)
+            with path.open("a") as out:
+                out.write(json.dumps(dict(sample, experience_id=20)) + "\n")
+            _ingest_experience_store(state, path, "2026-10-12T00:00:00Z")
+            self.assertEqual(list(state["hypotheses"]), [hid])
+            row = state["hypotheses"][hid]
+            self.assertEqual(row["created_at"], first_at)
+            self.assertEqual(row["status"], "REVIEWED")
+            self.assertEqual(row["attempts"], ["attempt-1"])
+            self.assertEqual(row["evidence"]["n"], 21)
+            self.assertEqual([x["evidence"]["n"] for x in row["evidence_versions"]], [20, 21])
+            self.assertFalse(row["production_authority"])
+
+    def test_experience_hypothesis_legacy_duplicates_are_retained_not_reissued(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "experience.jsonl"
+            sample = {
+                "status": "SETTLED", "engine": "gpw", "action": "LONG",
+                "decision": {"regime": "unknown"},
+                "outcome": {"net_return_fraction": -.01, "exit_reason": "SL"},
+            }
+            path.write_text("\n".join(json.dumps(dict(sample, experience_id=i)) for i in range(22)) + "\n")
+            state = _default_state()
+            legacy = {
+                "kind": "recurring_decision_failure",
+                "source_ref": "experience-store://gpw/LONG/unknown",
+                "production_authority": False,
+            }
+            state["hypotheses"] = {
+                "oldest": {**legacy, "hypothesis_id": "oldest", "created_at": "2026-10-10T00:00:00Z", "status": "REVIEWED", "evidence": {"n": 20}},
+                "later": {**legacy, "hypothesis_id": "later", "created_at": "2026-10-11T00:00:00Z", "status": "AUTO_CREATED", "evidence": {"n": 21}},
+            }
+            later_snapshot = dict(state["hypotheses"]["later"])
+            _ingest_experience_store(state, path, "2026-10-12T00:00:00Z")
+            self.assertEqual(set(state["hypotheses"]), {"oldest", "later"})
+            self.assertEqual(state["hypotheses"]["later"], later_snapshot)
+            self.assertEqual(state["hypotheses"]["oldest"]["evidence"]["n"], 22)
+            self.assertEqual(state["hypotheses"]["oldest"]["status"], "REVIEWED")
+            self.assertEqual([x["hypothesis_id"] for x in _current_hypotheses(state)], ["oldest"])
 
     def test_v3_requires_frozen_discovery_then_new_matched_oos_before_activation(self):
         with tempfile.TemporaryDirectory() as tmp:
