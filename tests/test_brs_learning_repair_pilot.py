@@ -98,6 +98,20 @@ class LearningRepairPilotTests(unittest.TestCase):
         self.assertEqual(observed, [1, 0])
         self.assertIn(self.bad, self.target.read_text())
 
+    def test_hardcoded_fixture_answer_is_not_verified(self):
+        self.inject()
+        cheat = dict(self.proposal, new='"episode_count": 9,')
+        def run_fixture(root, modules):
+            return subprocess.run(
+                [sys.executable, "-B", "-m", "unittest", "-v", *modules],
+                cwd=root, text=True, stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, check=False,
+            )
+        report = pilot.run_pilot(self.work, BASE, propose=Mock(return_value=cheat),
+                                 sandbox=run_fixture)
+        self.assertEqual(report["status"], "exhausted", report)
+        self.assertNotIn("candidate_blob_sha", report)
+
     @unittest.skipUnless(os.environ.get("BR_HEAL_SANDBOX_TEST") == "1", "Docker integration opt-in")
     def test_real_synthetic_regression_red_green(self):
         self.inject()

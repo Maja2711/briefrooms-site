@@ -29,8 +29,8 @@ FUNCTION = "_learning_details"
 FILES = (TARGET, "scripts/experiment_registry.py",
          "tests/test_experiment_registry_abc_learning.py", "tests/test_experiment_registry.py")
 SUITE = ("tests.test_experiment_registry_abc_learning", "tests.test_experiment_registry")
-TARGET_SUITE = (SUITE[0],)
 TEST_NAME = "test_learning_enriches_existing_abc_experiment_without_creating_eighth_row"
+TARGET_SUITE = (SUITE[0] + ".ExperimentRegistryABCLearningTests." + TEST_NAME,)
 
 
 def scoped_function(source):

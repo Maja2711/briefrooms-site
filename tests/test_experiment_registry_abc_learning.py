@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.experiment_registry_learning_extension import build_registry
+from scripts.experiment_registry_learning_extension import build_registry, _learning_details
 
 
 class ExperimentRegistryABCLearningTests(unittest.TestCase):
@@ -56,6 +56,17 @@ class ExperimentRegistryABCLearningTests(unittest.TestCase):
         self.assertFalse(learning["decision_influence"])
         self.assertFalse(row["production_impact"])
         self.assertFalse(row["automatic_promotion"])
+
+    def test_episode_count_uses_actual_input_not_fixture_constant(self):
+        for value, expected in ((None, 0), (0, 0), (1, 1), (7, 7), (9, 9), (23, 23), ("42", 42)):
+            with self.subTest(value=value):
+                payload = {"experiment_id": "eurusd-abc-live-shadow"}
+                if value is not None:
+                    payload["episode_count"] = value
+                result = _learning_details(payload)
+                self.assertEqual(result["episode_count"], expected)
+                self.assertFalse(result["decision_influence"])
+                self.assertFalse(result["automatic_policy_mutation"])
 
 
 if __name__ == "__main__":
