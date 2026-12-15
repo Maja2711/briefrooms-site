@@ -1,0 +1,123 @@
+{
+  "action": "LONG",
+  "candidate_state": {
+    "decision_path": {
+      "explicit_engine_rejection": null,
+      "gates": [
+        {
+          "hard": true,
+          "name": "market_data",
+          "observed_value": 0,
+          "passed": true,
+          "reason": "fresh_completed_session",
+          "stage": "market_data",
+          "threshold": 1
+        },
+        {
+          "hard": true,
+          "name": "liquidity",
+          "observed_value": 366074.244473,
+          "passed": false,
+          "reason": "median_turnover_threshold",
+          "stage": "quant_screen",
+          "threshold": 1000000.0
+        },
+        {
+          "hard": true,
+          "name": "position_risk",
+          "observed_value": 0.03450664,
+          "passed": true,
+          "reason": "maximum_risk_percent",
+          "stage": "quant_screen",
+          "threshold": 0.07
+        }
+      ],
+      "producer_decision": "TRANSAKCJA",
+      "producer_reason": "Końcowy wybór dnia: pełny ranking P0.3 połączono z P0.4 data gates, Opening Confirmation oraz empirycznym Expected Value dla horyzontu 1–2 sesji."
+    },
+    "first_blocking_gate": {
+      "hard": true,
+      "name": "liquidity",
+      "observed_value": 366074.244473,
+      "passed": false,
+      "reason": "median_turnover_threshold",
+      "stage": "quant_screen",
+      "threshold": 1000000.0
+    },
+    "identity": {
+      "name": "Wirtualna Polska",
+      "sector": "media"
+    },
+    "market_state": {
+      "expected_session": "2026-12-14",
+      "historical_data_status": "fresh",
+      "historical_lag_sessions": 0,
+      "last_session": "2026-12-14",
+      "median_turnover": 366074.244473,
+      "reference_price": 48.5,
+      "risk_percent": 0.03450664,
+      "turnover_threshold": 1000000.0
+    },
+    "risk_plan": {
+      "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation",
+      "atr": 1.52142906,
+      "entry_zone": [
+        48.2575,
+        49.2275
+      ],
+      "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
+      "reference_price": 48.5,
+      "reward_risk": 1.8,
+      "risk_percent": 0.03450664,
+      "stop": 46.82642803,
+      "target": 51.51242954
+    },
+    "score_state": {
+      "composite_score": null,
+      "quant_pre_score": null,
+      "rank": null,
+      "returns": {},
+      "scores": {},
+      "shortlist_limit": 6
+    },
+    "settlement_eligibility": {
+      "eligible": true,
+      "mode": "risk_plan",
+      "reason": "prospectively_frozen_risk_plan"
+    },
+    "source_freeze_candidate_id": "gpw:2026-12-15:WPL.WA:LONG",
+    "source_governance": {
+      "decision_influence": false,
+      "gate_writeback": false,
+      "historical_backfill": false,
+      "news_or_llm_rerun": false,
+      "ranking_writeback": false
+    },
+    "source_state_sha256": "455bb5fbc92850a1aa62ce80c0cf921b50f12c0c0af3b05b60139d28620f01ed"
+  },
+  "decision": "REJECTED",
+  "decision_at": "2026-12-15T11:57:58+01:00",
+  "event_id": "stv2-gpw-399f14eae0bfa31be2ec",
+  "event_sha256": "a78ce24a946ec9383e0645ce0ad3321cb5aa9d1b2099f60a46089247df0445e0",
+  "event_type": "CANDIDATE_DECISION",
+  "governance": {
+    "automatic_policy_writeback": false,
+    "immutable": true,
+    "learning_eligible": true,
+    "phase": "v2_phase1a_shadow",
+    "production_decision_influence": false,
+    "prospective_only": true
+  },
+  "market": "GPW",
+  "recorded_at": "2026-12-15T16:37:30.117361Z",
+  "schema_version": "stock-trading-v2-experience-v1",
+  "selected": false,
+  "session_date": "2026-12-14",
+  "source": {
+    "engine": "gpw-daily-pick-v1",
+    "payload_sha256": "965ffda65e87bb47045f63b7b2258a2db81dec887565aba4ee9781ef91e0edb6",
+    "policy_version": "gpw-short-horizon-pl-v1.5-ranking-gates-momentum",
+    "schema_version": "gpw-daily-pick-v1"
+  },
+  "symbol": "WPL.WA"
+}
