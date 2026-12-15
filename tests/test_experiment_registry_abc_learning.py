@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import tempfile
 import unittest
@@ -60,13 +61,23 @@ class ExperimentRegistryABCLearningTests(unittest.TestCase):
     def test_episode_count_uses_actual_input_not_fixture_constant(self):
         for value, expected in ((None, 0), (0, 0), (1, 1), (7, 7), (9, 9), (23, 23), ("42", 42)):
             with self.subTest(value=value):
-                payload = {"experiment_id": "eurusd-abc-live-shadow"}
+                payload = {"experiment_id": "eurusd-abc-live-shadow",
+                           "prospective_only": True, "historical_backfill": False,
+                           "automatic_policy_mutation": False, "decision_influence": False,
+                           "cross_arm_writeback": False, "automatic_challenger_creation": False,
+                           "arms": {"A": {"episode_count": 1}}}
                 if value is not None:
                     payload["episode_count"] = value
+                original_payload = copy.deepcopy(payload)
                 result = _learning_details(payload)
+                self.assertEqual(payload, original_payload)
                 self.assertEqual(result["episode_count"], expected)
                 self.assertFalse(result["decision_influence"])
                 self.assertFalse(result["automatic_policy_mutation"])
+                self.assertFalse(result["historical_backfill"])
+                self.assertFalse(result["cross_arm_writeback"])
+                self.assertFalse(result["automatic_challenger_creation"])
+                self.assertTrue(result["prospective_only"])
 
 
 if __name__ == "__main__":

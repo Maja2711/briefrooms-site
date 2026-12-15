@@ -39,10 +39,38 @@ exports only four source/test files, reuses the BAES state machine, governed
 Gemini transport and no-network sandbox, and runs unchanged registry tests
 before accepting an artifact. Maximum two proposals per run. It cannot change
 any other expression, existing test, experiment, authority, policy, promotion,
-decision, data, workflow or repair-controller code. The receipt identifies a
-source blob (not a Git commit or release attestation). No branch, issue, PR,
-merge or production write is available to this adapter. The artifact requires
-ordinary independent review before a human-authored release.
+decision, data, workflow or repair-controller code. The read-only numeric expression grammar prohibits arbitrary calls, mutations,
+and access outside the episode-count key. Controller preflight uses a frozen
+known-good target fixture so actual eligible source corruption cannot disable
+its own repair; immutable registry tests still exercise the actual target.
+Exact verbose unittest IDs, counts and verdicts must match the trusted fixture
+inventory (no skips); output digests identify each actual execution, and are
+not required to match independently replayed timing-dependent output. The report binds all four source/test
+hashes, candidate Git blob SHA-1 and SHA-256, main SHA, workflow run/attempt,
+mode and model-transport attempt count. A separate hosted runner,
+without Gemini or writer credentials, downloads the same-run artifact,
+reconstructs the candidate from its own exact Git export, checks identities
+and independently repeats RED and full GREEN. Only the exact independent
+verdict `independently_verified_proposal` is repair evidence for this blob;
+it is not a commit, release attestation or human approval. No branch, issue,
+PR, merge or production write is available to this adapter. The artifact
+requires ordinary independent review before a human-authored release.
+
+A manually dispatched main run may set `learning_rehearsal=true` while
+`BR_LEARNING_REPAIR_PILOT_ENABLED=true`: the known-good numeric expression is
+corrupted **only in a disposable copy**, labeled `synthetic_rehearsal`, then the
+real configured model must propose a repair and a separate runner must verify
+it. A rehearsal is not a prospective production fault. Scheduled runs are
+always `prospective`; a clean result never calls a model and is not repair
+proof. Provider failure, malformed evidence, rejection or unsuccessful
+rehearsal does not qualify as success. The verifier binds the trusted dispatch
+mode and fails closed on a mismatch. For a one-time rehearsal, disable the
+pilot opt-in afterward unless ongoing monitoring is explicitly authorized.
+The newsroom proposal job is separately opted in through
+`BR_NEWS_SELF_HEAL_PROPOSE_ENABLED=true` or the already governed writer opt-in;
+it is excluded from a learning rehearsal. All writers remain disabled by
+default. PR validations use an independent concurrency group, preserving the
+singleton main runtime.
 
 The newsroom writer additionally requires explicit
 `BR_SELF_HEAL_ENABLED=true`, matching dedicated `BR_SELF_HEAL_ACTOR`,
