@@ -10,6 +10,7 @@ on:
       - "Experiment Registry"
       - "Experience Store Public Projection"
     types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -32,8 +33,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: research-lab-health-contract
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('research-lab-health-contract-pr-{0}', github.event.pull_request.number) || 'research-lab-health-contract' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
