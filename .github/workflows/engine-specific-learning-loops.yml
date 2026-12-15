@@ -4,6 +4,12 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "data/investments/learning_engine_registry_v1.json"
+      - "scripts/engine_learning_framework.py"
+      - ".github/workflows/engine-specific-learning-loops.yml"
   pull_request:
     paths:
       - "scripts/engine_learning_framework.py"
@@ -14,7 +20,7 @@ on:
       - "data/investments/experiment_registry.json"
       - "data/public/brace_spx_generation6_public.json"
       - "data/investments/wes_incremental_alpha_report.json"
-      - "data/investments/timesfm_shadow_public_pl.json"
+      - "data/investments/eurusd_x_public_pl.json"
       - "data/gse/gse_v2_lab_public.json"
       - "data/investments/eurusd_abc_public_pl.json"
       - "data/investments/research_lab_report.json"
@@ -233,3 +239,4 @@ jobs:
           if-no-files-found: error
           retention-days: 90
           compression-level: 0
+

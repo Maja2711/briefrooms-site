@@ -342,7 +342,7 @@ Experience
 
 Nie każdy silnik implementuje dziś każdy krok w identyczny sposób. `LE-11` implementuje wspólny lifecycle i routing authority ponad tymi lokalnymi pętlami. Discovery/OOS pozostają w source modules, a produkcyjna materializacja jest wykonywana wyłącznie przez uprawnionego writera danego komponentu.
 
-**Naprawa operacyjna LE-04 (bez authority promocji):** LAB Health może jednokrotnie w oknie minimum 2h zlecić istniejącemu writerowi `Experiment Registry` ponowne zbudowanie projekcji, wyłącznie gdy ostatni run zakończył się sukcesem, rejestr jest przeterminowany i rzeczywiste źródło ma nowszy, nadal aktualny timestamp. Brak danych, przyszły timestamp, aktywny lub nieudany run nie powodują automatycznego replay. `generated_at` rejestru jest maksymalnym czasem źródła, również WES, nie czasem uruchomienia; brak czasów oznacza `null`. Próbka, polityka, promocja i execution pozostają niezmienione.
+**Naprawa operacyjna LE-04 (bez authority promocji):** LAB Health może jednokrotnie w oknie minimum 2h zlecić istniejącemu writerowi `Experiment Registry` ponowne zbudowanie projekcji, wyłącznie gdy ostatni run zakończył się sukcesem, rejestr jest przeterminowany i rzeczywiste źródło ma nowszy, nadal aktualny timestamp. Brak danych, przyszły timestamp, aktywny lub nieudany run nie powodują automatycznego replay. `generated_at` rejestru jest maksymalnym czasem źródła, również WES, nie czasem uruchomienia; brak czasów oznacza `null`. Próbka, polityka, promocja i execution pozostają niezmienione. Framework lokalnego uczenia mapuje też EURUSD X na odrębną partycję `eurusd_x`, bez writeback i bez kopiowania stanu A/B/C.
 
 ### TR-04 / LE-01..06, LE-09, LE-11 — naprawa uczenia CASH v2
 
