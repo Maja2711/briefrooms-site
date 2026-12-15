@@ -1,25 +1,109 @@
 {
   "schema_version": "2.0",
-  "checked_at": "2026-12-09T16:06:20+01:00",
+  "checked_at": "2026-12-15T16:06:21+01:00",
   "status": "completed",
   "closed": [
     {
-      "instrument_id": "btcusd",
-      "reason": "stop_loss",
-      "exit_price": 50744.07931625,
-      "observed_at": "2026-12-09T15:50:00+01:00",
-      "detected_at": "2026-12-09T16:06:20+01:00",
-      "source": "Coinbase Exchange:BTC-USD:candles:5m",
-      "authority": "coinbase_primary"
+      "instrument_id": "eurusd",
+      "reason": "wes_eurusd_h1_ma30_structure_exit",
+      "exit_price": 1.075384497642517,
+      "observed_at": "2026-12-15T16:05:00+01:00",
+      "detected_at": "2026-12-15T16:06:21+01:00",
+      "source": "Yahoo Finance:EURUSD=X:chart:5m:completed_5m_profit_review",
+      "authority": "eurusd_completed_5m_profit_protection"
     }
   ],
-  "kept": [
-    {
-      "instrument_id": "sp500_futures",
-      "authority": "yahoo_primary"
-    }
-  ],
+  "kept": [],
   "errors": [],
-  "week_path": "data/investments/weekly/2026-W50.json",
+  "profit_reviews": [
+    {
+      "instrument_id": "eurusd",
+      "status": "CONFIRMED_H1_MA30_STRUCTURE_BREAK",
+      "peak_net_pips": 58.69,
+      "giveback_pips": 25.38,
+      "closed_5m_at": "2026-12-15T15:05:00+00:00",
+      "daily_band_touch_now": false,
+      "bollinger_dynamics": {
+        "available": true,
+        "policy": "BOLLINGER_DYNAMICS_H1_V1",
+        "regime": "COMPRESSION",
+        "direction_authority": false,
+        "execution_authority": false,
+        "period": 30,
+        "deviations": 2.5,
+        "asof": "2026-12-15T15:00:00+00:00",
+        "percent_b": 0.73191,
+        "middle": 1.0746147155761718,
+        "upper": 1.07677298299341,
+        "lower": 1.0724564481589336,
+        "width_pips": 43.165,
+        "bandwidth_pct_change_3h": -26.412,
+        "previous_bandwidth_pct_change_3h": -25.614,
+        "slope_pips_per_h": {
+          "ma30": -1.0159,
+          "upper": -3.598,
+          "lower": 1.5662,
+          "bandwidth": -5.1642
+        },
+        "acceleration_pips_per_h2": {
+          "ma30": 0.172,
+          "upper": 0.4334,
+          "lower": -0.0895,
+          "bandwidth": 0.5229
+        },
+        "prior_expansion": true,
+        "last_expansion_at": "2026-12-14T15:00:00+00:00",
+        "exhausted_direction": null,
+        "excursion_at": null,
+        "excursion_price": null,
+        "last_h1_close": 1.0756157636642456,
+        "reason": "verified_completed_h1_geometry"
+      },
+      "dynamics_review": {
+        "close": false,
+        "reason": "no_verified_dynamics_exit",
+        "direction_authority": false,
+        "execution_authority": false
+      },
+      "h1_ma30_structure": {
+        "policy": "WES_EURUSD_H1_MA30_STRUCTURAL_HOLD_V1",
+        "available": true,
+        "confirmed": true,
+        "direction_authority": false,
+        "execution_authority": false,
+        "execution_ready": true,
+        "reason": "confirmed_adverse_h1_open",
+        "middle": 1.0746147155761718,
+        "lower": 1.0724564481589336,
+        "upper": 1.07677298299341,
+        "prior_h1_close": 1.0756157636642456,
+        "next_h1_open": 1.0756157636642456,
+        "next_h1_open_at": "2026-12-15T15:00:00+00:00",
+        "mark_price": 1.075384497642517,
+        "mark_bar_open": "2026-12-15T15:00:00+00:00",
+        "mark_completed_at": "2026-12-15T15:05:00+00:00"
+      },
+      "d1_structure_context": {
+        "available": true,
+        "asof": "2026-12-15T00:00:00+00:00",
+        "middle": 1.09872771,
+        "upper": 1.1336863,
+        "lower": 1.06376912,
+        "period": 30,
+        "deviations": 2.5,
+        "source": "YAHOO_EURUSD_PRIOR_COMPLETED_D1",
+        "uses_forming_daily_candle": false,
+        "direction_authority": false,
+        "execution_authority": false,
+        "last_completed_close": 1.0784927606582642,
+        "completed_close_side": "BELOW",
+        "current_mark_side": "BELOW"
+      },
+      "legacy_giveback_would_close": false,
+      "current_net_proxy_pips": 33.31,
+      "discretionary_exit_policy": "WES_EURUSD_H1_MA30_STRUCTURAL_HOLD_V1"
+    }
+  ],
+  "week_path": "data/investments/weekly/2026-W51.json",
   "changed": true
 }
