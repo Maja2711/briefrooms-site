@@ -1,0 +1,154 @@
+name: BRs Release Coordinator
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/brs_release_coordinator.py'
+      - 'scripts/brs_independent_verifier.py'
+      - 'scripts/brs_engineering_dispatcher.py'
+      - 'scripts/brs_engineering_queue.py'
+      - 'tests/test_brs_release_coordinator.py'
+      - 'tests/test_brs_independent_verifier.py'
+      - 'tests/test_brs_engineering_orchestrator.py'
+      - '.github/workflows/brs-release-coordinator.yml'
+      - 'docs/BRs_RELEASE_COORDINATOR.md'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/brs_release_coordinator.py'
+      - 'scripts/brs_independent_verifier.py'
+      - '.github/workflows/brs-release-coordinator.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '9,24,39,54 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brs-release-coordinator
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m py_compile scripts/brs_release_coordinator.py
+          python -m unittest -v tests.test_brs_release_coordinator
+
+  observe:
+    env:
+      BR_RELEASE_BOOTSTRAP_PR: ${{ vars.BR_RELEASE_BOOTSTRAP_PR }}
+      BR_RELEASE_BOOTSTRAP_HEAD: ${{ vars.BR_RELEASE_BOOTSTRAP_HEAD }}
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install requests
+      - name: Observe and review exact newsroom candidate with separate AI requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_REVIEW_MODEL: gemini-3.5-flash
+          GEMINI_MIN_INTERVAL_SECONDS: '8'
+          PYTHONPATH: ${{ github.workspace }}/scripts
+        run: python scripts/brs_release_coordinator.py --observe "${RUNNER_TEMP}/brs-ai-review.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brs-ai-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/brs-ai-review.json
+          if-no-files-found: error
+          retention-days: 30
+
+  verify-repair:
+    needs: observe
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: brs-ai-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/brs-review
+      - run: docker pull python:3.11-slim
+      - name: Reproduce on the reviewed base and test its exact child
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/brs_independent_verifier.py --review-target "$RUNNER_TEMP/brs-review/brs-ai-review.json" --report "$RUNNER_TEMP/brs-verification.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: brs-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/brs-verification.json
+          if-no-files-found: error
+          retention-days: 30
+
+  coordinate:
+    needs: [validate, observe, verify-repair]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (vars.BR_RELEASE_ENABLED == 'true' || vars.BR_RELEASE_DRY_RUN == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: brs-ai-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/brs-review
+      - uses: actions/download-artifact@v4
+        with:
+          name: brs-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/brs-verifier
+      - name: Coordinate authorized release without executing candidate code
+        env:
+          BR_RELEASE_BOOTSTRAP_PR: ${{ vars.BR_RELEASE_BOOTSTRAP_PR }}
+          BR_RELEASE_BOOTSTRAP_HEAD: ${{ vars.BR_RELEASE_BOOTSTRAP_HEAD }}
+          BR_RELEASE_TOKEN: ${{ secrets.BR_RELEASE_TOKEN }}
+          BR_RELEASE_POLICY: ${{ vars.BR_RELEASE_POLICY }}
+          BR_RELEASE_AUDITOR: ${{ vars.BR_RELEASE_AUDITOR }}
+          BR_RELEASE_ARCHITECT: ${{ vars.BR_RELEASE_ARCHITECT }}
+          BR_RELEASE_ENABLED: ${{ vars.BR_RELEASE_ENABLED }}
+          BR_RELEASE_RUNTIME_SECRETS_PRESENT: ${{ secrets.GEMINI_API_KEY != '' && secrets.BR_SELF_HEAL_TOKEN != '' }}
+        run: python scripts/brs_release_coordinator.py --verification "$RUNNER_TEMP/brs-verifier/brs-verification.json" --ai-review "${RUNNER_TEMP}/brs-review/brs-ai-review.json" "${RUNNER_TEMP}/brs-release-report.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: brs-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/brs-release-report.json
+          if-no-files-found: error
+          retention-days: 30
