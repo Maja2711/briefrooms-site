@@ -60,26 +60,27 @@ def scoped_function(source):
 
 
 def read_only_count(node):
-    # A small fail-closed grammar, not a blacklist of Python side effects.
-    # No arbitrary attributes, calls, operators, control flow, names, or
-    # access to other keys. The immutable suite checks the numeric semantics.
-    if isinstance(node, ast.Constant):
-        return type(node.value) is int and node.value == 0
-    if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
-        return (len(node.values) == 2 and read_only_count(node.values[0])
-                and isinstance(node.values[1], ast.Constant)
-                and type(node.values[1].value) is int and node.values[1].value == 0)
-    if not isinstance(node, ast.Call) or node.keywords:
+    # The reviewed canonical semantics are int(learning.get("episode_count")
+    # or 0), optionally with a default of 0 on get. Normalization is mandatory:
+    # int(get(..., 0)) would fail for a present JSON null or an empty string.
+    def zero(value):
+        return isinstance(value, ast.Constant) and type(value.value) is int and value.value == 0
+
+    if (not isinstance(node, ast.Call) or node.keywords
+            or not isinstance(node.func, ast.Name) or node.func.id != "int"
+            or len(node.args) != 1):
         return False
-    if isinstance(node.func, ast.Name) and node.func.id == "int":
-        return len(node.args) == 1 and read_only_count(node.args[0])
-    if (isinstance(node.func, ast.Attribute) and node.func.attr == "get"
-            and isinstance(node.func.value, ast.Name) and node.func.value.id == "learning"):
-        return (len(node.args) in (1, 2) and isinstance(node.args[0], ast.Constant)
-                and node.args[0].value == "episode_count"
-                and (len(node.args) == 1 or (isinstance(node.args[1], ast.Constant)
-                     and type(node.args[1].value) is int and node.args[1].value == 0)))
-    return False
+    fallback = node.args[0]
+    if (not isinstance(fallback, ast.BoolOp) or not isinstance(fallback.op, ast.Or)
+            or len(fallback.values) != 2 or not zero(fallback.values[1])):
+        return False
+    getter = fallback.values[0]
+    return (isinstance(getter, ast.Call) and not getter.keywords
+            and isinstance(getter.func, ast.Attribute) and getter.func.attr == "get"
+            and isinstance(getter.func.value, ast.Name) and getter.func.value.id == "learning"
+            and len(getter.args) in (1, 2) and isinstance(getter.args[0], ast.Constant)
+            and getter.args[0].value == "episode_count"
+            and (len(getter.args) == 1 or zero(getter.args[1])))
 
 
 def validate_replacement(source, raw):
@@ -112,7 +113,7 @@ def projection_proposal(source, tests, failed, feedback):
         "_learning_details episode_count expression only. Fix its root cause. Do not edit tests, "
         "authority flags, schemas, identifiers, data, workflows, execution, "
         "policy, promotion, credentials, imports or the repair mechanism. "
-        "Use only learning.get(\"episode_count\") (optional default 0), int(...), and an or 0 fallback. No other operations. Keep independent A/B/C arms and existing contracts. Return {} "
+        "Use int(learning.get(\"episode_count\") or 0), with optional get default 0. The int conversion and or 0 fallback are mandatory. No other operations. Keep independent A/B/C arms and existing contracts. Return {} "
         "if a scoped repair is not possible."
     )
     return heal.model_json(prompt, {"source": source, "synthetic_test": tests,

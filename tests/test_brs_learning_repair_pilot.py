@@ -200,6 +200,18 @@ class LearningRepairPilotTests(unittest.TestCase):
         self.assertEqual(self.original.count(self.old), 1)
         self.target.write_text(self.original.replace(self.old, self.bad))
 
+    def test_count_requires_null_safe_normalization(self):
+        self.inject()
+        corrupt = self.target.read_text()
+        for bad in ('"episode_count": int(learning.get("episode_count", 0)),',
+                    '"episode_count": int(learning.get("episode_count")),',
+                    '"episode_count": learning.get("episode_count") or 0,'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                pilot.validate_replacement(corrupt, dict(self.proposal, new=bad))
+        equivalent = '"episode_count": int(learning.get("episode_count", 0) or 0),'
+        candidate = pilot.validate_replacement(corrupt, dict(self.proposal, new=equivalent))
+        self.assertIn(equivalent, candidate)
+
     def test_exact_projection_body_only(self):
         self.inject()
         self.assertEqual(pilot.validate_replacement(self.target.read_text(), self.proposal), self.original)

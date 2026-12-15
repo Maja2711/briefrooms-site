@@ -59,14 +59,16 @@ class ExperimentRegistryABCLearningTests(unittest.TestCase):
         self.assertFalse(row["automatic_promotion"])
 
     def test_episode_count_uses_actual_input_not_fixture_constant(self):
-        for value, expected in ((None, 0), (0, 0), (1, 1), (7, 7), (9, 9), (23, 23), ("42", 42)):
+        missing = object()
+        for value, expected in ((missing, 0), (None, 0), ("", 0), (False, 0), (True, 1),
+                                (0, 0), (1, 1), (7, 7), (9, 9), (23, 23), ("42", 42)):
             with self.subTest(value=value):
                 payload = {"experiment_id": "eurusd-abc-live-shadow",
                            "prospective_only": True, "historical_backfill": False,
                            "automatic_policy_mutation": False, "decision_influence": False,
                            "cross_arm_writeback": False, "automatic_challenger_creation": False,
                            "arms": {"A": {"episode_count": 1}}}
-                if value is not None:
+                if value is not missing:
                     payload["episode_count"] = value
                 original_payload = copy.deepcopy(payload)
                 result = _learning_details(payload)
