@@ -10,13 +10,13 @@ CFG = rc.Config("auditor", "architect", True, True)
 DRY = rc.Config("auditor", "architect", False, True)
 
 
-def pr():
+def pr(bootstrap=False):
     repo = {"full_name": rc.REPO}
-    return {"number": 1132, "head": {"sha": HEAD, "ref": rc.PR_BRANCH, "repo": repo},
+    return {"number": 1132 if bootstrap else 1138, "head": {"sha": HEAD, "ref": rc.PR_BRANCH if bootstrap else "brs/self-heal/news-1234567890abcdef", "repo": repo},
             "base": {"sha": BASE, "ref": "main", "repo": repo}, "draft": False,
             "state": "open", "merged": False, "mergeable": True,
             "mergeable_state": "clean", "user": {"login": "builder"},
-            "commits": 1, "changed_files": 1, "requested_reviewers": []}
+            "commits": 1, "changed_files": 1 if bootstrap else 2, "requested_reviewers": []}
 
 
 def review(name, state="APPROVED", commit=HEAD, id=1):
@@ -34,9 +34,9 @@ def rules():
             {"type": "non_fast_forward"}, {"type": "deletion"}]
 
 
-def runs(required=rc.INTEGRATION_CI):
+def runs(required=rc.COMMON_CI):
     return [{"name": n, "event": "pull_request", "head_sha": HEAD,
-             "pull_requests": [{"number": 1132}], "status": "completed",
+             "pull_requests": [{"number": 1138}], "status": "completed",
              "conclusion": "success", "run_number": 1, "run_attempt": 1, "id": i}
             for i, n in enumerate(sorted(required), 1)]
 
@@ -44,7 +44,8 @@ def runs(required=rc.INTEGRATION_CI):
 class FakeAPI:
     def __init__(self):
         self.pr = pr()
-        self.files = [{"filename": "scripts/brs_self_healing.py", "status": "added"}]
+        self.files = [{"filename": "scripts/news_semantic_event.py", "status": "modified"},
+                      {"filename": "tests/test_brs_heal_1234567890abcdef.py", "status": "added"}]
         self.reviews = [review("auditor"), review("architect")]
         self.runs = runs()
         self.rules = rules()
@@ -63,7 +64,9 @@ class FakeAPI:
         return {"login": self.actor}
 
     def get(self, path):
-        if path == "/pulls/1132":
+        if path == "/pulls/1132" and self.pr["number"] != 1132:
+            return {"merged": True}
+        if path == f"/pulls/{self.pr['number']}":
             self.pr_reads += 1
             result = deepcopy(self.pr)
             if self.new_head_on_second_read and self.pr_reads >= 2:
@@ -110,45 +113,56 @@ class FakeAPI:
         return {}
 
 
+def review_record():
+    return {"status":"PASS","number":1138,"head":HEAD,"base":BASE,
+            "run_id":"123","human_approval":False,"release_authority":False,
+            "evidence_sha256":"d"*64,
+            "roles":[{"role":role,"status":"PASS","head":HEAD,"base":BASE,
+                      "evidence_sha256":"d"*64,"report_sha256":"e"*64}
+                     for role in ("audit","architect")]}
+
+
+def coordinate_repair(api, config):
+    return rc.coordinate(api, 1138, config, review_record(), "123")
+
+
 class CoordinatorTests(unittest.TestCase):
     def test_dry_run_never_merges(self):
         api = FakeAPI()
-        self.assertEqual(rc.coordinate(api, 1132, DRY)["status"], "ready_dry_run")
+        self.assertEqual(coordinate_repair(api, DRY)["status"], "ready_dry_run")
         self.assertEqual(api.mutations, [])
 
-    def test_native_merge_exact_sha_and_not_deployed(self):
+    def test_no_merge_without_trusted_red_green_attestation(self):
         api = FakeAPI()
-        report = rc.coordinate(api, 1132, CFG)
-        self.assertEqual(report["status"], "merged")
-        self.assertEqual(report["merge_sha"], MERGE)
-        self.assertEqual(api.mutations, [("/pulls/1132/merge", "PUT",
-                                          {"sha": HEAD, "merge_method": "merge"})])
+        report = coordinate_repair(api, CFG)
+        self.assertEqual(report["status"], "trusted_repair_attestation_required")
+        self.assertEqual(api.mutations, [])
 
     def test_stale_review_requests_only_missing(self):
         api = FakeAPI()
         api.reviews[0]["commit_id"] = BASE
-        result = rc.coordinate(api, 1132, CFG)
+        result = coordinate_repair(api, CFG)
         self.assertEqual(result["status"], "review_required")
-        self.assertEqual(api.mutations, [("/pulls/1132/requested_reviewers", "POST",
+        self.assertEqual(api.mutations, [("/pulls/1138/requested_reviewers", "POST",
                                           {"reviewers": ["auditor"]})])
 
     def test_existing_review_request_not_duplicated(self):
         api = FakeAPI()
         api.reviews = []
         api.pr["requested_reviewers"] = [{"login": "auditor"}, {"login": "architect"}]
-        self.assertEqual(rc.coordinate(api, 1132, CFG)["status"], "review_required")
+        self.assertEqual(coordinate_repair(api, CFG)["status"], "review_required")
         self.assertEqual(api.mutations, [])
 
     def test_reviewer_builder_or_unresolved_changes_blocks(self):
         for name in ("builder", "releasebot"):
             api = FakeAPI()
             with self.assertRaisesRegex(rc.Blocked, "reviewer is"):
-                rc.coordinate(api, 1132, rc.Config(name, "architect", True, True))
+                coordinate_repair(api, rc.Config(name, "architect", True, True))
             self.assertEqual(api.mutations, [])
         api = FakeAPI()
         api.reviews.append(review("other", "CHANGES_REQUESTED", id=2))
         with self.assertRaisesRegex(rc.Blocked, "unresolved"):
-            rc.coordinate(api, 1132, CFG)
+            coordinate_repair(api, CFG)
         self.assertEqual(api.mutations, [])
 
     def test_missing_failed_and_stale_ci_never_merge(self):
@@ -163,20 +177,20 @@ class CoordinatorTests(unittest.TestCase):
             else:
                 api.runs.append(dict(api.runs[0], run_attempt=2,
                                      status="in_progress", conclusion=None))
-            self.assertEqual(rc.coordinate(api, 1132, CFG)["status"], "ci_required")
+            self.assertEqual(coordinate_repair(api, CFG)["status"], "ci_required")
             self.assertEqual(api.mutations, [])
 
     def test_behind_updates_branch_with_head_lease(self):
         api = FakeAPI()
         api.compare = {"status": "diverged", "behind_by": 594}
-        self.assertEqual(rc.coordinate(api, 1132, CFG)["status"], "sync_requested")
-        self.assertEqual(api.mutations, [("/pulls/1132/update-branch", "PUT",
+        self.assertEqual(coordinate_repair(api, CFG)["status"], "sync_requested")
+        self.assertEqual(api.mutations, [("/pulls/1138/update-branch", "PUT",
                                           {"expected_head_sha": HEAD})])
 
     def test_conflict_handoff_never_overwrites_code(self):
         api = FakeAPI()
         api.pr["mergeable"] = False
-        self.assertEqual(rc.coordinate(api, 1132, CFG)["status"], "conflict")
+        self.assertEqual(coordinate_repair(api, CFG)["status"], "conflict")
         self.assertEqual(len(api.mutations), 1)
         self.assertEqual(api.mutations[0][:2], ("/issues", "POST"))
 
@@ -188,30 +202,30 @@ class CoordinatorTests(unittest.TestCase):
             else:
                 api.permission = "admin"
             with self.assertRaises(rc.Blocked):
-                rc.coordinate(api, 1132, CFG)
+                coordinate_repair(api, CFG)
             self.assertEqual(api.mutations, [])
 
     def test_sensitive_paths_and_foreign_forks_block(self):
         for path in ("data/investments/state.json", ".github/workflows/trading.yml",
                      "scripts/brs_release_coordinator.py"):
             api = FakeAPI()
-            api.files = [{"filename": path, "status": "modified"}]
+            api.files = [{"filename": path, "status": "modified"}, api.files[1]]
             with self.assertRaisesRegex(rc.Blocked, "scope"):
-                rc.coordinate(api, 1132, CFG)
+                coordinate_repair(api, CFG)
             self.assertEqual(api.mutations, [])
         api = FakeAPI()
         api.pr["head"]["repo"] = {"full_name": "other/fork"}
         with self.assertRaisesRegex(rc.Blocked, "foreign"):
-            rc.coordinate(api, 1132, CFG)
+            coordinate_repair(api, CFG)
 
     def test_changed_head_and_missing_secrets_block(self):
         api = FakeAPI()
         api.new_head_on_second_read = True
-        self.assertEqual(rc.coordinate(api, 1132, CFG)["status"], "refresh_snapshot")
+        self.assertEqual(coordinate_repair(api, CFG)["status"], "refresh_snapshot")
         self.assertEqual(api.mutations, [])
         api = FakeAPI()
         with self.assertRaisesRegex(rc.Blocked, "secret"):
-            rc.coordinate(api, 1132, rc.Config("auditor", "architect", True, False))
+            coordinate_repair(api, rc.Config("auditor", "architect", True, False))
         self.assertEqual(api.mutations, [])
 
     def test_repair_scope_requires_matching_new_regression(self):
@@ -233,14 +247,14 @@ class CoordinatorTests(unittest.TestCase):
                    "head_branch": "main", "created_at": "2026-11-30T09:15:00Z",
                    "status": "completed", "conclusion": "success"}
         api.runtime = [runtime]
-        self.assertEqual(rc.coordinate(api, 1132, CFG)["status"], "merged")
+        self.assertEqual(coordinate_repair(api, CFG)["status"], "merged")
         api.runtime = [dict(runtime, event="schedule")]
-        report = rc.coordinate(api, 1132, CFG)
+        report = coordinate_repair(api, CFG)
         self.assertEqual(report["status"], "runtime_observed")
         self.assertEqual(report["run_id"], 123)
         self.assertFalse(report["writer_exercised"])
         api.runtime = [dict(runtime, event="schedule", conclusion="failure")]
-        self.assertEqual(rc.coordinate(api, 1132, CFG)["status"], "runtime_failed")
+        self.assertEqual(coordinate_repair(api, CFG)["status"], "runtime_failed")
 
 
     def test_automated_review_bound_to_run_and_both_roles(self):
@@ -280,10 +294,12 @@ class CoordinatorTests(unittest.TestCase):
 
 
     def test_solo_policy_does_not_self_release_bootstrap(self):
-        api = FakeAPI()
-        self.assertEqual(rc.coordinate(api,1132,rc.Config("","",True,True,"solo-ai-v1"))["status"],
-                         "bootstrap_requires_independent_review")
-        self.assertEqual(api.mutations,[])
+        for config in (CFG, DRY, rc.Config("","",True,True,"solo-ai-v1")):
+            api = FakeAPI()
+            api.pr = pr(bootstrap=True)
+            self.assertEqual(rc.coordinate(api,1132,config)["status"],
+                             "bootstrap_requires_independent_review")
+            self.assertEqual(api.mutations,[])
 
     def test_solo_policy_native_checks_required(self):
         api = FakeAPI()
@@ -329,3 +345,4 @@ class CoordinatorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

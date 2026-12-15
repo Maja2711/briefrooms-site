@@ -461,7 +461,7 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
     head, base = snapshot(pr)
     # The integrated bootstrap changes the coordinator itself. No automated
     # policy may grant this code authority to release its own bootstrap.
-    if kind == "integration" and config.policy == "solo-ai-v1":
+    if kind == "integration":
         return {"status": "bootstrap_requires_independent_review", "head": head}
     files = api.all(f"/pulls/{number}/files", limit=3)
     check_files(files, kind, pr.get("changed_files"), pr["head"]["ref"])
@@ -532,17 +532,10 @@ def coordinate(api, number, config, ai_review=None, run_id=None):
         return {"status": "ci_required", "head": head, **failures}
     if not config.enabled:
         return {"status": "ready_dry_run", "head": head}
-    if kind == "repair":
-        verify_ai_review(ai_review, number, head, main, run_id)
-    # GitHub's native gate remains authoritative: a repository that still
-    # requires human approvals will reject a solo-AI merge until they exist.
-    response = api.mutate(f"/pulls/{number}/merge", "PUT", {"sha": head, "merge_method": "merge"})
-    if response.get("merged") is not True:
-        raise Blocked("native merge rejected")
-    confirmed = api.get(f"/pulls/{number}")
-    if confirmed.get("merged") is not True or confirmed.get("merge_commit_sha") != response.get("sha"):
-        raise Blocked("merge result not confirmed")
-    return merged_status(api, confirmed, config)
+    # Until a trusted main-owned red/green receipt can be independently
+    # authenticated for this exact base and head, even a candidate with green
+    # CI and both review verdicts is not eligible for autonomous merge.
+    return {"status": "trusted_repair_attestation_required", "head": head}
 
 
 def run(api, config, ai_review=None, run_id=None):
@@ -598,3 +591,4 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

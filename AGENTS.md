@@ -48,7 +48,7 @@ For Stock Trading v2, branch authority is explicit:
 
 ## Release Coordinator (bounded release authority)
 
-For the CT-01 / IN-01 newsroom pilot, follow `docs/BRs_RELEASE_COORDINATOR.md`. Builder and Self-Healing never merge or deploy under engineering authority. A separate main-owned Release Coordinator may perform a normal GitHub PR merge only for the explicitly authorized integrated candidate #1132 and allowlisted newsroom repair PRs, after authenticated independent exact-SHA review, current required CI and native branch protection. Never bypass gates, directly update main, force push, change trading/policy/state or approve your own work. Bootstrap and changes to the coordinator itself require ordinary independent review.
+For the CT-01 / IN-01 newsroom pilot, follow `docs/BRs_RELEASE_COORDINATOR.md`. Builder and Self-Healing never merge or deploy under engineering authority. A separate main-owned Release Coordinator may evaluate only allowlisted newsroom repair PRs after independent exact-SHA review, required CI and native branch protection. Both policies prohibit merging bootstrap #1132; autonomous repair merge remains blocked pending trusted exact-base/head red/green attestation verification. Never bypass gates, directly update main, force push, change trading/policy/state or approve your own work. Bootstrap and changes to the coordinator itself require ordinary independent review.
 
 ## BAES integration
 
@@ -79,3 +79,4 @@ report unfinished gates honestly. Never auto-merge, deploy or mutate trading
 state under engineering authority. Existing canonical rules above take priority.
 
 A legitimate runtime fallback is not permission to force a controller state change merely to pass CI. Diagnose the source and validate against the current base.
+

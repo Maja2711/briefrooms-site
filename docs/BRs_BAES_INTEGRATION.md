@@ -5,9 +5,9 @@ One integration PR: #1132. Source snapshots: #1128 `27af8ea388d9cf7837576fb9af73
 ## Runtime contracts
 
 - CT-01 / IN-01 Guardian and existing health/recovery workflows own detection and publication. No new production data writer.
-- Self-Healing uses existing engineering state machine, isolated red/green regression and exact Git candidate; opens bounded repair PR or incident. No main writes.
+- Self-Healing uses existing engineering state machine, isolated red/green regression and exact Git candidate; a separately opted-in, protected, ordinary-write identity may open a bounded newsroom PR or incident. Default is artifact-only. No main writes.
 - Persistent Orchestrator owns supervised SQLite DAG and Codex role dispatch for the profile-repair pilot. Its advisory role reports and candidate file hashes are not release approvals. Private persistent runner and real Codex authentication are outstanding; no second production repair scheduler is added. It is not yet connected as an authenticated release evidence provider.
-- Release Coordinator observes GitHub PRs, exact SHA reviews, CI and main runtime. It cannot merge its own bootstrap or substitute model verdicts for human approvals. The integrated bootstrap contains the coordinator itself and is intentionally outside its automatic merge allowlist. No weakening of current release gates.
+- Release Coordinator observes GitHub PRs, exact SHA reviews, CI and main runtime. It cannot merge its own bootstrap under either policy or substitute model verdicts for required human approvals. Automatic repair merges are blocked until a trusted red/green receipt verifier binds the exact base and head. The integrated bootstrap contains the coordinator itself and is intentionally outside its automatic merge allowlist. No weakening of current release gates.
 
 ## Activation sequence
 
@@ -26,6 +26,28 @@ The existing dispatcher and SQLite DAG now execute two separate Gemini review ca
 
 `BR_RELEASE_POLICY=solo-ai-v1` supports only bounded newsroom repair PRs after independently reviewed bootstrap #1132 has been merged and its runtime observed. It never releases its own bootstrap. Requires both separate main-owned automated reviews, exact SHA/base/current-run evidence, existing mandatory CI, ordinary non-admin release actor, live protection with enforced pull requests, strict required `validate-controller` and `validate-bootstrap` contexts and no force pushes or deletion. Any existing native human approvals remain enforced by GitHub. Do not remove existing protection to activate. Human-v1 remains the default. No human review is fabricated. For solo mode leave BR_RELEASE_AUDITOR/ARCHITECT unset. The owner must explicitly configure the mode and verify non-bypass protection and the current production writer paths; branch-wide strict checks may block current data publishers. Do not enable the writer until a separately reviewed protection design preserves those writers. This is not proof of independent human review or full autonomy.
 
-## Reconciliation against current main (2026-12-15)
 
-Reconciled the existing integrated branch against main `699ec44c8843ad30e2cee919c467e76bf6cabb1b` without force-push or replacing current production state. Both architecture maps retain version 1.54 and all newer main-owned entries. This synchronization does not constitute independent review, runtime activation, secret configuration or authorization to widen the repair allowlist. LAB recovery is owned by the existing health/registry workflows; BAES code repair remains newsroom-only until a separately reviewed learning-plane adapter and release policy are available.
+## LE-04 learning repair pilot — bounded artifact only
+
+The existing self-healing workflow also contains an opt-in LE-04 adapter
+(`BR_LEARNING_REPAIR_PILOT_ENABLED=true`). It can propose a correction only
+to the canonical episode-count expression of `_learning_details` in
+`scripts/experiment_registry_learning_extension.py`. The initial eligible
+signal is an assertion failure in the existing synthetic A/B/C registry test;
+infrastructure errors and clean results do not invoke the model. The adapter
+exports only four source/test files, reuses the BAES state machine, governed
+Gemini transport and no-network sandbox, and runs unchanged registry tests
+before accepting an artifact. Maximum two proposals per run. It cannot change
+any other expression, existing test, experiment, authority, policy, promotion,
+decision, data, workflow or repair-controller code. The receipt identifies a
+source blob (not a Git commit or release attestation). No branch, issue, PR,
+merge or production write is available to this adapter. The artifact requires
+ordinary independent review before a human-authored release.
+
+The newsroom writer additionally requires explicit
+`BR_SELF_HEAL_ENABLED=true`, matching dedicated `BR_SELF_HEAL_ACTOR`,
+ordinary non-admin write access and verified strict main protection. Default
+off; no credentials or owner permission changes are included. The release
+coordinator remains incapable of autonomous merge until separately reviewed
+trusted red/green attestation verification exists. No new scheduler or
+production authority is introduced.

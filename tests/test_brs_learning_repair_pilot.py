@@ -1,0 +1,82 @@
+import os
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+from unittest.mock import Mock
+from types import SimpleNamespace
+
+from scripts import brs_learning_repair_pilot as pilot
+
+BASE = "a" * 40
+
+
+class LearningRepairPilotTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.work = Path(self.temp.name)
+        root = Path(__file__).resolve().parents[1]
+        for path in pilot.FILES:
+            target = self.work / path
+            target.parent.mkdir(exist_ok=True)
+            shutil.copyfile(root / path, target)
+        for package in ("scripts", "tests"):
+            (self.work / package / "__init__.py").touch()
+        self.target = self.work / pilot.TARGET
+        self.original = self.target.read_text()
+        self.old = '"episode_count": int(learning.get("episode_count") or 0),'
+        self.bad = '"episode_count": 0,  # injected synthetic regression'
+        self.proposal = {"diagnosis": "lost episode count", "old": self.bad, "new": self.old}
+
+    def inject(self):
+        self.assertEqual(self.original.count(self.old), 1)
+        self.target.write_text(self.original.replace(self.old, self.bad))
+
+    def test_exact_projection_body_only(self):
+        self.inject()
+        self.assertEqual(pilot.validate_replacement(self.target.read_text(), self.proposal), self.original)
+        for old, new in (("import json", "import os"),
+                         ("registry = build_base_registry(root)", "registry = {}"),
+                         ('"decision_influence": bool(learning.get("decision_influence")),', '"decision_influence": True,'),
+                         (self.bad, '"episode_count": open("data"),')):
+            with self.assertRaises((ValueError, SyntaxError)):
+                pilot.validate_replacement(self.target.read_text(), dict(self.proposal, old=old, new=new))
+
+    def test_clean_never_calls_model(self):
+        model = Mock()
+        sandbox = Mock(return_value=SimpleNamespace(returncode=0, stdout="Ran 1 test\nOK"))
+        report = pilot.run_pilot(self.work, BASE, propose=model, sandbox=sandbox)
+        self.assertEqual(report["status"], "clean")
+        model.assert_not_called()
+
+    def test_infrastructure_error_never_calls_model(self):
+        model = Mock()
+        sandbox = Mock(return_value=SimpleNamespace(returncode=1, stdout="ERROR: test_unknown\nRan 1 test"))
+        report = pilot.run_pilot(self.work, BASE, propose=model, sandbox=sandbox)
+        self.assertEqual(report["status"], "unscoped_or_infrastructure_failure")
+        model.assert_not_called()
+
+    def test_bounded_verified_artifact_does_not_change_base(self):
+        self.inject()
+        bad = self.target.read_text()
+        red = SimpleNamespace(returncode=1, stdout="FAIL: " + pilot.TEST_NAME + " (tests.synthetic)\nRan 1 test")
+        green = SimpleNamespace(returncode=0, stdout="Ran 12 tests\nOK")
+        test_runner = Mock(side_effect=[red, green])
+        result = pilot.run_pilot(self.work, BASE, propose=Mock(return_value=self.proposal), sandbox=test_runner)
+        self.assertEqual(result["status"], "verified_proposal")
+        self.assertEqual(result["authority"], "artifact_only")
+        self.assertEqual(test_runner.call_args.args[1], pilot.SUITE)
+        self.assertEqual(self.target.read_text(), bad)
+
+    @unittest.skipUnless(os.environ.get("BR_HEAL_SANDBOX_TEST") == "1", "Docker integration opt-in")
+    def test_real_synthetic_regression_red_green(self):
+        self.inject()
+        bad = self.target.read_text()
+        result = pilot.run_pilot(self.work, BASE, propose=Mock(return_value=self.proposal))
+        self.assertEqual(result["status"], "verified_proposal", result)
+        self.assertEqual(self.target.read_text(), bad)
+
+
+if __name__ == "__main__":
+    unittest.main()

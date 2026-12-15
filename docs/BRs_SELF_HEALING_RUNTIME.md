@@ -2,7 +2,7 @@
 
 ## Authority and activation
 
-Engineering maintenance in CT-01 / IN-01 only; extends the state machine
+Newsroom writer maintenance in CT-01 / IN-01 only; extends the state machine
 `scripts/brs_engineering_loop.py` from PR #1128. The News Editorial Guardian
 and its tests from PR #1129 are prerequisites. This is a runtime actuator, not
 another news publisher, investment engine, or general release authority.
@@ -12,7 +12,7 @@ is on main, plus manual dispatch on main. GitHub cron is best effort. PR events
 perform read-only validation, never model calls or writes. No ChatGPT session
 is needed for the scheduled runtime.
 
-Required runtime configuration:
+Required runtime configuration (writer explicitly off unless BR_SELF_HEAL_ENABLED=true, BR_SELF_HEAL_ACTOR matches dedicated ordinary-write identity, and strict main protection is verified):
 - existing `GEMINI_API_KEY` and approved Gemini adapter/models;
 - `BR_SELF_HEAL_TOKEN`: dedicated, expiring repository-scoped fine-grained
   bot credential, Contents/Pull requests/Issues read-write for candidate refs,
@@ -66,3 +66,10 @@ Disable workflow or revoke its dedicated credential to stop automated writes;
 close or revert an affected repair PR using ordinary reviewed GitHub process.
 No runtime data migration. Before enabling on main, independently verify
 negative cases, actual sandbox red/green reproduction and normal CI triggering.
+
+
+## LE-04 extension
+
+The same workflow provides an explicitly opted-in, artifact-only learning
+repair adapter described in `docs/BRs_BAES_INTEGRATION.md`. It cannot invoke
+the newsroom publisher or change experiment/risk/promotion authority.

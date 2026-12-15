@@ -147,9 +147,19 @@ class SelfHealingTests(unittest.TestCase):
         report = self.root / "report.json"
         plan = heal.prepare_plan(self.raw, self.root, self.sha, self.fp)
         report.write_text(json.dumps({"status": "candidate", "plan": plan}))
-        with patch.object(heal, "seen", return_value=False), patch.object(heal, "git", return_value="b"*40):
+        with patch.object(heal, "verify_writer_authority"), patch.object(heal, "seen", return_value=False), patch.object(heal, "git", return_value="b"*40):
             with self.assertRaisesRegex(RuntimeError, "base mismatch"):
                 heal.publish(report)
+
+    def test_writer_default_off_for_candidate_and_escalation(self):
+        report = self.root / "report.json"
+        for status in ("candidate", "exhausted"):
+            report.write_text(json.dumps({"status": status}))
+            with patch.dict(os.environ, {}, clear=True), patch.object(heal, "gh") as gh, patch.object(heal, "git") as git:
+                with self.assertRaisesRegex(RuntimeError, "disabled"):
+                    heal.publish(report)
+                gh.assert_not_called()
+                git.assert_not_called()
 
     def test_writer_never_edits_when_clean(self):
         report = self.root / "report.json"
@@ -162,3 +172,4 @@ class SelfHealingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

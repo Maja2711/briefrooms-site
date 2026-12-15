@@ -9,14 +9,13 @@ promoter, or replacement for GitHub branch protection.
 
 The user authorizes repair and release **after** gates. Builder and
 Self-Healing still never merge, approve, deploy, alter policy or trading state.
-Only the trusted Release Coordinator may request a normal GitHub PR merge
-under the explicit scope below. It never pushes directly to main or uses a
+The trusted Release Coordinator checks readiness under the explicit scope below; autonomous merges are blocked pending a separately reviewed trusted red/green attestation verifier. It never pushes directly to main or uses a
 bypass. Bootstrap this coordinator through a normally reviewed PR; it cannot
 approve or merge its own bootstrap.
 
 ## One release lane
 
-- Target #1132 first. #1128 and #1129 are dependency branches, not independent
+- Observe #1132 first; both policies categorically prohibit bootstrapping itself. #1128 and #1129 are dependency branches, not independent
   release targets. Do not close or overwrite them; reconcile subsequent
   dependency changes with the integrated candidate.
 - Once #1132 has a successful main-owned runtime observation, admit only
@@ -38,8 +37,9 @@ approve or merge its own bootstrap.
   merge state clean and strict up-to-date required status checks, stale review
   dismissal and at least two approvals. New head invalidates evidence.
 - Before native merge, refresh head/base, main ref, review, protection and CI.
-  Submit a normal merge with expected head SHA; confirm returned commit
-  via GitHub. No admin override or direct ref update. Native strict protection
+  Until authenticated red/green evidence is implemented, return
+  `trusted_repair_attestation_required` and do not submit a merge.
+  A subsequent reviewed implementation must confirm returned commit via GitHub. No admin override or direct ref update. Native strict protection
   must reject a concurrent incompatible base change. A repo that continuously
   writes main may require a coordinated release window or a separately reviewed
   native merge-queue integration; this v1 does not bypass strict freshness.
@@ -105,3 +105,6 @@ The existing dispatcher and SQLite DAG now execute two separate Gemini review ca
 `BR_RELEASE_POLICY=solo-ai-v1` supports only bounded newsroom repair PRs after independently reviewed bootstrap #1132 has been merged and its runtime observed. It never releases its own bootstrap. Requires both separate main-owned automated reviews, exact SHA/base/current-run evidence, existing mandatory CI, ordinary non-admin release actor, live protection with enforced pull requests, strict required `validate-controller` and `validate-bootstrap` contexts and no force pushes or deletion. Any existing native human approvals remain enforced by GitHub. Do not remove existing protection to activate. Human-v1 remains the default. No human review is fabricated. For solo mode leave BR_RELEASE_AUDITOR/ARCHITECT unset. The owner must explicitly configure the mode and verify non-bypass protection and the current production writer paths; branch-wide strict checks may block current data publishers. Do not enable the writer until a separately reviewed protection design preserves those writers. This is not proof of independent human review or full autonomy.
 
 Set `BR_RELEASE_DRY_RUN=true` with `BR_RELEASE_ENABLED=false` to exercise the full read-only coordinator gate (requires release identity for permission inspection). Without these variables, only the read-only observation job runs. Exact Git tree mode and blob identity are verified before review; symlinks and executable files are excluded.
+
+
+**Current release gate:** self-bootstrap is blocked for both policies; automated repair merge remains blocked until a trusted main-owned red/green attestation for the exact base and head is independently verified. Existing green CI and technical reviews do not satisfy that missing gate.
