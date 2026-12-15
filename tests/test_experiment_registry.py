@@ -26,6 +26,10 @@ class ExperimentRegistryTests(unittest.TestCase):
         self.assertTrue(registry["authority"]["read_only"])
         self.assertFalse(registry["authority"]["automatic_promotion"])
 
+    def test_no_source_does_not_invent_freshness(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIsNone(build_registry(Path(tmp))["generated_at"])
+
     def test_summary_and_taxonomy_are_consistent(self):
         with tempfile.TemporaryDirectory() as tmp:
             registry = build_registry(Path(tmp))
@@ -137,6 +141,7 @@ class ExperimentRegistryTests(unittest.TestCase):
                 root,
                 "data/investments/wes_incremental_alpha_report.json",
                 {
+                    "generated_at": "2026-10-01T10:00:00Z",
                     "overall": {"resolved_pairs": 0, "mean_incremental_alpha_percent": None},
                     "sample": {
                         "economic_decisions": 0,
@@ -147,6 +152,8 @@ class ExperimentRegistryTests(unittest.TestCase):
             )
             registry = build_registry(root)
         row = next(x for x in registry["experiments"] if x["id"] == "wes-incremental-alpha")
+        self.assertEqual(row["last_updated"], "2026-10-01T10:00:00Z")
+        self.assertEqual(registry["generated_at"], row["last_updated"])
         self.assertEqual(row["minimum_sample"], 12)
         self.assertEqual(row["sample_count"], 0)
         self.assertEqual(row["status"], "INSUFFICIENT_DATA")

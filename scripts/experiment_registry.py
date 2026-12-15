@@ -67,8 +67,8 @@ def _iso(value: Any) -> str | None:
     if not text:
         return None
     try:
-        datetime.fromisoformat(text.replace("Z", "+00:00"))
-        return text
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        return text if dt.tzinfo is not None else None
     except ValueError:
         return None
 
@@ -432,6 +432,7 @@ def _wes(root: Path) -> dict[str, Any]:
     alpha = _float(overall.get("mean_incremental_alpha_percent"))
     row["sample_count"] = n
     row["sample_unit"] = "resolved_counterfactual_pairs"
+    row["last_updated"] = _iso(data.get("generated_at"))
     row["status"] = "INSUFFICIENT_DATA" if n < minimum else "RUNNING"
     row["primary_metric"] = _metric("Średnia inkrementalna alpha", alpha, "percent", "WES minus prospektywnie zamrożony baseline dla tej samej decyzji.")
     row["benchmark"] = _metric("Frozen V5 baseline", 0.0, "incremental_percent")
@@ -464,7 +465,7 @@ def build_registry(root: Path) -> dict[str, Any]:
     generated_at = (
         max(parsed).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
         if parsed
-        else datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        else None
     )
 
     for item in experiments:

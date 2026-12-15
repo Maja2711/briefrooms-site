@@ -342,6 +342,8 @@ Experience
 
 Not every engine implements each step identically. `LE-11` now implements the shared lifecycle and authority routing above those local loops. Discovery/OOS remains owned by source modules, while production materialization is performed only by the authorized writer for that component.
 
+**LE-04 operational repair (no promotion authority):** LAB Health may dispatch the existing `Experiment Registry` writer at most once in a minimum 2h cooldown window, only after a successful completed run, when the registry is stale and actual source evidence has a newer, still-fresh timestamp. Missing data, future timestamps, active or failed runs do not trigger replay. Registry `generated_at` is the maximum source timestamp, including WES, not the execution time; absent timestamps yield `null`. Sample counts, policy, promotion and execution remain unchanged.
+
 ### TR-04 / LE-01..06, LE-09, LE-11 — v2 CASH learning repair
 
 HOLD/EXIT decisions and terminal settlements are immutable. Volatile `portfolio_updated_at` belongs to separate append-only read observations and cannot alter the original decision. A new admission epoch is activated before discovery; historical admissions never acquire prospective eligibility. `stock_trading_v2_learning_health.py` separates actual outcome, regret and Challenger-evaluation progress from report timestamp rewrites.

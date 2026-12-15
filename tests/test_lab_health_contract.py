@@ -64,6 +64,34 @@ class LabHealthContractTests(unittest.TestCase):
         self.assertEqual(out["status"], "ERROR")
         self.assertIn("research_lab:research_queue_not_drained", out["reasons"])
 
+    def test_recovery_requires_newer_fresh_source_and_cooldown(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            workflows = self.fixture(root)
+            now = datetime(2026, 9, 26, 12, 0, tzinfo=timezone.utc)
+            wf = workflows["experiment-registry.yml"]
+            wf["updatedAt"] = "2026-09-26T08:00:00Z"
+            self.assertFalse(health.plan_registry_recovery(root, workflows, now)["dispatch"])
+            wes = root / "data/investments/wes_incremental_alpha_report.json"
+            wes.write_text(json.dumps({"generated_at": "2026-09-26T10:00:00Z", "overall": {"resolved_pairs": 0}}))
+            self.assertTrue(health.plan_registry_recovery(root, workflows, now)["dispatch"])
+            wf["status"] = "in_progress"
+            self.assertFalse(health.plan_registry_recovery(root, workflows, now)["dispatch"])
+            wf["status"] = "completed"
+            wf["updatedAt"] = "2026-09-26T11:00:00Z"
+            self.assertFalse(health.plan_registry_recovery(root, workflows, now)["dispatch"])
+            wf["updatedAt"] = "2026-09-26T08:00:00Z"
+            wes.write_text(json.dumps({"generated_at": "2026-09-27T10:00:00Z"}))
+            self.assertFalse(health.plan_registry_recovery(root, workflows, now)["dispatch"])
+
+    def test_future_timestamp_is_error(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            workflows = self.fixture(root)
+            out = health.build(root, workflows, now=datetime(2026, 9, 25, 17, 0, tzinfo=timezone.utc))
+            self.assertEqual(out["status"], "ERROR")
+            self.assertIn("experiment_registry:future_timestamp", out["reasons"])
+
 
 if __name__ == "__main__":
     unittest.main()
