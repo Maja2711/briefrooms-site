@@ -153,9 +153,12 @@ jobs:
               root=root,
           )
           status = elf.validate_learning_registry(registry, root=root)
-          assert status['engines'] == 9
-          assert status['public_experiments_mapped'] == 7
-          assert status['isolated_partitions'] == 9
+          # Exact current registry coverage, not historical hard-coded counts.
+          engine_count = len(registry['engines'])
+          public_count = len(elf.public_registry.build_registry(root)['experiments'])
+          assert status['engines'] == engine_count
+          assert status['public_experiments_mapped'] == public_count
+          assert status['isolated_partitions'] == engine_count
 
           by_engine = {row['engine_id']: row for row in registry['engines']}
           for engine_id, entry in by_engine.items():
@@ -215,9 +218,9 @@ jobs:
               assert item['automatic_cross_engine_writeback'] is False
 
           observatory = json.loads((state / elf.OBSERVATORY_FILENAME).read_text())
-          assert observatory['coverage']['engine_loops_total'] == 9
-          assert observatory['coverage']['public_experiments_total'] == 7
-          assert observatory['coverage']['public_experiments_mapped'] == 7
+          assert observatory['coverage']['engine_loops_total'] == engine_count
+          assert observatory['coverage']['public_experiments_total'] == public_count
+          assert observatory['coverage']['public_experiments_mapped'] == public_count
           assert observatory['coverage']['unmapped_public_experiments'] == []
           assert observatory['authority']['decision_authority'] is False
           assert observatory['authority']['engine_state_writeback'] is False
