@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/stock_trading*.py"
       - "scripts/test_stock_trading*.py"
+      - "scripts/run_stock_trading_ci_shard.py"
       - "tests/test_stock_trading*.py"
       - "data/investments/stock_trading*config.json"
       - "data/investments/stock_trading_policy.json"
@@ -18,26 +19,99 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+  fixture:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.pin.outputs.sha }}
+    steps:
+      - name: Pin one research fixture for every shard
+        id: pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/stock-trading-v2" --jq .object.sha)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Pinned research fixture: $sha"
+
+  regressions:
+    needs: fixture
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
     env:
       PYTHONPATH: ${{ github.workspace }}
       STOCK_TRADING_LEGACY_FIXTURE_ROOT: ${{ github.workspace }}/.legacy-research-fixture/data/investments
+      FIXTURE_SHA: ${{ needs.fixture.outputs.sha }}
+      SHARD_INDEX: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: stock-trading-v2
+          ref: ${{ needs.fixture.outputs.sha }}
           path: .legacy-research-fixture
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Run immutable-history and native economics regressions offline
+      - name: Run complete discovered test shard offline
         run: |
           set -euo pipefail
-          python -B -m unittest discover -s tests -p 'test_stock_trading*.py'
+          test "$(git -C .legacy-research-fixture rev-parse HEAD)" = "$FIXTURE_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python -B scripts/run_stock_trading_ci_shard.py \
+            --count 4 --index "$SHARD_INDEX" --fixture-sha "$FIXTURE_SHA" \
+            --checkout-sha "$GITHUB_SHA" --manifest "$RUNNER_TEMP/stock-ci-shard-$SHARD_INDEX.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stock-ci-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/stock-ci-shard-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 7
+
+  validate:
+    # Preserve the existing aggregate gate, including failed/cancelled shards.
+    if: always()
+    needs: [fixture, regressions]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+      STOCK_TRADING_LEGACY_FIXTURE_ROOT: ${{ github.workspace }}/.legacy-research-fixture/data/investments
+      FIXTURE_RESULT: ${{ needs.fixture.result }}
+      REGRESSION_RESULT: ${{ needs.regressions.result }}
+    steps:
+      - name: Require every shard and pinned fixture
+        run: |
+          set -euo pipefail
+          test "$FIXTURE_RESULT" = success
+          test "$REGRESSION_RESULT" = success
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.fixture.outputs.sha }}
+          path: .legacy-research-fixture
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: stock-ci-shard-*
+          path: ${{ runner.temp }}/stock-ci-manifests
+      - name: Verify the full test inventory and disjoint successful shards
+        run: |
+          set -euo pipefail
+          python -B scripts/run_stock_trading_ci_shard.py --count 4 --verify-dir "$RUNNER_TEMP/stock-ci-manifests"
       - name: Check production history and notification airlocks
         if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
         run: |
@@ -51,3 +125,4 @@ jobs:
           python -B scripts/test_stock_trading_component_bound_promotion.py
           python -B scripts/test_stock_trading_component_candidate_intake.py
           python -B scripts/validate_architecture_bootstrap.py
+

@@ -44,8 +44,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: experiment-registry
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('experiment-registry-pr-{0}', github.event.pull_request.number) || 'experiment-registry' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || 'main' }}
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

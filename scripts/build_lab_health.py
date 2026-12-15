@@ -63,7 +63,7 @@ def age_hours(value: Any, now: datetime) -> float | None:
     dt = parse_time(value)
     if not dt:
         return None
-    return max(0.0, (now - dt.astimezone(timezone.utc)).total_seconds() / 3600.0)
+    return (now - dt.astimezone(timezone.utc)).total_seconds() / 3600.0
 
 
 def source_health(root: Path, name: str, cfg: dict[str, Any], workflows: dict[str, Any], now: datetime) -> dict[str, Any]:
@@ -82,6 +82,9 @@ def source_health(root: Path, name: str, cfg: dict[str, Any], workflows: dict[st
     age = age_hours(generated_at, now)
     if age is None:
         reasons.append("missing_or_invalid_timestamp")
+        severity = "ERROR"
+    elif age < 0:
+        reasons.append("future_timestamp")
         severity = "ERROR"
     elif age > float(cfg["max_age_hours"]):
         reasons.append("stale_source")
@@ -150,13 +153,55 @@ def build(root: Path, workflows: dict[str, Any], now: datetime | None = None) ->
     }
 
 
+def plan_registry_recovery(root: Path, workflows: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
+    """Plan a bounded replay of the canonical read-only registry writer.
+
+    Never manufacture freshness, change learning evidence or repeatedly dispatch
+    an unhealthy writer. A recent successful/active attempt is a cooldown.
+    """
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    cfg = SOURCES["experiment_registry"]
+    current = source_health(root, "experiment_registry", cfg, workflows, now)
+    wf = workflows.get(cfg["workflow"]) or {}
+    def skip(reason: str) -> dict[str, Any]:
+        return {"dispatch": False, "reason": reason}
+    if not wf or wf.get("status") != "completed" or wf.get("conclusion") != "success":
+        return skip("writer_not_confirmed_successful_and_idle")
+    last_attempt_age = age_hours(wf.get("updatedAt"), now)
+    if last_attempt_age is None or last_attempt_age < 2:
+        return skip("writer_cooldown_or_invalid_attempt_time")
+    if current.get("reasons") != ["stale_source"]:
+        return skip("not_only_stale_registry")
+    try:
+        try:
+            from experiment_registry_learning_extension import build_registry
+        except ModuleNotFoundError:
+            from scripts.experiment_registry_learning_extension import build_registry
+        candidate = build_registry(root)
+        age = age_hours(candidate.get("generated_at"), now)
+        old_age = age_hours(current.get("generated_at"), now)
+        if candidate.get("schema_version") != cfg["schema"] or candidate.get("summary", {}).get("errors") != 0:
+            return skip("invalid_candidate")
+        if age is None or old_age is None or age < 0 or age > cfg["max_age_hours"] or age >= old_age:
+            return skip("no_newer_fresh_source")
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        return skip("candidate_build_failed:" + type(exc).__name__)
+    return {"dispatch": True, "reason": "newer_fresh_source_not_projected",
+            "previous_generated_at": current["generated_at"],
+            "candidate_generated_at": candidate["generated_at"]}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--workflow-status", type=Path)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--plan-registry-recovery", action="store_true")
     args = parser.parse_args()
     workflows = load(args.workflow_status) if args.workflow_status else {}
+    if args.plan_registry_recovery:
+        print(json.dumps(plan_registry_recovery(args.root.resolve(), workflows), sort_keys=True))
+        return 0
     payload = build(args.root.resolve(), workflows)
     output = args.output if args.output.is_absolute() else args.root.resolve() / args.output
     output.parent.mkdir(parents=True, exist_ok=True)
