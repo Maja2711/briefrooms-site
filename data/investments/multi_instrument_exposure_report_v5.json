@@ -1,60 +1,12 @@
 {
   "layer_version": "5.9.1-experimental",
-  "checked_at": "2026-12-16T21:03:33+01:00",
+  "checked_at": "2026-12-16T22:01:41+01:00",
   "actions": [
     {
       "instrument_id": "eurusd",
-      "action": "reject_preexisting_entry_authorization",
-      "reason": "participation_price_predates_current_authorization_or_decision"
-    },
-    {
-      "instrument_id": "eurusd",
-      "action": "wait_for_market_entry",
-      "direction": "short",
-      "target_price": 1.07006925,
-      "reference_price": 1.06678045,
-      "order_type": "market",
-      "expires_at": "2026-12-16T22:03:33+01:00",
-      "overextension_score": 0.69121,
-      "market_entry_diagnostics": {
-        "version": "WES-1.3.1",
-        "scoring_model": "weekly_participation_paper_market_preference",
-        "direction": "short",
-        "daily_score": -74.0,
-        "weekly_score": -100.0,
-        "selected_utility": 15.6693,
-        "confirmations": 3,
-        "ret5_pct": -1.8242,
-        "ret20_pct": -2.9571,
-        "overextension_score": 0.69121,
-        "daily_aligned": true,
-        "weekly_aligned": true,
-        "daily_opposed": false,
-        "weekly_opposed": false,
-        "momentum_aligned": true,
-        "momentum_opposed": false,
-        "primary_score_components": {
-          "weekly": 1.0,
-          "utility": 1.0,
-          "confirmations": 0.75,
-          "momentum": 1.0
-        },
-        "primary_market_score": 0.9625,
-        "overextension_penalty": 0.1382,
-        "score_before_daily_modifier": 0.8243,
-        "daily_confirmation_modifier": 0.08,
-        "daily_confirmation_state": "aligned_bonus",
-        "daily_modifier_bounds": {
-          "aligned_bonus_max": 0.08,
-          "opposed_penalty_max": 0.1,
-          "strong_opposition_veto_abs_score": 55.0
-        },
-        "market_score": 0.9043,
-        "minimum_market_score": 0.6,
-        "eligible": true,
-        "reasons": [],
-        "participation_policy": "WEEKLY_PAPER_PARTICIPATION_V1"
-      }
+      "action": "block_new_entry",
+      "reason": "central_bank_event_risk",
+      "decision_id": "deb3042c3bfca0c961d72fafa978edf4b6e2b42c4fef4e50c01c5e0a293b14e8"
     },
     {
       "instrument_id": "sp500_futures",
@@ -117,11 +69,11 @@
   ],
   "status": "completed",
   "eurusd_central_bank_event_risk": {
-    "event_id": null,
-    "evaluated_at": "2026-12-16T20:03:33.559087Z",
+    "event_id": "eu:European Central Bank:2026-12-17:Governing Council of the ECB: monetary policy meeting in Frankfurt (Day 2), foll",
+    "evaluated_at": "2026-12-16T21:01:41.841356Z",
     "scope": "EURUSD_WEEKLY",
     "position_id": null,
-    "action": "HOLD",
+    "action": "BLOCK_NEW_ENTRY",
     "mode": "SHADOW",
     "quote_verified": false,
     "event_verified": false,
@@ -424,37 +376,40 @@
     "reasons": [
       "RISK_MODEL_UNCALIBRATED",
       "OLD_UNVERIFIED_CB_EVENT_EXPIRED_WITHOUT_END_PROOF",
-      "WES_STALE_WIRE_GRACE_EXHAUSTED_RELEASED_RECOVERY_REQUIRED",
       "RSS_STALE",
+      "HIGH_IMPACT_EVENT_WINDOW",
       "NO_EXECUTABLE_QUOTE",
       "EXECUTION_COSTS_UNKNOWN"
     ],
-    "block_new_entry": false,
-    "entry_guard_enforced": false,
-    "risk_protection_status": "MONITORING_ONLY",
+    "block_new_entry": true,
+    "entry_guard_enforced": true,
+    "risk_protection_status": "PROTECTION_PENDING",
     "diagnostics": {
-      "current_event_id": null,
-      "bank": null,
-      "phase": "UNKNOWN",
-      "scheduled_at": null,
+      "current_event_id": "eu:European Central Bank:2026-12-17:Governing Council of the ECB: monetary policy meeting in Frankfurt (Day 2), foll",
+      "bank": "ECB",
+      "phase": "PRE_EVENT",
+      "scheduled_at": "2026-12-16T23:00:00Z",
       "daily_guard_day_timezone": null,
-      "minutes_until": null,
+      "minutes_until": 118.30264406666667,
       "conference_status": "UNKNOWN",
-      "active_event_ids": [],
+      "active_event_ids": [
+        "eu:European Central Bank:2026-12-17:Governing Council of the ECB: monetary policy meeting in Frankfurt (Day 2), foll",
+        "eu:European Central Bank:2026-12-17:Press conference following the Governing Council meeting of the ECB in Frankfurt"
+      ],
       "expired_unverified_event_ids": [
         "fomc:2026-12-09"
       ],
       "expired_publication_ids": [],
       "expired_daily_event_ids": [],
-      "stale_wire_weekly_auto_release": true,
+      "stale_wire_weekly_auto_release": false,
       "headline_count_30m": 0,
       "latest_headline": "Bowman, Cross Currents in the U.S. Economy and Outlook for Monetary Policy",
       "latest_official_document": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html",
       "speaker_verified": false,
-      "source_age_seconds": 14930.559087,
+      "source_age_seconds": 18418.841356,
       "wire_health": "STALE",
       "producer_wire_health": "PARTIAL",
-      "latest_decision_headline_age_seconds": 21813.559087,
+      "latest_decision_headline_age_seconds": 25301.841356,
       "position_profit_pips": null,
       "current_net_R": null,
       "profit_at_risk_pips": null,
@@ -465,9 +420,9 @@
       "mfe_R": null,
       "remaining_upside_R": null,
       "reward_to_downside": null,
-      "quote_age_seconds": 50.559087,
+      "quote_age_seconds": 57.841356,
       "current_executable_exit_price": null,
-      "paper_proxy_price": 1.0667804479599,
+      "paper_proxy_price": 1.067008137702942,
       "paper_proxy_uncertain": true,
       "spread_pips": null,
       "spread_multiple": null,
@@ -488,7 +443,8 @@
       "input_quality": "PARTIAL",
       "alerts": [
         "RSS_STALE",
-        "NO_EXECUTABLE_QUOTE"
+        "NO_EXECUTABLE_QUOTE",
+        "LIVE_SPEECH_UNVERIFIED"
       ]
     },
     "alternatives": {
@@ -518,31 +474,31 @@
       "data_as_of": "2026-12-16T15:54:43Z",
       "first_seen_at": "2026-12-16T15:54:39Z",
       "producer_sha": "7a50085408429fb3fceef971a9228ba1f1fac6c7",
-      "consumer_sha": "ca15df82cbbf46d4d2e09bc8b3671e0e600abc10",
+      "consumer_sha": "dee1fb177e7a14286b91c9c1200d7a5953d3e81d",
       "snapshot_sha256": "851181e3f691ccef6565a41906f1658c9a58b4d8d58eec0130f3823e7301664c",
       "executed_at": null,
       "execution_price_source": null,
       "execution_authorized": false,
       "latency_breakdown": {
         "source_to_seen_seconds": 6879.0,
-        "snapshot_to_consumer_seconds": 14930.559087,
+        "snapshot_to_consumer_seconds": 18418.841356,
         "decision_to_execution_seconds": null
       },
       "risk_model_sample_sha256": null,
       "consumer_code_sha256": "8534f322c8cd8f5defd1c1ca3fa8dec93f485be401eecaac3c369cc23a9098c1",
-      "immutable_id": "9acc974c22ac7d36db5af7fefa9e13ee5aab0900b94581811cc6b955bb429484"
+      "immutable_id": "deb3042c3bfca0c961d72fafa978edf4b6e2b42c4fef4e50c01c5e0a293b14e8"
     },
     "decision_mode": "SHADOW",
-    "decision": "HOLD",
+    "decision": "BLOCK_NEW_ENTRY",
     "reason": [
       "RISK_MODEL_UNCALIBRATED",
       "OLD_UNVERIFIED_CB_EVENT_EXPIRED_WITHOUT_END_PROOF",
-      "WES_STALE_WIRE_GRACE_EXHAUSTED_RELEASED_RECOVERY_REQUIRED",
       "RSS_STALE",
+      "HIGH_IMPACT_EVENT_WINDOW",
       "NO_EXECUTABLE_QUOTE",
       "EXECUTION_COSTS_UNKNOWN"
     ],
-    "immutable_id": "9acc974c22ac7d36db5af7fefa9e13ee5aab0900b94581811cc6b955bb429484",
+    "immutable_id": "deb3042c3bfca0c961d72fafa978edf4b6e2b42c4fef4e50c01c5e0a293b14e8",
     "executed_at": null,
     "execution_price_source": null,
     "execution_authority": false,
@@ -556,15 +512,15 @@
       "exit_price": 1.075384497642517
     },
     "entry_guard_enabled": true,
-    "consumer_sha": "ca15df82cbbf46d4d2e09bc8b3671e0e600abc10",
+    "consumer_sha": "dee1fb177e7a14286b91c9c1200d7a5953d3e81d",
     "consumer_code_sha256": "f6f2e41ea17d983296cbad4072601d0875443b3eb739e1c98b3e2a384ffad20f",
     "price_watchdog": {
       "instrument_id": "eurusd",
-      "price_observed_at": "2026-12-16T21:02:43+01:00",
-      "price_age_seconds": 50.559087,
+      "price_observed_at": "2026-12-16T22:00:44+01:00",
+      "price_age_seconds": 57.841356,
       "fresh_for_display_mark": true,
       "fresh_for_execution": false,
-      "last_known_price": 1.0667804479599,
+      "last_known_price": 1.067008137702942,
       "status": "FRESH",
       "alerts": [],
       "recovery_required": false
