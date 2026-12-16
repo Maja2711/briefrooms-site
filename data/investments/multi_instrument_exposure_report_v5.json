@@ -1,27 +1,39 @@
 {
   "layer_version": "5.9.1-experimental",
-  "checked_at": "2026-12-16T18:56:47+01:00",
+  "checked_at": "2026-12-16T20:02:42+01:00",
   "actions": [
+    {
+      "action": "archive_closed_learning_samples",
+      "count": 1
+    },
+    {
+      "instrument_id": "eurusd",
+      "action": "live_reauthorize_after_missed_execution_window",
+      "direction": "short",
+      "strategy_id": "weekly_trend",
+      "authorized_at": "2026-12-16T20:02:42+01:00",
+      "expires_at": "2026-12-16T21:02:42+01:00"
+    },
     {
       "instrument_id": "eurusd",
       "action": "wait_for_market_entry",
       "direction": "short",
-      "target_price": 1.07039063,
-      "reference_price": 1.06712198,
+      "target_price": 1.07006925,
+      "reference_price": 1.06678045,
       "order_type": "market",
-      "expires_at": "2026-12-16T19:56:42+01:00",
-      "overextension_score": 0.68964,
+      "expires_at": "2026-12-16T21:02:42+01:00",
+      "overextension_score": 0.69121,
       "market_entry_diagnostics": {
         "version": "WES-1.3.1",
         "scoring_model": "weekly_participation_paper_market_preference",
         "direction": "short",
         "daily_score": -74.0,
         "weekly_score": -100.0,
-        "selected_utility": 15.3649,
+        "selected_utility": 15.2159,
         "confirmations": 3,
-        "ret5_pct": -1.7928,
-        "ret20_pct": -2.926,
-        "overextension_score": 0.68964,
+        "ret5_pct": -1.8242,
+        "ret20_pct": -2.9571,
+        "overextension_score": 0.69121,
         "daily_aligned": true,
         "weekly_aligned": true,
         "daily_opposed": false,
@@ -35,8 +47,8 @@
           "momentum": 1.0
         },
         "primary_market_score": 0.9625,
-        "overextension_penalty": 0.1379,
-        "score_before_daily_modifier": 0.8246,
+        "overextension_penalty": 0.1382,
+        "score_before_daily_modifier": 0.8243,
         "daily_confirmation_modifier": 0.08,
         "daily_confirmation_state": "aligned_bonus",
         "daily_modifier_bounds": {
@@ -44,7 +56,7 @@
           "opposed_penalty_max": 0.1,
           "strong_opposition_veto_abs_score": 55.0
         },
-        "market_score": 0.9046,
+        "market_score": 0.9043,
         "minimum_market_score": 0.6,
         "eligible": true,
         "reasons": [],
@@ -60,16 +72,68 @@
     },
     {
       "instrument_id": "btcusd",
-      "action": "keep_open",
+      "action": "live_reauthorize_after_missed_execution_window",
       "direction": "short",
-      "macro_score": 0.0,
-      "next_governed_review": "daily_review_23_00_europe_warsaw"
+      "strategy_id": "weekly_trend",
+      "authorized_at": "2026-12-16T20:02:42+01:00",
+      "expires_at": "2026-12-16T21:02:42+01:00"
+    },
+    {
+      "instrument_id": "btcusd",
+      "action": "wait_for_entry_target",
+      "direction": "short",
+      "target_price": 44850.51210937,
+      "reference_price": 43333.828125,
+      "order_type": "sell_limit",
+      "expires_at": "2026-12-16T21:02:42+01:00",
+      "overextension_score": 0.911304,
+      "market_entry_diagnostics": {
+        "version": "WES-1.3.1",
+        "scoring_model": "weekly_participation_paper_market_preference",
+        "direction": "short",
+        "daily_score": -55.0,
+        "weekly_score": -90.0,
+        "selected_utility": 10.6811,
+        "confirmations": 2,
+        "ret5_pct": -7.6637,
+        "ret20_pct": -28.3676,
+        "overextension_score": 0.911304,
+        "daily_aligned": true,
+        "weekly_aligned": true,
+        "daily_opposed": false,
+        "weekly_opposed": false,
+        "momentum_aligned": true,
+        "momentum_opposed": false,
+        "primary_score_components": {
+          "weekly": 1.0,
+          "utility": 0.7629,
+          "confirmations": 0.5,
+          "momentum": 1.0
+        },
+        "primary_market_score": 0.8657,
+        "overextension_penalty": 0.1823,
+        "score_before_daily_modifier": 0.6835,
+        "daily_confirmation_modifier": 0.08,
+        "daily_confirmation_state": "aligned_bonus",
+        "daily_modifier_bounds": {
+          "aligned_bonus_max": 0.08,
+          "opposed_penalty_max": 0.1,
+          "strong_opposition_veto_abs_score": 55.0
+        },
+        "market_score": 0.7635,
+        "minimum_market_score": 0.6,
+        "eligible": false,
+        "reasons": [
+          "too_overextended_for_market_entry"
+        ],
+        "participation_policy": "WEEKLY_PAPER_PARTICIPATION_V1"
+      }
     }
   ],
   "status": "completed",
   "eurusd_central_bank_event_risk": {
     "event_id": null,
-    "evaluated_at": "2026-12-16T17:56:47.008267Z",
+    "evaluated_at": "2026-12-16T19:02:42.369194Z",
     "scope": "EURUSD_WEEKLY",
     "position_id": null,
     "action": "HOLD",
@@ -402,10 +466,10 @@
       "latest_headline": "Bowman, Cross Currents in the U.S. Economy and Outlook for Monetary Policy",
       "latest_official_document": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html",
       "speaker_verified": false,
-      "source_age_seconds": 7324.008267,
+      "source_age_seconds": 11279.369194,
       "wire_health": "STALE",
       "producer_wire_health": "PARTIAL",
-      "latest_decision_headline_age_seconds": 14207.008267,
+      "latest_decision_headline_age_seconds": 18162.369194,
       "position_profit_pips": null,
       "current_net_R": null,
       "profit_at_risk_pips": null,
@@ -416,9 +480,9 @@
       "mfe_R": null,
       "remaining_upside_R": null,
       "reward_to_downside": null,
-      "quote_age_seconds": 61.008267,
+      "quote_age_seconds": 60.369194,
       "current_executable_exit_price": null,
-      "paper_proxy_price": 1.067121982574463,
+      "paper_proxy_price": 1.0666667222976685,
       "paper_proxy_uncertain": true,
       "spread_pips": null,
       "spread_multiple": null,
@@ -469,19 +533,19 @@
       "data_as_of": "2026-12-16T15:54:43Z",
       "first_seen_at": "2026-12-16T15:54:39Z",
       "producer_sha": "7a50085408429fb3fceef971a9228ba1f1fac6c7",
-      "consumer_sha": "977211fed23022af6480c9b45ce34b849cf07293",
+      "consumer_sha": "63695b2330193d880c20f7cdc4d226fba4e8a196",
       "snapshot_sha256": "851181e3f691ccef6565a41906f1658c9a58b4d8d58eec0130f3823e7301664c",
       "executed_at": null,
       "execution_price_source": null,
       "execution_authorized": false,
       "latency_breakdown": {
         "source_to_seen_seconds": 6879.0,
-        "snapshot_to_consumer_seconds": 7324.008267,
+        "snapshot_to_consumer_seconds": 11279.369194,
         "decision_to_execution_seconds": null
       },
       "risk_model_sample_sha256": null,
       "consumer_code_sha256": "8534f322c8cd8f5defd1c1ca3fa8dec93f485be401eecaac3c369cc23a9098c1",
-      "immutable_id": "7509a06279a7d0b28491422b3c50d07bc27e1e07436ec7da4cf3c1fc8fb4f866"
+      "immutable_id": "a7a175df69ac389e180937766440fd9e1d55965667fb3b548c7d1c9450b51979"
     },
     "decision_mode": "SHADOW",
     "decision": "HOLD",
@@ -493,7 +557,7 @@
       "NO_EXECUTABLE_QUOTE",
       "EXECUTION_COSTS_UNKNOWN"
     ],
-    "immutable_id": "7509a06279a7d0b28491422b3c50d07bc27e1e07436ec7da4cf3c1fc8fb4f866",
+    "immutable_id": "a7a175df69ac389e180937766440fd9e1d55965667fb3b548c7d1c9450b51979",
     "executed_at": null,
     "execution_price_source": null,
     "execution_authority": false,
@@ -507,15 +571,15 @@
       "exit_price": 1.075384497642517
     },
     "entry_guard_enabled": true,
-    "consumer_sha": "977211fed23022af6480c9b45ce34b849cf07293",
+    "consumer_sha": "63695b2330193d880c20f7cdc4d226fba4e8a196",
     "consumer_code_sha256": "f6f2e41ea17d983296cbad4072601d0875443b3eb739e1c98b3e2a384ffad20f",
     "price_watchdog": {
       "instrument_id": "eurusd",
-      "price_observed_at": "2026-12-16T18:55:46+01:00",
-      "price_age_seconds": 61.008267,
+      "price_observed_at": "2026-12-16T20:01:42+01:00",
+      "price_age_seconds": 60.369194,
       "fresh_for_display_mark": true,
       "fresh_for_execution": false,
-      "last_known_price": 1.067121982574463,
+      "last_known_price": 1.0666667222976685,
       "status": "FRESH",
       "alerts": [],
       "recovery_required": false
