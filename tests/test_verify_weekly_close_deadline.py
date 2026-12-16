@@ -99,6 +99,28 @@ class WeeklyCloseDeadlineTests(unittest.TestCase):
             week(continuous_row()), datetime(2026, 8, 14, 21, 1, tzinfo=TZ))
         self.assertTrue(any("has no numeric exit" in error for error in errors))
 
+    def test_old_qualified_open_leg_remains_in_scan_but_unqualified_history_does_not(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            eligible = directory / "2026-W32.json"
+            eligible.write_text(json.dumps(week(continuous_row())))
+            legacy = directory / "2026-W31.json"
+            legacy.write_text(json.dumps(week(row(), "2026-W31")))
+            for i in range(33, 42):
+                (directory / f"2026-W{i:02}.json").write_text(json.dumps({"instruments": []}))
+            paths = guard.active_and_recent_paths(directory)
+            self.assertIn(eligible, paths)
+            self.assertNotIn(legacy, paths)
+
+    def test_forged_hold_without_strength_evidence_does_not_bypass_review(self):
+        item = continuous_row(position_id="leg")
+        now = datetime(2026, 8, 14, 21, 5, tzinfo=TZ)
+        item["wes_holding_review"] = {"policy": guard.HOLD_REVIEW_POLICY,
+            **{k: item.get(k) for k in ("instrument_id", "position_id", "entry_captured_at", "direction")},
+            "decision": "HOLD", "reviewed_at": now.isoformat(), "next_review_at": "2026-08-15T21:05:00+02:00",
+            "champion_confirmed": True, "fresh_evidence": True}
+        self.assertTrue(guard.lifecycle_errors(week(item), now))
+
     def test_unverified_continuous_carry_is_rejected(self):
         errors = guard.lifecycle_errors(
             week(continuous_row(wes_continuous_entry_qualified=False)),

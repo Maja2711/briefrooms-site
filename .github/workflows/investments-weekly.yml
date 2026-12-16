@@ -125,6 +125,7 @@ jobs:
       - name: Review open positions and compute completeness
         run: |
           python scripts/daily_position_review.py
+          python scripts/investments_wes_daily_carry_review.py
           python scripts/daily_review_completeness.py --current
       - name: Checkpoint daily review durably through NO RETROACTIVE airlock
         id: checkpoint

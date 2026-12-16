@@ -146,7 +146,8 @@ def main() -> None:
     changed_files = 0
     skipped_closed_history = 0
 
-    for path in sorted(WEEKLY.glob("*.json"), reverse=True)[:8]:
+    from verify_weekly_close_deadline import active_and_recent_paths
+    for path in reversed(active_and_recent_paths(WEEKLY)):
         week = read(path, {})
         if not week:
             continue

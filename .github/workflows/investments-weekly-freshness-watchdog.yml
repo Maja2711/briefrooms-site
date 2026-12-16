@@ -111,7 +111,7 @@ jobs:
       - name: Verify target week has a formal state and cannot silently fall back
         run: python scripts/weekly_freshness_guard.py --mode verify
       - name: Verify no weekly exposure survives its deadline
-        run: python scripts/verify_weekly_close_deadline.py
+        run: python scripts/verify_weekly_close_deadline.py --allow-due-wes-review
       - name: Render PL and EN weekly public pages
         run: python scripts/render_simple_investments.py
       - name: Persist repaired weekly freshness state through NO RETROACTIVE airlock
