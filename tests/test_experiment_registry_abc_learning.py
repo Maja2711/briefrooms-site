@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import copy
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.experiment_registry_learning_extension import build_registry
+from scripts.experiment_registry_learning_extension import build_registry, _learning_details
 
 
 class ExperimentRegistryABCLearningTests(unittest.TestCase):
@@ -56,6 +57,29 @@ class ExperimentRegistryABCLearningTests(unittest.TestCase):
         self.assertFalse(learning["decision_influence"])
         self.assertFalse(row["production_impact"])
         self.assertFalse(row["automatic_promotion"])
+
+    def test_episode_count_uses_actual_input_not_fixture_constant(self):
+        missing = object()
+        for value, expected in ((missing, 0), (None, 0), ("", 0), (False, 0), (True, 1),
+                                (0, 0), (1, 1), (7, 7), (9, 9), (23, 23), ("42", 42)):
+            with self.subTest(value=value):
+                payload = {"experiment_id": "eurusd-abc-live-shadow",
+                           "prospective_only": True, "historical_backfill": False,
+                           "automatic_policy_mutation": False, "decision_influence": False,
+                           "cross_arm_writeback": False, "automatic_challenger_creation": False,
+                           "arms": {"A": {"episode_count": 1}}}
+                if value is not missing:
+                    payload["episode_count"] = value
+                original_payload = copy.deepcopy(payload)
+                result = _learning_details(payload)
+                self.assertEqual(payload, original_payload)
+                self.assertEqual(result["episode_count"], expected)
+                self.assertFalse(result["decision_influence"])
+                self.assertFalse(result["automatic_policy_mutation"])
+                self.assertFalse(result["historical_backfill"])
+                self.assertFalse(result["cross_arm_writeback"])
+                self.assertFalse(result["automatic_challenger_creation"])
+                self.assertTrue(result["prospective_only"])
 
 
 if __name__ == "__main__":
