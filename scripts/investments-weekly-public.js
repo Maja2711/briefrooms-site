@@ -395,8 +395,10 @@
   }
 
   function earlierWeeks(weeks, currentWeek) {
+    const hinted = new Set(carryHints(exposureCache, currentWeek).map(action => action.prior_week_id));
     return weeks.filter(week => week.week_id < currentWeek)
-      .sort((a, b) => b.week_id.localeCompare(a.week_id)).slice(0, 7);
+      .sort((a, b) => b.week_id.localeCompare(a.week_id))
+      .filter((week, index) => index < 7 || hinted.has(week.week_id) || week.instruments.some(hasOpen));
   }
 
   function upsertWeek(week) {

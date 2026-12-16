@@ -379,6 +379,7 @@ def archive_leg(item: Dict[str, Any], policy_row: Dict[str, Any]) -> bool:
         "exit_reason": item.get("exit_reason"), "gross_result_percent": round(gross, 6),
         "estimated_round_trip_cost_percent": round(cost, 6), "net_result_percent": round(gross - cost, 6),
         "risk_plan": item.get("risk_plan"),
+        **({"wes_holding_review_history": item["wes_holding_review_history"]} if item.get("wes_holding_review_history") else {}),
         "execution_price_engine": item.get("execution_price_engine"),
         "archived_at": legacy.now_local().isoformat(timespec="seconds"),
     })
@@ -444,6 +445,8 @@ def close_for_switch(item: Dict[str, Any], point: Dict[str, Any], now: datetime)
 
 
 def open_leg(item: Dict[str, Any], cfg: Dict[str, Any], decision: Dict[str, Any], fresh: Dict[str, Any], weekly: Dict[str, Any], point: Dict[str, Any], now: datetime) -> None:
+    item.pop("wes_holding_review", None)
+    item.pop("wes_holding_review_history", None)
     item["forecast_direction"] = item.get("forecast_direction", item.get("direction"))
     item["forecast_score"] = item.get("forecast_score", item.get("score"))
     item["direction"] = decision["direction"]

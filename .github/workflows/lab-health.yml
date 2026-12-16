@@ -10,6 +10,7 @@ on:
       - "Experiment Registry"
       - "Experience Store Public Projection"
     types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -32,8 +33,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: research-lab-health-contract
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('research-lab-health-contract-pr-{0}', github.event.pull_request.number) || 'research-lab-health-contract' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
@@ -122,3 +123,35 @@ jobs:
             sleep $((attempt * 3))
           done
           exit 1
+
+  recover-registry:
+    # Never recursively dispatch from a workflow_run completion.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
+    needs: publish
+    permissions:
+      contents: read
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Replay canonical registry writer only for newer fresh evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run list --workflow experiment-registry.yml --branch main --limit 1 \
+            --json databaseId,status,conclusion,createdAt,updatedAt \
+            --jq '{"experiment-registry.yml": (.[0] // {})}' > /tmp/registry-run.json
+          python scripts/build_lab_health.py --workflow-status /tmp/registry-run.json \
+            --plan-registry-recovery | tee /tmp/registry-recovery.json
+          if jq -e '.dispatch == true' /tmp/registry-recovery.json >/dev/null; then
+            gh workflow run experiment-registry.yml --ref main
+          fi

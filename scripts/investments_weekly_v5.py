@@ -36,7 +36,8 @@ def open_position(item: Dict[str, Any]) -> bool:
 
 def open_prior_week_position(instrument_id: str, current_path: Path) -> Optional[str]:
     """Block duplicate exposure while a carried leg lives in an earlier week."""
-    for old_path in sorted(v4.WEEKLY_DIR.glob("????-W??.json"))[-8:]:
+    from verify_weekly_close_deadline import active_and_recent_paths
+    for old_path in active_and_recent_paths(v4.WEEKLY_DIR, "????-W??.json"):
         if old_path == current_path:
             continue
         old_week = read(old_path, {})
@@ -80,7 +81,7 @@ def gate(item: Dict[str, Any], method: Dict[str, Any], instrument_id: str) -> Tu
 def invalidation_exit(item: Dict[str, Any]) -> bool:
     reason = str(item.get("exit_reason") or "")
     status = str(item.get("risk_status") or "")
-    return reason.startswith(("event_review_", "daily_model_")) or status in {
+    return reason.startswith(("event_review_", "daily_model_", "wes_holding_review_")) or status in {
         "closed_by_material_event_review", "closed_by_daily_model_review"
     }
 

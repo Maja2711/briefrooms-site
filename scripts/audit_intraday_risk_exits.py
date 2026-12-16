@@ -685,7 +685,8 @@ def main() -> None:
     # Audit all carried open WES ledgers: a new Monday must never end
     # the five-minute hard-risk coverage of last Friday's still-open leg.
     open_paths = []
-    for path in sorted(WEEKLY_DIR.glob("????-W??.json"))[-8:]:
+    from verify_weekly_close_deadline import active_and_recent_paths
+    for path in active_and_recent_paths(WEEKLY_DIR, "????-W??.json"):
         week = read_json(path)
         if any(isinstance(item, dict)
                and str(item.get("direction") or "") in {"long", "short"}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""WES continuous seven-calendar-day paper holding and governed re-entry.
+"""WES continuous paper holding, day-seven conviction review and governed re-entry.
 
-New positions have a frozen entry+7d deadline only with authentic WES
+New positions have a frozen entry+7d first review only with authentic WES
 authorization. Legacy positions preserve their original Friday deadline;
 legacy early-close replacements preserve their previously authorized carry.
 Freshly qualified same-week replacement is possible Monday through Friday,
@@ -24,6 +24,8 @@ import investments_wes as wes
 import investments_weekly_v3 as v3
 import investments_weekly_ma_structure as ma_structure
 import eurusd_h1_bollinger_snapback as snapback
+import verify_weekly_close_deadline as holding_guard
+import audit_intraday_risk_exits as hard_risk
 
 ROOT = Path(__file__).resolve().parents[1]
 WEEKLY_DIR = ROOT / "data" / "investments" / "weekly"
@@ -48,7 +50,7 @@ def early_close_reentry_candidate(item: Dict[str, Any], week: Dict[str, Any], no
     """Return True for a same-week close eligible for renewed WES admission."""
     if sf(item.get("entry_price")) is None or sf(item.get("exit_price")) is None:
         return False
-    if _material_event_exit(item):
+    if _material_event_exit(item) or str(item.get("exit_reason") or "").startswith("wes_holding_review_"):
         return False
     exit_at = parse_dt(item.get("exit_captured_at"))
     if exit_at is None or exit_at.weekday() not in EARLY_CLOSE_WEEKDAYS:
@@ -356,7 +358,7 @@ def review_open_positions_all(now: Optional[datetime] = None) -> bool:
     """Keep SL/TP monitoring active for rolling positions after their source week ends."""
     _ = now or legacy.now_local()
     changed = False
-    for path in sorted(WEEKLY_DIR.glob("*.json"))[-8:]:
+    for path in holding_guard.active_and_recent_paths(WEEKLY_DIR):
         week = v4.read(path, {})
         if not any(v5.open_position(item) for item in week.get("instruments", []) if isinstance(item, dict)):
             continue
@@ -367,10 +369,138 @@ def review_open_positions_all(now: Optional[datetime] = None) -> bool:
     return changed
 
 
+def _holding_evidence(item: Dict[str, Any], week: Dict[str, Any], now: datetime) -> Dict[str, Any]:
+    """Re-evaluate the *existing* thesis, using the existing Champion tournament.
+
+    This is stricter than participation admission: no weak-edge extension and
+    no assumed confirmation from the frozen entry decision. It cannot authorize
+    an entry or change a risk plan.
+    """
+    iid = str(item.get("instrument_id") or "")
+    policy = wes.read(wes.POLICY, {})
+    method = wes.read(wes.METHOD, {})
+    cfg = v4.instrument_cfg(method, iid)
+    p_cfg = next((r for r in v4.policy_instruments(policy) if r.get("instrument_id") == iid), None)
+    if not cfg or not p_cfg:
+        return {"decision": "DATA_PENDING", "reason": "missing_instrument_configuration"}
+    try:
+        data = wes.governed_candidate(iid, cfg, p_cfg, {**week, "week_id": legacy.week_id_from_date(now)}, policy, method, now)
+    except Exception as exc:
+        return {"decision": "DATA_PENDING", "reason": "candidate_unavailable", "error_type": type(exc).__name__}
+    decision = data.get("decision") or {}
+    daily = data.get("fresh") or {}
+    weekly = data.get("weekly") or {}
+    dates = [daily.get("source_observed_date"), weekly.get("source_observed_date")]
+    try:
+        ages = [(now.date() - datetime.fromisoformat(str(d)).date()).days for d in dates]
+    except (ValueError, TypeError):
+        ages = []
+    if (daily.get("data_quality") != "passed" or weekly.get("data_quality") != "passed"
+            or len(ages) != 2 or not all(0 <= age <= 4 for age in ages)):
+        return {"decision": "DATA_PENDING", "reason": "stale_or_missing_D1_W1", "source_dates": dates}
+    raw, utility = sf(decision.get("raw_score")), sf(decision.get("utility"))
+    sources = list(data.get("confirmation_sources") or [])
+    admission = decision.get("directional_admission") or {}
+    profile = wes.trigger_profile(now, 0)
+    strong, diagnostics = wes.absolute_strength_delta_bypass(
+        profile, abs(raw or 0), utility or 0, len(set(sources)), sources, admission, policy)
+    side = item.get("direction")
+    champion = (decision.get("direction") == side
+                and decision.get("execution_authority") == "champion_execution"
+                and decision.get("execution_eligible") is True
+                and decision.get("strategy_id") not in (None, "inverse_v2", "no_trade"))
+    hold = bool(champion and strong and {"daily", "weekly"}.issubset(sources))
+    return {"decision": "HOLD" if hold else "EXIT_PENDING",
+            "reason": "strong_same_direction_champion" if hold else "strong_thesis_not_reconfirmed",
+            "champion_confirmed": bool(champion), "fresh_evidence": True,
+            "selected_direction": decision.get("direction"), "strategy_id": decision.get("strategy_id"),
+            "raw_score": raw, "utility": utility, "confirmation_sources": sources,
+            "source_dates": dates, "daily_score": daily.get("score"), "weekly_score": weekly.get("score"),
+            "strength_gate": diagnostics}
+
+
+def _holding_review_due(item: Dict[str, Any], now: datetime) -> bool:
+    deadline = valid_rolling_deadline(item)
+    if deadline is None or now < deadline or not v5.open_position(item):
+        return False
+    review = holding_guard.matching_holding_review(item, deadline)
+    if review and review["decision"] == "HOLD" and parse_dt(review["reviewed_at"]) <= now:
+        return now >= parse_dt(review.get("next_review_at"))
+    return True
+
+
+def review_due_continuous_positions(now: datetime) -> bool:
+    """Renew qualified open WES legs after day seven; never create a new leg.
+
+    Risk monitoring precedes this optional thesis review. A failed thesis
+    creates a close-only intent; settlement needs a fresh completed 5m bar
+    after that actual decision. Missing evidence is a retry, not a fictional
+    new conviction or a fill. Existing hard exits remain independent.
+    """
+    changed_any = False
+    for path in holding_guard.active_and_recent_paths(WEEKLY_DIR):
+        week = v4.read(path, {})
+        if not any(isinstance(item, dict) and _holding_review_due(item, now)
+                   for item in week.get("instruments", [])):
+            continue
+        risk_report = hard_risk.audit(path=path, now=now, persist_report="never")
+        changed_any = bool(risk_report.get("changed")) or changed_any
+        risk_errors = {r.get("instrument_id") for r in risk_report.get("errors", [])}
+        risk_kept = {r.get("instrument_id") for r in risk_report.get("kept", []) if r.get("authority")}
+        week = v4.read(path, {})
+        changed = False
+        for item in week.get("instruments", []):
+            if not isinstance(item, dict) or not _holding_review_due(item, now):
+                continue
+            deadline = valid_rolling_deadline(item)
+            review = holding_guard.matching_holding_review(item, deadline)
+            if not review or review["decision"] != "EXIT_PENDING":
+                if item.get("instrument_id") in risk_errors or item.get("instrument_id") not in risk_kept:
+                    evidence = {"decision": "DATA_PENDING", "reason": "hard_risk_evidence_unavailable"}
+                else:
+                    evidence = _holding_evidence(item, week, now)
+                review = {**evidence, "policy": holding_guard.HOLD_REVIEW_POLICY,
+                          **{k: item.get(k) for k in ("instrument_id", "position_id", "entry_captured_at", "direction")},
+                          "reviewed_at": now.isoformat(timespec="seconds")}
+                if evidence["decision"] == "HOLD":
+                    review["next_review_at"] = (now + timedelta(days=1)).isoformat(timespec="seconds")
+                if evidence["decision"] in {"HOLD", "EXIT_PENDING"}:
+                    item.setdefault("wes_holding_review_history", []).append(dict(review))
+            review = {**review, "last_attempt_at": now.isoformat(timespec="seconds")}
+            item["wes_holding_review"] = review
+            changed = True
+            if (review["decision"] != "EXIT_PENDING" or item.get("instrument_id") in risk_errors
+                    or item.get("instrument_id") not in risk_kept):
+                continue
+            symbol = v2.canonical_yahoo_symbol(str(item.get("instrument_id") or ""), str(item.get("symbol") or ""))
+            point = v3.last_completed_5m_bar(symbol, now)
+            start = parse_dt((point or {}).get("timestamp"))
+            px = sf((point or {}).get("price"))
+            close_at = start + timedelta(minutes=5) if start else None
+            reviewed_at = parse_dt(review["reviewed_at"])
+            if (close_at is None or px is None or px <= 0 or not (point or {}).get("source")
+                    or reviewed_at is None or close_at <= reviewed_at
+                    or not timedelta(0) <= now - close_at <= timedelta(minutes=6)):
+                continue
+            item.update(exit_price=px, exit_captured_at=close_at.isoformat(timespec="seconds"),
+                        exit_source=str(point["source"]) + ":completed_5m_close",
+                        exit_reason="wes_holding_review_thesis_not_reconfirmed",
+                        exit_execution_model="prospective_holding_review_post_decision_completed_5m",
+                        close_quality_status="verified_post_review_5m_close", trade_status="closed",
+                        wes_status="closed_wes_holding_review", risk_status="closed_by_wes_holding_review")
+            v2.set_result(item, px)
+            v2.mark_exposure_closed(item)
+            v5.wes_outbox.emit_weekly_event(str(week.get("week_id") or path.stem), item, "CLOSE")
+        if changed:
+            v4.write(path, week)
+            changed_any = True
+    return changed_any
+
+
 def settle_due_positions(now: Optional[datetime] = None) -> bool:
     """Settle each open leg at its own governed deadline."""
     now = now or legacy.now_local()
-    changed_any = False
+    changed_any = review_due_continuous_positions(now)
     for path in sorted(WEEKLY_DIR.glob("*.json"))[-8:]:
         week = v4.read(path, {})
         # A WES fill may arrive after the ISO-week Friday forecast deadline.
@@ -466,6 +596,10 @@ def settle_due_positions(now: Optional[datetime] = None) -> bool:
                     changed = True
                 if v2.mark_exposure_closed(item):
                     changed = True
+                continue
+            # A qualified executed WES leg is owned by conviction review,
+            # not by the legacy time-only settlement path.
+            if valid_rolling_deadline(item) is not None:
                 continue
             entry_at = parse_dt(item.get("entry_captured_at"))
             if entry_at is None:
@@ -651,6 +785,7 @@ def run_v5(mode: str) -> None:
     if mode == "ensure-exposure":
         v5.ensure_all()
         apply_open_reentry_metadata()
+        review_due_continuous_positions(legacy.now_local())
         return
     raise ValueError(f"unsupported mode: {mode}")
 

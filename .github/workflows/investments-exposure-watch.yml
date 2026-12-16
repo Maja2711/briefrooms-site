@@ -112,7 +112,7 @@ jobs:
       - name: Verify and render closed risk state
         if: steps.risk.outputs.risk_exit == 'true'
         run: |
-          python scripts/verify_weekly_close_deadline.py
+          python scripts/verify_weekly_close_deadline.py --allow-due-wes-review
           python scripts/audit_weekly_model_runtime.py
           python scripts/render_simple_investments.py
 

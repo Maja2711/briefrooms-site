@@ -4,6 +4,12 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 */6 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "data/investments/learning_engine_registry_v1.json"
+      - "scripts/engine_learning_framework.py"
+      - ".github/workflows/engine-specific-learning-loops.yml"
   pull_request:
     paths:
       - "scripts/engine_learning_framework.py"
@@ -14,7 +20,7 @@ on:
       - "data/investments/experiment_registry.json"
       - "data/public/brace_spx_generation6_public.json"
       - "data/investments/wes_incremental_alpha_report.json"
-      - "data/investments/timesfm_shadow_public_pl.json"
+      - "data/investments/eurusd_x_public_pl.json"
       - "data/gse/gse_v2_lab_public.json"
       - "data/investments/eurusd_abc_public_pl.json"
       - "data/investments/research_lab_report.json"
@@ -27,8 +33,8 @@ permissions:
   actions: write
 
 concurrency:
-  group: engine-specific-learning-loops-v1
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('engine-specific-learning-loops-v1-pr-{0}', github.event.pull_request.number) || 'engine-specific-learning-loops-v1' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   LEARNING_ARTIFACT: engine-specific-learning-state-v1
@@ -147,9 +153,12 @@ jobs:
               root=root,
           )
           status = elf.validate_learning_registry(registry, root=root)
-          assert status['engines'] == 9
-          assert status['public_experiments_mapped'] == 7
-          assert status['isolated_partitions'] == 9
+          # Exact current registry coverage, not historical hard-coded counts.
+          engine_count = len(registry['engines'])
+          public_count = len(elf.public_registry.build_registry(root)['experiments'])
+          assert status['engines'] == engine_count
+          assert status['public_experiments_mapped'] == public_count
+          assert status['isolated_partitions'] == engine_count
 
           by_engine = {row['engine_id']: row for row in registry['engines']}
           for engine_id, entry in by_engine.items():
@@ -209,9 +218,9 @@ jobs:
               assert item['automatic_cross_engine_writeback'] is False
 
           observatory = json.loads((state / elf.OBSERVATORY_FILENAME).read_text())
-          assert observatory['coverage']['engine_loops_total'] == 9
-          assert observatory['coverage']['public_experiments_total'] == 7
-          assert observatory['coverage']['public_experiments_mapped'] == 7
+          assert observatory['coverage']['engine_loops_total'] == engine_count
+          assert observatory['coverage']['public_experiments_total'] == public_count
+          assert observatory['coverage']['public_experiments_mapped'] == public_count
           assert observatory['coverage']['unmapped_public_experiments'] == []
           assert observatory['authority']['decision_authority'] is False
           assert observatory['authority']['engine_state_writeback'] is False
@@ -233,3 +242,4 @@ jobs:
           if-no-files-found: error
           retention-days: 90
           compression-level: 0
+

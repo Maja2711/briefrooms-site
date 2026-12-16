@@ -538,6 +538,10 @@ def close_due_weeks() -> bool:
                 if mark_exposure_closed(item):
                     changed = True
                 continue
+            # Executed WES positions belong to the governed lifecycle, not legacy Friday settlement.
+            from verify_weekly_close_deadline import rolling_deadline
+            if rolling_deadline(item) is not None:
+                continue
             symbol = _item_yahoo_symbol(item)
             point = first_bar_at_or_after(symbol, target)
             if point is None:
