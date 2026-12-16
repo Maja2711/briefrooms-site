@@ -1,7 +1,7 @@
 import unittest
 import json
 from tempfile import TemporaryDirectory
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
@@ -648,6 +648,114 @@ class WesTests(unittest.TestCase):
         self.assertIn('data/investments/multi_instrument_exposure_report_v5.json', workflow)
         self.assertIn('if ! git diff --quiet; then', workflow)
         self.assertIn('Unexpected unstaged WES changes block safe rebase', workflow)
+
+
+class ConvictionHoldingTests(unittest.TestCase):
+    now = datetime(2026, 12, 16, 4, 0, tzinfo=TZ)
+    iid = "sp500_futures"
+
+    def item(self):
+        entry = self.now - timedelta(days=7)
+        return {
+            "instrument_id": self.iid, "symbol": "ES=F", "position_id": "spx-old-leg",
+            "direction": "short", "entry_price": 7257, "entry_captured_at": entry.isoformat(),
+            "entry_decision_id": "original-frozen-id", "trade_status": "open", "exit_price": None,
+            "risk_status": "open", "continuous_exposure_active": True, "continuous_exposure_status": "open",
+            "wes_holding_policy": lifecycle.CONTINUOUS_HOLDING_POLICY,
+            "wes_holding_deadline_local": self.now.isoformat(),
+            "wes_continuous_entry_qualified": True, "wes_weekend_carry_allowed": True,
+            "wes_entry_authorization": {"holding_policy": lifecycle.CONTINUOUS_HOLDING_POLICY,
+                "candidate": {"direction": "short"}, "authorized_at": (entry - timedelta(minutes=5)).isoformat(),
+                "expires_at": (entry + timedelta(minutes=5)).isoformat()},
+            "risk_plan": {"model_version": "WES-1.3.1", "stop_loss_price": 7400,
+                          "take_profit_price": 6800, "scheduled_exit": self.now.isoformat()},
+        }
+
+    def week(self, item):
+        return {"week_id": "2026-W50", "market_window": {"exit_target_local": "2026-12-11T22:00:00+01:00"}, "instruments": [item]}
+
+    def candidate(self, **updates):
+        decision = {"direction": "short", "execution_authority": "champion_execution", "execution_eligible": True,
+                    "strategy_id": "weekly_trend", "raw_score": -80, "utility": 20,
+                    "directional_admission": {"passed": True}}
+        decision.update(updates)
+        return {"decision": decision, "confirmation_sources": ["daily", "weekly"],
+                "fresh": {"score": -80, "data_quality": "passed", "source_observed_date": "2026-12-15"},
+                "weekly": {"score": -60, "data_quality": "passed", "source_observed_date": "2026-12-15"}}
+
+    def test_strong_fresh_champion_only_qualifies_for_renewal(self):
+        item = self.item()
+        for updates, expected in (({}, "HOLD"), ({"direction": "long"}, "EXIT_PENDING"),
+            ({"raw_score": -25}, "EXIT_PENDING"), ({"utility": 4}, "EXIT_PENDING"),
+            ({"execution_authority": "challenger_shadow"}, "EXIT_PENDING"), ({"strategy_id": "inverse_v2"}, "EXIT_PENDING")):
+            with self.subTest(updates=updates), patch.object(wes, "governed_candidate", return_value=self.candidate(**updates)):
+                self.assertEqual(expected, lifecycle._holding_evidence(item, self.week(item), self.now)["decision"])
+        stale = self.candidate(); stale["fresh"]["source_observed_date"] = "2026-12-01"
+        with patch.object(wes, "governed_candidate", return_value=stale):
+            self.assertEqual("DATA_PENDING", lifecycle._holding_evidence(item, self.week(item), self.now)["decision"])
+
+    def test_hold_preserves_original_leg_and_is_renewed_after_24_hours(self):
+        item = self.item()
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "2026-W50.json"
+            path.write_text(json.dumps(self.week(item)))
+            with patch.object(lifecycle, "WEEKLY_DIR", Path(tmp)), \
+                 patch.object(lifecycle.hard_risk, "audit", return_value={"kept": [{"instrument_id": self.iid, "authority": "yahoo_primary"}]}), \
+                 patch.object(wes, "governed_candidate", return_value=self.candidate()) as candidate, \
+                 patch.object(lifecycle.v3, "last_completed_5m_bar") as mark, \
+                 patch.object(v5.wes_outbox, "emit_weekly_event") as event:
+                self.assertTrue(lifecycle.review_due_continuous_positions(self.now))
+                saved = json.loads(path.read_text())["instruments"][0]
+                self.assertEqual("HOLD", saved["wes_holding_review"]["decision"])
+                self.assertEqual(self.now + timedelta(days=1), lifecycle.parse_dt(saved["wes_holding_review"]["next_review_at"]))
+                for key in ("entry_price", "entry_captured_at", "position_id", "risk_plan", "wes_entry_authorization", "wes_holding_deadline_local"):
+                    self.assertEqual(item[key], saved[key])
+                self.assertIsNone(saved["exit_price"])
+                self.assertEqual([], lifecycle.holding_guard.lifecycle_errors(self.week(saved), self.now))
+                self.assertFalse(lifecycle.review_due_continuous_positions(self.now + timedelta(hours=12)))
+                self.assertTrue(lifecycle.review_due_continuous_positions(self.now + timedelta(days=1)))
+                self.assertEqual(2, candidate.call_count)
+                mark.assert_not_called(); event.assert_not_called()
+                self.assertEqual(2, len(json.loads(path.read_text())["instruments"][0]["wes_holding_review_history"]))
+
+    def test_failed_thesis_closes_only_on_fresh_post_decision_bar(self):
+        item = self.item()
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "2026-W50.json"; path.write_text(json.dumps(self.week(item)))
+            with patch.object(lifecycle, "WEEKLY_DIR", Path(tmp)), \
+                 patch.object(lifecycle.hard_risk, "audit", return_value={"kept": [{"instrument_id": self.iid, "authority": "yahoo_primary"}]}), \
+                 patch.object(wes, "governed_candidate", return_value=self.candidate(raw_score=-20)) as candidate, \
+                 patch.object(lifecycle.v3, "last_completed_5m_bar", return_value={"timestamp": (self.now - timedelta(minutes=5)).isoformat(), "price": 7000, "source": "Yahoo:test"}) as mark, \
+                 patch.object(v5.wes_outbox, "emit_weekly_event") as event:
+                lifecycle.review_due_continuous_positions(self.now)
+                saved = json.loads(path.read_text())["instruments"][0]
+                self.assertEqual("EXIT_PENDING", saved["wes_holding_review"]["decision"])
+                self.assertIsNone(saved["exit_price"]); event.assert_not_called()
+                mark.return_value = {"timestamp": self.now.isoformat(), "price": 6998, "source": "Yahoo:test"}
+                lifecycle.review_due_continuous_positions(self.now + timedelta(minutes=15))
+                self.assertIsNone(json.loads(path.read_text())["instruments"][0]["exit_price"])
+                mark.return_value = {"timestamp": (self.now + timedelta(minutes=10)).isoformat(), "price": 6998, "source": "Yahoo:test"}
+                lifecycle.review_due_continuous_positions(self.now + timedelta(minutes=15))
+                saved = json.loads(path.read_text())["instruments"][0]
+                self.assertEqual("closed", saved["trade_status"])
+                self.assertEqual(6998, saved["exit_price"])
+                self.assertEqual(item["position_id"], saved["position_id"])
+                self.assertTrue(v5.invalidation_exit(saved))
+                event.assert_called_once(); candidate.assert_called_once()
+
+    def test_risk_data_failure_cannot_grant_hold_or_settle(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "2026-W50.json"; path.write_text(json.dumps(self.week(self.item())))
+            with patch.object(lifecycle, "WEEKLY_DIR", Path(tmp)), \
+                 patch.object(lifecycle.hard_risk, "audit", return_value={"errors": [{"instrument_id": self.iid, "reason": "missing_data"}]}), \
+                 patch.object(wes, "governed_candidate") as candidate, \
+                 patch.object(lifecycle.v3, "last_completed_5m_bar") as mark:
+                lifecycle.review_due_continuous_positions(self.now)
+                saved = json.loads(path.read_text())["instruments"][0]
+                self.assertEqual("DATA_PENDING", saved["wes_holding_review"]["decision"])
+                self.assertIsNone(saved["exit_price"])
+                candidate.assert_not_called(); mark.assert_not_called()
+
 
 
 if __name__ == '__main__':

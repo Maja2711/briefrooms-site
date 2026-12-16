@@ -116,8 +116,80 @@ def rolling_deadline(item: Dict[str, Any]) -> Optional[datetime]:
         return None
     return deadline
 
+def active_rolling_item(item: Any) -> bool:
+    return (isinstance(item, dict) and item.get("direction") in DIRECTIONAL
+            and finite_number(item.get("entry_price")) is not None
+            and item.get("exit_price") is None and rolling_deadline(item) is not None)
+
+
+def active_and_recent_paths(weekly_dir: Path, pattern: str = "*.json") -> List[Path]:
+    """Keep the old eight-week recovery scope plus genuine older WES carries.
+
+    Never turn arbitrary historic unqualified rows into live risk positions.
+    """
+    paths = sorted(weekly_dir.glob(pattern))
+    older = []
+    for path in paths[:-SCAN_LIMIT]:
+        try:
+            week = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(week, dict) and any(active_rolling_item(row) for row in week.get("instruments", [])):
+            older.append(path)
+    return older + paths[-SCAN_LIMIT:]
+
+
 def effective_deadline(week: Dict[str, Any], item: Dict[str, Any]) -> Optional[datetime]:
     return rolling_deadline(item) or saved_deadline(week)
+
+
+# The original entry+7d timestamp remains frozen; this receipt is separate
+# from the entry authorization, risk geometry and historical settlement.
+HOLD_REVIEW_POLICY = "WES_CONVICTION_HOLD_V1"
+
+
+def matching_holding_review(item: Dict[str, Any], deadline: datetime) -> Optional[Dict[str, Any]]:
+    review = item.get("wes_holding_review")
+    if not isinstance(review, dict) or review.get("policy") != HOLD_REVIEW_POLICY:
+        return None
+    if any(review.get(k) != item.get(k) for k in ("instrument_id", "position_id", "entry_captured_at", "direction")):
+        return None
+    checked = parse_dt(review.get("reviewed_at"))
+    if checked is None or checked < deadline:
+        return None
+    if review.get("decision") == "HOLD":
+        until = parse_dt(review.get("next_review_at"))
+        if until != checked + timedelta(days=1):
+            return None
+        gate = review.get("strength_gate") or {}
+        raw = finite_number(review.get("raw_score"))
+        utility = finite_number(review.get("utility"))
+        required_raw = finite_number(gate.get("required_raw"))
+        required_utility = finite_number(gate.get("required_utility"))
+        if (review.get("champion_confirmed") is not True or review.get("fresh_evidence") is not True
+                or review.get("selected_direction") != item.get("direction")
+                or gate.get("eligible") is not True or not {"daily", "weekly"}.issubset(review.get("confirmation_sources") or [])
+                or raw is None or utility is None or required_raw is None or required_utility is None
+                or abs(raw) < required_raw or utility < required_utility):
+            return None
+    elif review.get("decision") not in {"EXIT_PENDING", "DATA_PENDING"}:
+        return None
+    return review
+
+
+def holding_review_satisfies(item: Dict[str, Any], deadline: datetime, now: datetime) -> bool:
+    review = matching_holding_review(item, deadline)
+    if review is None:
+        return False
+    checked = parse_dt(review.get("reviewed_at"))
+    if checked is None or checked > now:
+        return False
+    if review["decision"] == "HOLD":
+        return now < parse_dt(review.get("next_review_at"))
+    # A blocked review is not a renewed thesis. Its fresh retry receipt proves
+    # the runtime is awake while hard SL/TP remain in force.
+    attempted = parse_dt(review.get("last_attempt_at"))
+    return attempted is not None and checked <= attempted <= now and now - attempted <= timedelta(hours=1)
 
 
 def pending_direction(item: Dict[str, Any]) -> Optional[str]:
@@ -131,7 +203,7 @@ def pending_direction(item: Dict[str, Any]) -> Optional[str]:
     return direction if direction in DIRECTIONAL else None
 
 
-def lifecycle_errors(week: Dict[str, Any], now: datetime) -> List[str]:
+def lifecycle_errors(week: Dict[str, Any], now: datetime, *, allow_due_wes_review: bool = False) -> List[str]:
     week_id = str(week.get("week_id") or "unknown-week")
     default_deadline = saved_deadline(week)
     if default_deadline is None:
@@ -174,6 +246,13 @@ def lifecycle_errors(week: Dict[str, Any], now: datetime) -> List[str]:
             .replace(" ", "_")
         )
 
+        if direction in DIRECTIONAL and entry is not None and exit_price is None and rolling_deadline(item) is not None:
+            # Never impede the independent hard-risk writer because a different
+            # instrument is due for the governed conviction review.
+            if allow_due_wes_review or holding_review_satisfies(item, deadline, local_now):
+                if pending_direction(item) is not None:
+                    errors.append(f"{prefix}: open WES leg has a pending directional entry")
+                continue
         if direction in DIRECTIONAL and entry is not None and exit_price is None:
             errors.append(f"{prefix}: directional position has no numeric exit after {deadline.isoformat()}")
         if pending_direction(item) is not None:
@@ -207,8 +286,8 @@ def load_weeks(paths: Iterable[Path]) -> List[Dict[str, Any]]:
     return weeks
 
 
-def verify_directory(weekly_dir: Path, now: datetime) -> List[str]:
-    paths = sorted(weekly_dir.glob("*.json"))[-SCAN_LIMIT:]
+def verify_directory(weekly_dir: Path, now: datetime, *, allow_due_wes_review: bool = False) -> List[str]:
+    paths = sorted(weekly_dir.glob("*.json"))
     current_week_id = week_id_for(now)
     current_path = weekly_dir / f"{current_week_id}.json"
     current_deadline = deadline_from_week_id(current_week_id)
@@ -217,17 +296,23 @@ def verify_directory(weekly_dir: Path, now: datetime) -> List[str]:
     if current_deadline is not None and now.astimezone(TZ) >= current_deadline and not current_path.exists():
         errors.append(f"{current_week_id}: current weekly ledger is missing after the close deadline")
 
-    for week in load_weeks(paths):
+    for index, week in enumerate(load_weeks(paths)):
+        if index < len(paths) - SCAN_LIMIT:
+            # Older closed history is immutable; only active rows need review.
+            week = {**week, "instruments": [r for r in week.get("instruments", []) if active_rolling_item(r)]}
+            if not week["instruments"]:
+                continue
         if week.get("_load_error"):
             errors.append(f"{week.get('week_id')}: unreadable weekly ledger: {week['_load_error']}")
             continue
-        errors.extend(lifecycle_errors(week, now))
+        errors.extend(lifecycle_errors(week, now, allow_due_wes_review=allow_due_wes_review))
     return errors
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--weekly-dir", type=Path, default=DEFAULT_WEEKLY_DIR)
+    parser.add_argument("--allow-due-wes-review", action="store_true", help="Risk-only writer: allow due WES reviews, never suppress legacy errors")
     parser.add_argument("--now", help="ISO timestamp used by deterministic tests")
     args = parser.parse_args()
 
@@ -235,7 +320,7 @@ def main() -> None:
     if now is None:
         raise SystemExit("--now must be a valid ISO timestamp")
 
-    errors = verify_directory(args.weekly_dir, now)
+    errors = verify_directory(args.weekly_dir, now, allow_due_wes_review=args.allow_due_wes_review)
     if errors:
         raise SystemExit("\n".join(dict.fromkeys(errors)))
     print("Weekly close deadline invariant passed.")

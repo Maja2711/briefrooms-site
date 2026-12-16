@@ -72,9 +72,9 @@ class WesLifecycleHardeningTests(unittest.TestCase):
         now = datetime(2026, 8, 17, 10, 0, tzinfo=TZ)
         self.assertTrue(carry_review.active_carry_item(qualified_carry(), now))
 
-    def test_qualified_prior_week_carry_is_inactive_after_rolling_deadline(self):
+    def test_qualified_prior_week_carry_remains_risk_reviewable_after_day_seven(self):
         now = datetime(2026, 8, 21, 14, 26, tzinfo=TZ)
-        self.assertFalse(carry_review.active_carry_item(qualified_carry(), now))
+        self.assertTrue(carry_review.active_carry_item(qualified_carry(), now))
 
     def test_forged_weekend_carry_is_rejected(self):
         item = qualified_carry()

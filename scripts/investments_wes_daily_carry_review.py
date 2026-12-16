@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run the existing daily thesis review against active prior-week WES carry positions.
 
-A qualified Monday/Tuesday replacement can cross the weekly file boundary because
-its governed deadline is seven calendar days from the actual replacement entry.
+A qualified WES position can cross weekly file boundaries and remain active
+after day seven pending conviction review or executable close evidence.
 This bridge reuses daily_position_review without duplicating its signal, material-
 event, no-backdating, or execution logic.
 """
@@ -19,21 +19,20 @@ import investments_wes_guarded_lifecycle as lifecycle
 
 ROOT = Path(__file__).resolve().parents[1]
 WEEKLY_DIR = ROOT / "data" / "investments" / "weekly"
-SCAN_WEEKS = 8
 
 
 def active_carry_item(item: Dict[str, Any], now: datetime) -> bool:
     if not isinstance(item, dict) or not lifecycle.v5.open_position(item):
         return False
     deadline = lifecycle.valid_rolling_deadline(item)
-    return deadline is not None and now < deadline
+    return deadline is not None
 
 
 def carry_paths(now: datetime, weekly_dir: Optional[Path] = None) -> List[Path]:
     weekly_dir = weekly_dir or WEEKLY_DIR
     current = lifecycle.v2.current_week_path(now)
     found: List[Path] = []
-    for path in sorted(weekly_dir.glob("*.json"), reverse=True)[:SCAN_WEEKS]:
+    for path in sorted(weekly_dir.glob("*.json"), reverse=True):
         try:
             if path.resolve() == current.resolve():
                 continue
@@ -68,7 +67,7 @@ def review_path(path: Path, now: datetime) -> Dict[str, Any]:
 
 
 def review_prior_week_carries(now: Optional[datetime] = None) -> Dict[str, Any]:
-    now = now or lifecycle.v2.now_local()
+    now = now or lifecycle.legacy.now_local()
     paths = carry_paths(now)
     reports = []
     for path in paths:
