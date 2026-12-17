@@ -109,3 +109,11 @@ time window/denominators, diagnosis success, failure/recurrence rates and test-q
 measures; separate engineering from trading metrics. Unknowns stay unknown. Delegate
 promotion/monitoring/rollback to existing owning authority; no self-modified PASS gate.
 No improvement KPI, successful deployment or economic effect is claimed from commits.
+
+## Advisory review
+On main, dispatch Meta-RSI Validation with audit_base (full ancestor SHA).
+After validation, the scoped diff (1–90000 bytes) goes to the governed Gemini
+reviewer. Check the scope in scripts/brs_engineering_meta_audit.py before
+sharing code. The seven-day artifact contains an untrusted opinion only.
+A green job means report delivery, never approval. Empty input disables the call.
+No queue, state, trading, promotion or release writes. Roll back by reverting this change.

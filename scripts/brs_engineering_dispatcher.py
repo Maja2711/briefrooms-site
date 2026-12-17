@@ -160,6 +160,7 @@ def gemini_patch_review(role, evidence):
             or runtime.review_model not in {"gemini-3.5-flash", "gemini-3.5-flash-lite"}):
         raise RuntimeError("approved Gemini review runtime unavailable")
     task = {
+        "meta_rsi": "Audit Meta-RSI diff for circular verification, stale evidence, repeated attempts, test gaps and authority escalation. Require evidence for each finding.",
         "audit": "Find correctness, security, provenance, regression and test integrity defects.",
         "architect": "Find architecture, authority, scope, maintainability and invariants defects.",
     }[role]
