@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T18:32:20.926506+00:00",
+  "generated_at": "2026-12-17T18:48:14.620869+00:00",
   "authority": "DERIVED_READ_ONLY_RISK_COVERAGE",
   "markets": {
     "GPW": [
@@ -15,7 +15,7 @@
           "symbol": "ALE.WA",
           "market": "GPW",
           "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/ALE.WA",
-          "received_at": "2026-12-17T17:57:07+00:00",
+          "received_at": "2026-12-17T18:32:32+00:00",
           "reason": "provider_bid_ask_or_explicit_bbo_timestamp_missing"
         },
         "frozen_paper_cost_model": {
@@ -44,7 +44,7 @@
           "symbol": "CBF.WA",
           "market": "GPW",
           "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/CBF.WA",
-          "received_at": "2026-12-17T17:57:07+00:00",
+          "received_at": "2026-12-17T18:32:32+00:00",
           "reason": "provider_bid_ask_or_explicit_bbo_timestamp_missing"
         },
         "frozen_paper_cost_model": {
@@ -73,7 +73,7 @@
           "symbol": "OPL.WA",
           "market": "GPW",
           "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/OPL.WA",
-          "received_at": "2026-12-17T17:57:07+00:00",
+          "received_at": "2026-12-17T18:32:32+00:00",
           "reason": "provider_bid_ask_or_explicit_bbo_timestamp_missing"
         },
         "frozen_paper_cost_model": {
@@ -104,7 +104,7 @@
           "symbol": "XENE",
           "market": "US",
           "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/XENE",
-          "received_at": "2026-12-17T17:57:07+00:00",
+          "received_at": "2026-12-17T18:32:32+00:00",
           "reason": "provider_bid_ask_or_explicit_bbo_timestamp_missing"
         },
         "frozen_paper_cost_model": {
@@ -133,7 +133,36 @@
           "symbol": "YUM",
           "market": "US",
           "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/YUM",
-          "received_at": "2026-12-17T17:57:07+00:00",
+          "received_at": "2026-12-17T18:32:32+00:00",
+          "reason": "provider_bid_ask_or_explicit_bbo_timestamp_missing"
+        },
+        "frozen_paper_cost_model": {
+          "version": "STOCK_PAPER_COST_STRESS_V1",
+          "kind": "ASSUMPTION_NOT_BROKER_FILL",
+          "commission_bps_per_side": 0.0,
+          "half_spread_bps_per_side": 2.5,
+          "slippage_bps_per_side": 2.5,
+          "fixed_fee_per_side": 0.0
+        },
+        "historical_net_cost_status": "FROZEN_PAPER_ASSUMPTION_NOT_BROKER_FILL",
+        "actual_broker_execution_costs": {
+          "status": "UNAVAILABLE",
+          "reason": "no_broker_fill_receipt"
+        }
+      },
+      {
+        "position_id": "us:20261217T133231:RBLX",
+        "symbol": "RBLX",
+        "sector": "UNKNOWN",
+        "sector_observation_id": null,
+        "spread_observation": {
+          "status": "UNAVAILABLE",
+          "measurement": "PROVIDER_BID_ASK_NOT_BROKER_FILL",
+          "source": "Yahoo Finance chart",
+          "symbol": "RBLX",
+          "market": "US",
+          "source_url": "https://query1.finance.yahoo.com/v8/finance/chart/RBLX",
+          "received_at": "2026-12-17T18:32:32+00:00",
           "reason": "provider_bid_ask_or_explicit_bbo_timestamp_missing"
         },
         "frozen_paper_cost_model": {
@@ -152,7 +181,23 @@
       }
     ]
   },
-  "errors": [],
+  "errors": [
+    {
+      "market": "US",
+      "symbol": "XENE",
+      "reason": "Nasdaq source unavailable: TimeoutError"
+    },
+    {
+      "market": "US",
+      "symbol": "YUM",
+      "reason": "Nasdaq source unavailable: TimeoutError"
+    },
+    {
+      "market": "US",
+      "symbol": "RBLX",
+      "reason": "Nasdaq source unavailable: TimeoutError"
+    }
+  ],
   "current_portfolio_risk": {
     "GPW": {
       "currency": "PLN",
@@ -179,19 +224,21 @@
     "US": {
       "currency": "USD",
       "risk_basis": "CURRENT_MARK_TO_STOP_PLUS_REMAINING_COSTS",
-      "aggregate_stop_loss_cash": 299.0038,
+      "aggregate_stop_loss_cash": 563.9975,
       "sector_positions": {
         "health care": 1,
-        "consumer discretionary": 1
+        "consumer discretionary": 1,
+        "UNKNOWN": 1
       },
-      "unknown_sector_positions": 0,
+      "unknown_sector_positions": 1,
       "current_sector_observation_ids": {
         "us:20261216T134232:XENE": "17430b9539b6ee6c9cd595f171fe0b1184b744b13b8962bb882f581023074645",
         "us:20261216T134232:YUM": "f0ced680cce7f5df6be886282c60048d99bc5d176b2fdf7e25e355f67dd029fb"
       },
       "remaining_exit_cost_basis": {
         "us:20261216T134232:XENE": "FROZEN_ENTRY_PAPER_ASSUMPTION",
-        "us:20261216T134232:YUM": "FROZEN_ENTRY_PAPER_ASSUMPTION"
+        "us:20261216T134232:YUM": "FROZEN_ENTRY_PAPER_ASSUMPTION",
+        "us:20261217T133231:RBLX": "FROZEN_ENTRY_PAPER_ASSUMPTION"
       },
       "missing_risk_position_ids": []
     }
