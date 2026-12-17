@@ -322,6 +322,8 @@ After a successful active `Stock Trading v2 Continuous Discovery` cycle, the wor
 
 ### Meta-RSI / BAES — implementation candidate #1154
 
+CT-01 / IN-01: optional Gemini diff audit on main via Meta-RSI Validation (audit_base). Advisory artifact only, no release authority.
+
 Each repair requires red/green evidence from a separate read-only job in the same workflow run and attempt. It binds the PR, current main, direct child commit and file scope. The operator can select #1155 by pinning its independently approved SHA. Both bootstraps require an external merge. The private runner distinguishes read-only rehearsal from an operational cycle.
 
 The existing Harness is extended: `brs_engineering_checkpoint.py` stores attempts in the SAME private SQLite database as tasks/DAG. Identity binds component, code hash, failure fingerprint, input hash and method. Reservation precedes tool invocation transactionally; unfinished/expired leases require reconciliation, and a failed method under identical conditions cannot replay. An evidenced transient permits one retry after backoff within the frozen problem budget. Builders record PARTIAL for a tested candidate, never production SUCCESS_PROVEN. Missing durable private storage blocks repair; an Actions artifact is not cross-run memory. No additional scheduler or trading writer.

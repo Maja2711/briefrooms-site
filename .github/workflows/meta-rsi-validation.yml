@@ -10,6 +10,11 @@ on:
       - 'docs/ARCHITECTURE_MAP_*.md'
       - '.github/workflows/meta-rsi-validation.yml'
   workflow_dispatch:
+    inputs:
+      audit_base:
+        description: Optional full ancestor SHA for one Gemini advisory review on main
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -34,3 +39,30 @@ jobs:
           python -m unittest discover -s tests -p 'test_brs_engineering_*.py' -v
           python -m unittest -v tests.test_brs_self_healing tests.test_brs_independent_verifier tests.test_brs_release_coordinator tests.test_wes_blocker_watchdog tests.test_wes_blocker_diagnostic_classes
           python scripts/validate_architecture_bootstrap.py
+
+  advisory:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.audit_base != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests
+      - run: python scripts/brs_engineering_meta_audit.py "$BASE"
+        env:
+          BASE: ${{ inputs.audit_base }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_GENERATION_MODEL: gemini-3.5-flash
+          GEMINI_REVIEW_MODEL: gemini-3.5-flash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meta-rsi-advisory
+          path: meta-audit.json
+          retention-days: 7
+          if-no-files-found: error

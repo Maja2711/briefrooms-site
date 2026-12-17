@@ -322,6 +322,8 @@ Po udanym aktywnym cyklu `Stock Trading v2 Continuous Discovery` workflow wykonu
 
 ### Meta-RSI / BAES — kandydat wdrożenia #1154
 
+CT-01 / IN-01: opcjonalny audyt zmian na main przez Gemini w Meta-RSI Validation (audit_base). Wyłącznie raport, bez uprawnień do wdrażania.
+
 Dla każdej naprawy koordynator wymaga dowodu red/green z osobnego zadania tylko do odczytu w tym samym przebiegu i próbie workflow. Dowód wiąże PR, aktualny main, bezpośredni commit potomny i zakres plików. Operator może wskazać #1155 przez przypięcie niezależnie zatwierdzonego SHA. Oba bootstrapy wymagają zewnętrznego scalenia. Prywatny runner odróżnia próbę tylko do odczytu od pracy operacyjnej.
 
 Rozszerzenie istniejącego Harness: `brs_engineering_checkpoint.py` przechowuje próby w tym samym prywatnym SQLite co zadania/DAG. Tożsamość obejmuje komponent, hash kodu, failure fingerprint, hash wejść i metodę. Rezerwacja przed wywołaniem narzędzia jest transakcyjna; niezakończony lub wygasły lease wymaga rekoncyliacji, a porażka tej samej metody w tych samych warunkach blokuje replay. Udokumentowany transient dopuszcza jeden retry po backoff, w zamrożonym budżecie problemu. Builder zapisuje PARTIAL dla przetestowanego kandydata, nigdy SUCCESS_PROVEN dla produkcji. Brak trwałego prywatnego DB blokuje naprawę; artefakt Actions nie zastępuje pamięci między przebiegami. Żadnego nowego schedulera ani writera tradingu.
