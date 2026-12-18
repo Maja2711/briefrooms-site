@@ -1,21 +1,21 @@
 {
   "schema_version": "stock-trading-quote-freshness-watchdog-v1",
-  "checked_at_bucket": "2026-12-18T17:00:00Z",
+  "checked_at_bucket": "2026-12-18T20:30:00Z",
   "max_age_seconds": {
     "GPW": 1200,
     "US": 600
   },
-  "status": "ALERT",
-  "active_positions_checked": 3,
-  "positions_recovered": 3,
-  "alerts": 1,
+  "status": "OK",
+  "active_positions_checked": 2,
+  "positions_recovered": 2,
+  "alerts": 0,
   "positions": [
     {
       "market": "GPW",
       "symbol": "ALE.WA",
       "session": "CLOSED",
       "status": "OUT_OF_SESSION",
-      "observed_at": "2026-12-18T14:33:51+01:00",
+      "observed_at": "2026-12-18T17:03:00+01:00",
       "provider": "Yahoo Finance chart"
     },
     {
@@ -23,7 +23,7 @@
       "symbol": "CBF.WA",
       "session": "CLOSED",
       "status": "OUT_OF_SESSION",
-      "observed_at": "2026-12-18T14:34:14+01:00",
+      "observed_at": "2026-12-18T16:59:00+01:00",
       "provider": "Yahoo Finance chart"
     },
     {
@@ -31,156 +31,206 @@
       "symbol": "OPL.WA",
       "session": "CLOSED",
       "status": "OUT_OF_SESSION",
-      "observed_at": "2026-12-18T14:34:03+01:00",
-      "provider": "Yahoo Finance chart"
-    },
-    {
-      "market": "US",
-      "symbol": "XENE",
-      "session": "ACTIVE",
-      "precheck": "NON_REGULAR_OBSERVATION",
-      "recovery_attempted": true,
-      "status": "RECOVERED",
-      "observed_at": "2026-12-18T11:59:50-05:00",
+      "observed_at": "2026-12-18T17:03:00+01:00",
       "provider": "Yahoo Finance chart"
     },
     {
       "market": "US",
       "symbol": "YUM",
       "session": "ACTIVE",
-      "precheck": "NO_OBSERVATION_TIMESTAMP",
+      "precheck": "STALE",
       "recovery_attempted": true,
       "status": "RECOVERED",
-      "observed_at": "2026-12-18T12:01:50-05:00",
+      "observed_at": "2026-12-18T15:58:33-05:00",
       "provider": "Yahoo Finance chart"
     },
     {
       "market": "US",
       "symbol": "RBLX",
       "session": "ACTIVE",
-      "precheck": "NON_REGULAR_OBSERVATION",
+      "precheck": "STALE",
       "recovery_attempted": true,
       "status": "RECOVERED",
-      "observed_at": "2026-12-18T12:01:55-05:00",
+      "observed_at": "2026-12-18T15:58:36-05:00",
       "provider": "Yahoo Finance chart"
     }
   ],
   "candidate_monitoring_enabled": true,
   "frontiers": {
-    "GPW": "OK",
-    "US": "FRONTIER_STALE"
+    "GPW": "FRONTIER_STALE",
+    "US": "OK"
   },
-  "candidates_checked": 0,
-  "candidate_quotes_observed": 0,
-  "candidate_alerts": 1,
+  "candidates_checked": 8,
+  "candidate_quotes_observed": 8,
+  "candidate_alerts": 0,
   "candidates": [
     {
-      "market": "GPW",
-      "symbol": "VRC.WA",
+      "market": "US",
+      "symbol": "LOAR",
       "role": "UNPURCHASED_CANDIDATE",
-      "session": "CLOSED",
+      "session": "ACTIVE",
       "authority": "MONITOR_ONLY",
-      "frontier_generated_at": "2026-12-18T13:03:17.172417Z",
-      "status": "OUT_OF_SESSION",
+      "frontier_generated_at": "2026-12-18T19:39:19.087393Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
       "quote": {
-        "price": 145.0,
-        "observed_at": "2026-12-18T13:55:35+01:00",
-        "received_at": "2026-12-18T13:12:22+00:00",
+        "price": 80.06999969,
+        "observed_at": "2026-12-18T15:58:35-05:00",
+        "received_at": "2026-12-18T20:58:36+00:00",
         "market_state": "REGULAR",
         "provider": "Yahoo Finance chart",
         "delay_status": "unverified",
         "is_realtime": false
-      }
+      },
+      "status": "OBSERVED",
+      "age_seconds": 2
     },
     {
-      "market": "GPW",
-      "symbol": "LWB.WA",
+      "market": "US",
+      "symbol": "LFTO",
       "role": "UNPURCHASED_CANDIDATE",
-      "session": "CLOSED",
+      "session": "ACTIVE",
       "authority": "MONITOR_ONLY",
-      "frontier_generated_at": "2026-12-18T13:03:17.172417Z",
-      "status": "OUT_OF_SESSION",
+      "frontier_generated_at": "2026-12-18T19:39:19.087393Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
       "quote": {
-        "price": 27.70000076,
-        "observed_at": "2026-12-18T13:55:29+01:00",
-        "received_at": "2026-12-18T13:12:22+00:00",
+        "price": 33.76499939,
+        "observed_at": "2026-12-18T15:58:36-05:00",
+        "received_at": "2026-12-18T20:58:36+00:00",
         "market_state": "REGULAR",
         "provider": "Yahoo Finance chart",
         "delay_status": "unverified",
         "is_realtime": false
-      }
+      },
+      "status": "OBSERVED",
+      "age_seconds": 1
     },
     {
-      "market": "GPW",
-      "symbol": "CIG.WA",
+      "market": "US",
+      "symbol": "LFST",
       "role": "UNPURCHASED_CANDIDATE",
-      "session": "CLOSED",
+      "session": "ACTIVE",
       "authority": "MONITOR_ONLY",
-      "frontier_generated_at": "2026-12-18T13:03:17.172417Z",
-      "status": "OUT_OF_SESSION",
+      "frontier_generated_at": "2026-12-18T19:39:19.087393Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
       "quote": {
-        "price": 2.93499994,
-        "observed_at": "2026-12-18T13:56:40+01:00",
-        "received_at": "2026-12-18T13:12:22+00:00",
+        "price": 15.13500023,
+        "observed_at": "2026-12-18T15:58:36-05:00",
+        "received_at": "2026-12-18T20:58:36+00:00",
         "market_state": "REGULAR",
         "provider": "Yahoo Finance chart",
         "delay_status": "unverified",
         "is_realtime": false
-      }
+      },
+      "status": "OBSERVED",
+      "age_seconds": 1
     },
     {
-      "market": "GPW",
-      "symbol": "CDR.WA",
+      "market": "US",
+      "symbol": "LBTYA",
       "role": "UNPURCHASED_CANDIDATE",
-      "session": "CLOSED",
+      "session": "ACTIVE",
       "authority": "MONITOR_ONLY",
-      "frontier_generated_at": "2026-12-18T13:03:17.172417Z",
-      "status": "OUT_OF_SESSION",
+      "frontier_generated_at": "2026-12-18T19:39:19.087393Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
       "quote": {
-        "price": 296.0,
-        "observed_at": "2026-12-18T13:57:14+01:00",
-        "received_at": "2026-12-18T13:12:22+00:00",
+        "price": 11.89500046,
+        "observed_at": "2026-12-18T15:58:35-05:00",
+        "received_at": "2026-12-18T20:58:36+00:00",
         "market_state": "REGULAR",
         "provider": "Yahoo Finance chart",
         "delay_status": "unverified",
         "is_realtime": false
-      }
+      },
+      "status": "OBSERVED",
+      "age_seconds": 2
     },
     {
-      "market": "GPW",
-      "symbol": "MRB.WA",
+      "market": "US",
+      "symbol": "LRN",
       "role": "UNPURCHASED_CANDIDATE",
-      "session": "CLOSED",
+      "session": "ACTIVE",
       "authority": "MONITOR_ONLY",
-      "frontier_generated_at": "2026-12-18T13:03:17.172417Z",
-      "status": "OUT_OF_SESSION",
+      "frontier_generated_at": "2026-12-18T19:39:19.087393Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
       "quote": {
-        "price": 14.18000031,
-        "observed_at": "2026-12-18T13:56:59+01:00",
-        "received_at": "2026-12-18T13:12:22+00:00",
+        "price": 83.25,
+        "observed_at": "2026-12-18T15:58:32-05:00",
+        "received_at": "2026-12-18T20:58:36+00:00",
         "market_state": "REGULAR",
         "provider": "Yahoo Finance chart",
         "delay_status": "unverified",
         "is_realtime": false
-      }
+      },
+      "status": "OBSERVED",
+      "age_seconds": 5
     },
     {
-      "market": "GPW",
-      "symbol": "MBR.WA",
+      "market": "US",
+      "symbol": "LH",
       "role": "UNPURCHASED_CANDIDATE",
-      "session": "CLOSED",
+      "session": "ACTIVE",
       "authority": "MONITOR_ONLY",
-      "frontier_generated_at": "2026-12-18T13:03:17.172417Z",
-      "status": "OUT_OF_SESSION",
+      "frontier_generated_at": "2026-12-18T19:39:19.087393Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
       "quote": {
-        "price": 480.0,
-        "observed_at": "2026-12-18T12:29:34+01:00",
-        "received_at": "2026-12-18T11:49:07+00:00",
+        "price": 380.70001221,
+        "observed_at": "2026-12-18T15:58:35-05:00",
+        "received_at": "2026-12-18T20:58:36+00:00",
         "market_state": "REGULAR",
         "provider": "Yahoo Finance chart",
         "delay_status": "unverified",
         "is_realtime": false
-      }
+      },
+      "status": "OBSERVED",
+      "age_seconds": 2
+    },
+    {
+      "market": "US",
+      "symbol": "LDOS",
+      "role": "UNPURCHASED_CANDIDATE",
+      "session": "ACTIVE",
+      "authority": "MONITOR_ONLY",
+      "frontier_generated_at": "2026-12-18T19:39:19.087393Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
+      "quote": {
+        "price": 139.00999451,
+        "observed_at": "2026-12-18T15:58:34-05:00",
+        "received_at": "2026-12-18T20:58:36+00:00",
+        "market_state": "REGULAR",
+        "provider": "Yahoo Finance chart",
+        "delay_status": "unverified",
+        "is_realtime": false
+      },
+      "status": "OBSERVED",
+      "age_seconds": 3
+    },
+    {
+      "market": "US",
+      "symbol": "LIVN",
+      "role": "UNPURCHASED_CANDIDATE",
+      "session": "ACTIVE",
+      "authority": "MONITOR_ONLY",
+      "frontier_generated_at": "2026-12-18T19:39:19.087393Z",
+      "precheck": "NO_VERIFIED_PRICE",
+      "recovery_attempted": true,
+      "quote": {
+        "price": 97.05000305,
+        "observed_at": "2026-12-18T15:58:30-05:00",
+        "received_at": "2026-12-18T20:58:36+00:00",
+        "market_state": "REGULAR",
+        "provider": "Yahoo Finance chart",
+        "delay_status": "unverified",
+        "is_realtime": false
+      },
+      "status": "OBSERVED",
+      "age_seconds": 7
     }
   ],
   "candidate_quote_authority": "READ_ONLY_MONITORING_NOT_EXECUTION"
