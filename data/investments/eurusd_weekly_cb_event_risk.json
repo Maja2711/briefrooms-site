@@ -1,5 +1,5 @@
 {
-  "action": "BLOCK_NEW_ENTRY",
+  "action": "HOLD",
   "alternatives": {
     "CLOSE_NOW": {
       "executable": false,
@@ -23,16 +23,16 @@
   },
   "audit": {
     "consumer_code_sha256": "8534f322c8cd8f5defd1c1ca3fa8dec93f485be401eecaac3c369cc23a9098c1",
-    "consumer_sha": "c70762e96f5770a16170be081c3aaef190360ba6",
+    "consumer_sha": "ef731d24b656c92773080ed87859ac4a4095e82f",
     "data_as_of": "2026-12-19T02:34:12Z",
     "executed_at": null,
     "execution_authorized": false,
     "execution_price_source": null,
     "first_seen_at": "2026-12-18T20:00:00Z",
-    "immutable_id": "8d60f1dc09939feac8613691ea8270027803d4f15428885d3884a2e63f816328",
+    "immutable_id": "8ec68214f789b004a23e63bb681f95efc5bdb100057026f60e3e6bb90e3fae20",
     "latency_breakdown": {
       "decision_to_execution_seconds": null,
-      "snapshot_to_consumer_seconds": 7053.814501,
+      "snapshot_to_consumer_seconds": 7350.190303,
       "source_to_seen_seconds": 14400.0
     },
     "policy_hash": "927d9b95fb34cd23e135410c129a0f30a12ff4e7f98167c354209a34b86e2144",
@@ -41,12 +41,12 @@
     "risk_model_sample_sha256": null,
     "snapshot_sha256": "3b5cb60ce898d6b5652ddd9862c1ba5197ce5341267e59d375e3120b8420c83a"
   },
-  "block_new_entry": true,
+  "block_new_entry": false,
   "close_now_net_R": null,
   "consumer_code_sha256": "f6f2e41ea17d983296cbad4072601d0875443b3eb739e1c98b3e2a384ffad20f",
-  "consumer_sha": "c70762e96f5770a16170be081c3aaef190360ba6",
+  "consumer_sha": "ef731d24b656c92773080ed87859ac4a4095e82f",
   "current_net_R": null,
-  "decision": "BLOCK_NEW_ENTRY",
+  "decision": "HOLD",
   "decision_mode": "SHADOW",
   "diagnostics": {
     "active_event_ids": [],
@@ -79,7 +79,7 @@
     "giveback_R": null,
     "headline_count_30m": 0,
     "input_quality": "PARTIAL",
-    "latest_decision_headline_age_seconds": 45105.814501,
+    "latest_decision_headline_age_seconds": 45402.190303,
     "latest_headline": "Bowman, Opening Remarks",
     "latest_official_document": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp261217~97b834c192.en.html",
     "loss_beyond_stop_scenario": "GAP_AND_SLIPPAGE_CAN_EXCEED_FROZEN_STOP",
@@ -93,24 +93,24 @@
     "probability_of_profit_giveback": null,
     "producer_wire_health": "PARTIAL",
     "profit_at_risk_pips": null,
-    "quote_age_seconds": 21765.814501,
+    "quote_age_seconds": 22062.190303,
     "remaining_upside_R": null,
     "reward_to_downside": null,
     "risk_model_status": "RISK_MODEL_UNCALIBRATED",
     "scheduled_at": null,
-    "source_age_seconds": 7053.814501,
+    "source_age_seconds": 7350.190303,
     "speaker_verified": false,
     "spread_multiple": null,
     "spread_pips": null,
-    "stale_wire_weekly_auto_release": false,
+    "stale_wire_weekly_auto_release": true,
     "stop_distance_pips": null,
     "tp_distance_pips": null,
     "unprotected_profit_pips": null,
     "wire_health": "STALE"
   },
   "entry_guard_enabled": true,
-  "entry_guard_enforced": true,
-  "evaluated_at": "2026-12-19T04:31:45.814501Z",
+  "entry_guard_enforced": false,
+  "evaluated_at": "2026-12-19T04:36:42.190303Z",
   "event_exit_request_created": false,
   "event_id": null,
   "event_verified": false,
@@ -449,7 +449,7 @@
   "giveback_risk_R": null,
   "hold_es95_R": null,
   "hold_expected_net_R": null,
-  "immutable_id": "8d60f1dc09939feac8613691ea8270027803d4f15428885d3884a2e63f816328",
+  "immutable_id": "8ec68214f789b004a23e63bb681f95efc5bdb100057026f60e3e6bb90e3fae20",
   "instrument_id": "eurusd",
   "mode": "SHADOW",
   "position_id": null,
@@ -462,7 +462,7 @@
     "fresh_for_execution": false,
     "instrument_id": "eurusd",
     "last_known_price": 1.067121982574463,
-    "price_age_seconds": 21765.814501,
+    "price_age_seconds": 22062.190303,
     "price_observed_at": "2026-12-18T23:29:00+01:00",
     "recovery_required": true,
     "status": "STALE"
@@ -471,6 +471,7 @@
   "reason": [
     "RISK_MODEL_UNCALIBRATED",
     "OLD_UNVERIFIED_CB_EVENT_EXPIRED_WITHOUT_END_PROOF",
+    "WES_STALE_WIRE_GRACE_EXHAUSTED_RELEASED_RECOVERY_REQUIRED",
     "RSS_STALE",
     "NO_EXECUTABLE_QUOTE",
     "EXECUTION_COSTS_UNKNOWN"
@@ -478,6 +479,7 @@
   "reasons": [
     "RISK_MODEL_UNCALIBRATED",
     "OLD_UNVERIFIED_CB_EVENT_EXPIRED_WITHOUT_END_PROOF",
+    "WES_STALE_WIRE_GRACE_EXHAUSTED_RELEASED_RECOVERY_REQUIRED",
     "RSS_STALE",
     "NO_EXECUTABLE_QUOTE",
     "EXECUTION_COSTS_UNKNOWN"
