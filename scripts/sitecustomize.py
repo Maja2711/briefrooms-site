@@ -298,7 +298,20 @@ if _quality is not None:
                 return payload[0]
         raise ValueError("Gemini response is not a JSON object; " f"shape={_gemini_payload_shape(payload)}")
 
-    def _request_json_completion(*, post, runtime, messages, max_tokens, temperature, review=False, timeout=40):
+    def _request_json_completion(
+        *,
+        post,
+        runtime,
+        messages,
+        max_tokens,
+        temperature,
+        review=False,
+        timeout=40,
+        include_temperature=False,
+        thinking_config=None,
+        max_attempts=3,
+        on_metadata=None,
+    ):
         if runtime.provider != "gemini":
             return _original_request_json_completion(
                 post=post, runtime=runtime, messages=messages, max_tokens=max_tokens,
@@ -307,35 +320,70 @@ if _quality is not None:
         if not runtime.available:
             raise RuntimeError("AI provider is unavailable")
 
+        if type(max_attempts) is not int or not 1 <= max_attempts <= 3:
+            raise ValueError("max_attempts must be an integer between 1 and 3")
+
         effective_messages = _augment_pl_outlook_candidate_messages(messages)
         model = runtime.review_model if review else runtime.generation_model
         url = f"{runtime.endpoint}/{model}:generateContent"
         contents, system_instruction = _gemini_contents(effective_messages)
-        body = {"contents": contents, "generationConfig": {"maxOutputTokens": max_tokens, "responseMimeType": "application/json"}}
+        generation_config = {"maxOutputTokens": max_tokens, "responseMimeType": "application/json"}
+        # Opt-in only: keep request payload unchanged for existing BRs modules.
+        if include_temperature and temperature is not None:
+            generation_config["temperature"] = float(temperature)
+        if isinstance(thinking_config, dict) and thinking_config:
+            generation_config["thinkingConfig"] = dict(thinking_config)
+        body = {"contents": contents, "generationConfig": generation_config}
         if system_instruction:
             body["systemInstruction"] = system_instruction
 
+        def _emit_metadata(attempts_done, last_status, started_at, *, data=None, candidate=None):
+            if not callable(on_metadata):
+                return
+            usage = data.get("usageMetadata") if isinstance(data, dict) else None
+            payload = {
+                "provider": "gemini",
+                "model": model,
+                "model_version": data.get("modelVersion") if isinstance(data, dict) else None,
+                "response_id": data.get("responseId") if isinstance(data, dict) else None,
+                "finish_reason": candidate.get("finishReason") if isinstance(candidate, dict) else None,
+                "usage_metadata": dict(usage) if isinstance(usage, dict) else None,
+                "http_attempts": attempts_done,
+                "last_status": last_status,
+                "elapsed_ms": int((time.monotonic() - started_at) * 1000),
+            }
+            try:
+                on_metadata(payload)
+            except Exception:
+                pass
+
+        started_at = time.monotonic()
+        attempts_done = 0
         last_error = None
         last_status = None
-        for attempt in range(3):
+        for attempt in range(max_attempts):
             status = None
+            attempts_done = attempt + 1
             try:
                 _pace_gemini_requests()
                 response = post(url, headers={"Accept": "application/json", "Content-Type": "application/json", "x-goog-api-key": runtime.api_key}, json=body, timeout=timeout)
                 status = int(getattr(response, "status_code", 200) or 200)
                 last_status = status
-                if status == 429 and attempt < 2:
+                if status == 429 and attempt < max_attempts - 1:
                     time.sleep(_gemini_retry_delay(response, attempt))
                     continue
-                if status in {500, 502, 503, 504} and attempt < 2:
+                if status in {500, 502, 503, 504} and attempt < max_attempts - 1:
                     time.sleep(float(5 * (2 ** attempt)))
                     continue
                 response.raise_for_status()
                 data = response.json()
                 candidates = data.get("candidates") or []
                 if not candidates:
+                    _emit_metadata(attempts_done, last_status, started_at, data=data)
                     raise ValueError(f"Gemini response has no candidates: {json.dumps(data)[:600]}")
-                parts = candidates[0].get("content", {}).get("parts", []) if isinstance(candidates[0], dict) else []
+                first_candidate = candidates[0] if isinstance(candidates[0], dict) else {}
+                _emit_metadata(attempts_done, last_status, started_at, data=data, candidate=first_candidate)
+                parts = first_candidate.get("content", {}).get("parts", []) if first_candidate else []
                 raw = "".join(str(part.get("text", "")) for part in parts if isinstance(part, dict)).strip()
                 raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.I | re.S)
                 return _normalize_gemini_json_payload(json.loads(raw), effective_messages)
@@ -343,9 +391,10 @@ if _quality is not None:
                 last_error = exc
                 permanent = status in _quality.PERMANENT_HTTP_STATUSES
                 is_timeout = "timeout" in type(exc).__name__.lower()
-                if permanent or attempt >= 2 or (is_timeout and attempt >= 1):
+                if permanent or attempt >= max_attempts - 1 or (is_timeout and attempt >= 1):
                     break
 
+        _emit_metadata(attempts_done, last_status, started_at)
         if last_status == 429:
             raise _quality.AiRateLimitError(f"Gemini project quota remained exhausted after paced retries: {last_error}") from last_error
         if last_status in _quality.PERMANENT_HTTP_STATUSES:
