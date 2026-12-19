@@ -428,6 +428,8 @@ Every publicly visible news card — section pages `/pl/aktualnosci` / `/en/news
 
 **solo-ai-v1 policy (disabled by default):** bounded newsroom repair PRs only after independently reviewed bootstrap; separate AI calls, exact SHA, CI and active native PR/status-check protection. No bypass of existing required approvals. Requires explicit owner configuration and code protection that preserves current data writers.
 
+**CT-01 / IN-01 — Gemini advisory Meta-RSI auditor (narrow integration, decoupled from PR #1155):** `scripts/brs_engineering_meta_audit.py`, `.github/workflows/meta-rsi-validation.yml`, `docs/BRs_META_RSI_IMPLEMENTATION.md`. Reuses the existing Gemini transport adapter (`scripts/sitecustomize.py` / `scripts/comment_quality.py` — unchanged default behavior for all other BRs modules), existing dispatcher (`scripts/brs_engineering_dispatcher.py`, `meta_rsi` role), and additive anti-loop tables (`eng_attempt_scopes`, `eng_attempts`) in `scripts/brs_engineering_checkpoint.py` (schema matching PR #1155). Supports pre-merge diff auditing from Git objects (`--use-merge-base`) without executing candidate code, default `dry_run`, size/token/cost/attempt caps, secret and prompt-injection scanning (high-risk injection forces `FAIL`), and provenance/model/`usageMetadata` reporting (`missing != 0`). Advisory report only (`advisory_only: true`, `human_approval: false`, `release_authority: false`); no merge, `main`-write, `LE-04`/`LE-11`, or trading-engine authority. ChatGPT/Codex remains the primary implementation agent; any Gemini-authored fix requires independent Codex or authorized human review.
+
 ### State boundaries
 
 1. **Public repository state** — data intended for versioning/public projection only.
