@@ -1,19 +1,21 @@
 {
   "schema_version": "brace-portfolio-evolution-policy-v1",
-  "generated_at": "2026-12-14T00:13:20+00:00",
-  "status": "ACTIVE_PORTFOLIO_POLICY",
+  "generated_at": "2026-12-20T14:56:19+00:00",
+  "status": "PORTFOLIO_CHALLENGER",
   "apply_to_engine_portfolio_policy": true,
   "never_apply_to_real_broker": true,
   "base_config_sha256": "c97aade159f6245e8be5d32f74cd4357899e55dc453411d7428bb93c15011a93",
   "active_overrides": {
     "portfolio_cash_floor": 0.1
   },
-  "candidate_overrides": {},
-  "candidate_signature": null,
-  "consecutive_confirmations": 0,
+  "candidate_overrides": {
+    "portfolio_cash_floor": 0.15
+  },
+  "candidate_signature": "be3aa1816be416632bc3e56e63a9ec9460645db7aeb9bdb18e25c6b395852ab7",
+  "consecutive_confirmations": 1,
   "required_confirmations": 2,
   "minimum_economic_samples": 8,
-  "learning_reason": "AUTONOMOUS_PROMOTION_AFTER_REPEATED_PROSPECTIVE_EVIDENCE",
+  "learning_reason": "REPEATED_PROSPECTIVE_COUNTERFACTUAL_REGRET",
   "bounds": {
     "portfolio_risk_aversion": [
       0.2,
@@ -75,18 +77,18 @@
     "safety_kernel_mutable_by_learner": false
   },
   "statistics": {
-    "economic_samples": 15,
-    "mean_regret": 0.0212146089,
-    "selected_vs_current_mean": -0.006698923,
-    "selected_beats_current_rate": 0.333333,
+    "economic_samples": 16,
+    "mean_regret": 0.0257108486,
+    "selected_vs_current_mean": -0.0055168125,
+    "selected_beats_current_rate": 0.4375,
     "winner_frequencies": {
-      "conviction_growth": 2,
+      "conviction_growth": 1,
       "current": 4,
       "maximum_sharpe": 2,
-      "minimum_variance": 7
+      "minimum_variance": 9
     },
-    "longest_horizon_days": 30,
+    "longest_horizon_days": 90,
     "sample_semantics": "one economic portfolio decision contributes one latest matured horizon"
   },
-  "content_sha256": "bd15f2d1c6eb99ca26ec4ec580a71679fcba2917c8e3fa065c9476aaf3c05fe4"
+  "content_sha256": "03c9634a32e23fa72bb4e0892722dc4c9377ad6b920fa427d7a1757d61206138"
 }
