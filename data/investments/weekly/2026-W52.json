@@ -97,7 +97,125 @@
         "Volatility affects the score and risk levels frozen before entry."
       ],
       "validation_gate": "enabled_for_paper_trading",
-      "validation_gate_reason": null
+      "validation_gate_reason": null,
+      "wes_methodology": "WES-1.3.1",
+      "wes_initial_admission_evaluated": true,
+      "wes_initial_admission_at": "2026-12-21T00:45:31+01:00",
+      "reentry_lock": {
+        "active": false,
+        "scope": "wes_directional_admission",
+        "released_at": "2026-12-21T00:45:31+01:00",
+        "reason": "wes_1_3_1_directional_admission_qualified"
+      },
+      "wes_status": "initial_directional_admission_authorized",
+      "wes_entry_authorization": {
+        "authorized_at": "2026-12-21T00:45:31+01:00",
+        "expires_at": "2026-12-21T01:45:31+01:00",
+        "authorization_type": "initial_weekly_entry",
+        "holding_policy": "wes_continuous_7_calendar_days",
+        "directional_admission_passed": true,
+        "candidate": {
+          "direction": "short",
+          "strategy_id": "weekly_trend",
+          "raw_score": 91.0,
+          "utility": 17.254,
+          "signal_delta_from_initial": 91.0,
+          "confirmations": 4,
+          "confirmation_sources": [
+            "daily",
+            "ma_structure",
+            "macro",
+            "weekly"
+          ],
+          "entry_class": "monday_weekly",
+          "execution_authority": "champion_execution",
+          "directional_admission": {
+            "version": "WEEKLY_PAPER_PARTICIPATION_V1",
+            "passed": true,
+            "direction": "short",
+            "execution_authority": "champion_execution",
+            "confirmations": 4,
+            "confirmation_sources": [
+              "daily",
+              "ma_structure",
+              "macro",
+              "weekly"
+            ],
+            "qualified_timeframes": [
+              "daily",
+              "weekly"
+            ],
+            "independent_confirmation_requirement_replaced_for_paper_only": true
+          },
+          "weekly_paper_participation": {
+            "policy": "WEEKLY_PAPER_PARTICIPATION_V1",
+            "weekly_score": -91.0,
+            "daily_score": -66.0,
+            "composite": -81.0,
+            "weak_edge_exploration": true,
+            "paper_only": true,
+            "weekly_target_episodes": 1,
+            "source_observed_dates": [
+              "2026-12-20",
+              "2026-12-20"
+            ],
+            "research_context": null
+          },
+          "delta_gate": {
+            "delta": 91.0,
+            "required_delta": 0.0,
+            "passed": true,
+            "absolute_strength_bypass": {
+              "version": "WES-1.3.1",
+              "eligible": false,
+              "raw": 91.0,
+              "required_raw": 0.0,
+              "raw_multiplier": 1.3,
+              "utility": 17.254,
+              "required_utility": 22.4302,
+              "utility_multiplier": 1.3,
+              "confirmations": 4,
+              "required_confirmations": 0,
+              "confirmation_sources": [
+                "daily",
+                "ma_structure",
+                "macro",
+                "weekly"
+              ],
+              "require_daily_weekly_confirmation": true,
+              "reasons": [
+                "utility_below_scaled_absolute_strength"
+              ]
+            },
+            "persistent_plan_reaffirmed": false,
+            "decision_id": null,
+            "decision_payload_hash": null
+          },
+          "h1_bollinger_snapback": {
+            "available": false,
+            "confirmed": false,
+            "pattern": "UNAVAILABLE",
+            "reason": "stale_closed_h1",
+            "period": 30,
+            "deviations": 2.5,
+            "direction_authority": false,
+            "execution_authority": false,
+            "age_minutes": 2925.53
+          },
+          "h1_band_entry_conflict": false
+        },
+        "required": {
+          "allowed": true,
+          "raw": 0.0,
+          "utility": 17.254,
+          "confirmations": 0,
+          "delta": 0.0,
+          "profile": "WEEKLY_PAPER_PARTICIPATION_V1",
+          "learning_threshold_adjustment": 0.0
+        },
+        "source_exit_at": null,
+        "source_exit_reason": null
+      }
     },
     {
       "instrument_id": "sp500_futures",
@@ -165,19 +283,92 @@
       "result_value": 0.0,
       "result_percent": 0.0,
       "rationale_pl": [
+        "NO TRADE — obserwuję trigger do otwarcia pozycji. WES otworzy pozycję tylko po nowym, wystarczająco silnym i potwierdzonym sygnale; nic na siłę.",
         "Model v2.0.0: neutralnie / obserwacja.",
         "Score -13; progi: long 35, short -42.",
         "Siła sygnału jest wskaźnikiem heurystycznym, a nie prawdopodobieństwem powodzenia.",
         "Zmienność wpływa na score i poziomy ryzyka zapisane przed otwarciem."
       ],
       "rationale_en": [
+        "NO TRADE — monitoring for an entry trigger. WES will open only after a new, sufficiently strong and confirmed signal; no forced exposure.",
         "Model v2.0.0: neutral / observation.",
         "Score -13; thresholds: long 35, short -42.",
         "Signal strength is heuristic, not a probability of success.",
         "Volatility affects the score and risk levels frozen before entry."
       ],
       "validation_gate": "enabled_for_paper_trading",
-      "validation_gate_reason": null
+      "validation_gate_reason": null,
+      "wes_methodology": "WES-1.3.1",
+      "wes_initial_no_trade_score": 13.0,
+      "pending_entry_decision": null,
+      "wes_entry_authorization": null,
+      "next_entry_status": "no_trade",
+      "continuous_exposure_active": false,
+      "continuous_exposure_status": "no_trade",
+      "wes_status": "no_trade_monitoring_trigger",
+      "wes_last_review_at": "2026-12-21T00:45:31+01:00",
+      "wes_trigger_candidate": {
+        "direction": "neutral",
+        "strategy_id": "no_trade",
+        "raw_score": 0.0,
+        "utility": 6.8839,
+        "signal_delta_from_initial": 0.0,
+        "confirmations": 0,
+        "confirmation_sources": [],
+        "entry_class": "monday_weekly",
+        "execution_authority": "champion_execution",
+        "directional_admission": {
+          "passed": false,
+          "confirmation_sources": [],
+          "confirmations": 0
+        },
+        "delta_gate": {
+          "delta": 0.0,
+          "required_delta": 15.0,
+          "passed": false,
+          "absolute_strength_bypass": {
+            "version": "WES-1.3.1",
+            "eligible": false,
+            "raw": 0.0,
+            "required_raw": 58.5,
+            "raw_multiplier": 1.3,
+            "utility": 6.8839,
+            "required_utility": 10.4,
+            "utility_multiplier": 1.3,
+            "confirmations": 0,
+            "required_confirmations": 2,
+            "confirmation_sources": [],
+            "require_daily_weekly_confirmation": true,
+            "reasons": [
+              "directional_admission_not_passed",
+              "raw_below_scaled_absolute_strength",
+              "utility_below_scaled_absolute_strength",
+              "insufficient_confirmations_for_absolute_strength",
+              "daily_weekly_confirmation_required"
+            ]
+          },
+          "persistent_plan_reaffirmed": false,
+          "decision_id": null,
+          "decision_payload_hash": null
+        }
+      },
+      "reentry_lock": {
+        "active": true,
+        "scope": "wes_no_trade_monitoring",
+        "until": "2026-12-25T22:00:00+01:00",
+        "reason": "wes_waiting_for_qualified_trigger",
+        "policy": "NO_TRADE remains active monitoring, not forced exposure"
+      },
+      "wes_required_trigger": {
+        "allowed": true,
+        "raw": 45.0,
+        "utility": 8.0,
+        "confirmations": 2,
+        "delta": 15.0,
+        "profile": "continuous_rolling_week",
+        "holding_horizon_days": 7,
+        "learning_threshold_adjustment": -3.0
+      }
     },
     {
       "instrument_id": "btcusd",
@@ -257,7 +448,107 @@
         "Volatility affects the score and risk levels frozen before entry."
       ],
       "validation_gate": "enabled_for_paper_trading",
-      "validation_gate_reason": null
+      "validation_gate_reason": null,
+      "wes_methodology": "WES-1.3.1",
+      "wes_initial_no_trade_score": 41.0,
+      "reentry_lock": {
+        "active": false,
+        "scope": "wes_directional_admission",
+        "released_at": "2026-12-21T00:45:31+01:00",
+        "reason": "wes_1_3_1_directional_admission_qualified"
+      },
+      "wes_status": "no_trade_monitoring_trigger",
+      "wes_entry_authorization": {
+        "authorized_at": "2026-12-21T00:45:31+01:00",
+        "expires_at": "2026-12-21T01:45:31+01:00",
+        "authorization_type": "no_trade_trigger",
+        "holding_policy": "wes_continuous_7_calendar_days",
+        "directional_admission_passed": true,
+        "candidate": {
+          "direction": "short",
+          "strategy_id": "weekly_trend",
+          "raw_score": 85.0,
+          "utility": 9.9311,
+          "signal_delta_from_initial": 44.0,
+          "confirmations": 2,
+          "confirmation_sources": [
+            "daily",
+            "weekly"
+          ],
+          "entry_class": "monday_weekly",
+          "execution_authority": "champion_execution",
+          "directional_admission": {
+            "version": "WEEKLY_PAPER_PARTICIPATION_V1",
+            "passed": true,
+            "direction": "short",
+            "execution_authority": "champion_execution",
+            "confirmations": 2,
+            "confirmation_sources": [
+              "daily",
+              "weekly"
+            ],
+            "qualified_timeframes": [
+              "daily",
+              "weekly"
+            ],
+            "independent_confirmation_requirement_replaced_for_paper_only": true
+          },
+          "weekly_paper_participation": {
+            "policy": "WEEKLY_PAPER_PARTICIPATION_V1",
+            "weekly_score": -85.0,
+            "daily_score": -42.0,
+            "composite": -67.8,
+            "weak_edge_exploration": true,
+            "paper_only": true,
+            "weekly_target_episodes": 1,
+            "source_observed_dates": [
+              "2026-12-20",
+              "2026-12-20"
+            ],
+            "research_context": null
+          },
+          "delta_gate": {
+            "delta": 44.0,
+            "required_delta": 0.0,
+            "passed": true,
+            "absolute_strength_bypass": {
+              "version": "WES-1.3.1",
+              "eligible": false,
+              "raw": 85.0,
+              "required_raw": 0.0,
+              "raw_multiplier": 1.3,
+              "utility": 9.9311,
+              "required_utility": 12.9104,
+              "utility_multiplier": 1.3,
+              "confirmations": 2,
+              "required_confirmations": 0,
+              "confirmation_sources": [
+                "daily",
+                "weekly"
+              ],
+              "require_daily_weekly_confirmation": true,
+              "reasons": [
+                "utility_below_scaled_absolute_strength"
+              ]
+            },
+            "persistent_plan_reaffirmed": false,
+            "decision_id": null,
+            "decision_payload_hash": null
+          }
+        },
+        "required": {
+          "allowed": true,
+          "raw": 0.0,
+          "utility": 9.9311,
+          "confirmations": 0,
+          "delta": 0.0,
+          "profile": "WEEKLY_PAPER_PARTICIPATION_V1",
+          "holding_horizon_days": 7,
+          "learning_threshold_adjustment": 0.0
+        },
+        "source_exit_at": null,
+        "source_exit_reason": null
+      }
     }
   ],
   "forecast_hash": "9afc312ae9f6d86f18d741a351c16fef984a855e8ba63576d12271c53cdc8923",
@@ -513,5 +804,34 @@
     "applied_at": "2026-12-20T09:10:17+01:00",
     "scope": "active_or_future_weeks_new_entries_only",
     "closed_history_rewritten": false
+  },
+  "wes": {
+    "version": "WES-1.3.1",
+    "objective": "maximize_verified_weekly_paper_participation_and_net_results_without_forced_fills",
+    "weekly_participation_target_per_instrument": {
+      "btcusd": 1,
+      "eurusd": 1,
+      "sp500_futures": 1
+    },
+    "directional_admission_for_all_entries": true,
+    "champion_challenger_hardening": true,
+    "no_trade_is_active_monitoring": true,
+    "early_close_reentry": true,
+    "early_close_days": [
+      "monday",
+      "tuesday",
+      "wednesday",
+      "thursday",
+      "friday"
+    ],
+    "replacement_holding_days": 7,
+    "replacement_weekend_carry": true,
+    "continuous_horizon_days": 7,
+    "continuous_weekend_carry": true,
+    "material_event_reentry": false,
+    "last_preflight_at": "2026-12-21T00:45:31+01:00",
+    "last_postflight_at": "2026-12-21T00:45:39+01:00",
+    "dynamic_risk": true,
+    "learning_by_entry_class": true
   }
 }
