@@ -7,7 +7,7 @@
   "automatic_tuning": false,
   "automatic_promotion": false,
   "promotion_policy": "v3_candidates_manual; probability_recalibration_closed_loop_governed",
-  "generated_at": "2026-12-21T15:43:35.556785Z",
+  "generated_at": "2026-12-21T16:21:16.662592Z",
   "evolution_controller": {
     "authority": {
       "belief_evidence_mutation": false,
@@ -3782,7 +3782,7 @@
       "promotion_brier_relative_improvement": 0.05,
       "stability_blocks_required": "3_of_4"
     },
-    "generated_at": "2026-12-21T15:44:09.256608Z",
+    "generated_at": "2026-12-21T16:21:50.765197Z",
     "global_control_metrics": {
       "accuracy": 0.562338,
       "brier": 0.250571,
@@ -3797,7 +3797,7 @@
     {
       "instrument": "BTC/USD",
       "trend_belief_id": "btc.trend.bullish",
-      "calculated_at": "2026-12-21T15:43:35.556785Z",
+      "calculated_at": "2026-12-21T16:21:16.662592Z",
       "as_of": "2026-12-21T15:32:47.017100Z",
       "target_at": "2026-12-22T15:32:47.017100Z",
       "horizon_label": "24H",
@@ -3823,7 +3823,7 @@
     {
       "instrument": "EUR/USD",
       "trend_belief_id": "eurusd.trend.bullish",
-      "calculated_at": "2026-12-21T15:43:35.556785Z",
+      "calculated_at": "2026-12-21T16:21:16.662592Z",
       "as_of": "2026-12-21T15:32:47.017100Z",
       "target_at": "2026-12-22T15:32:47.017100Z",
       "horizon_label": "24H",
@@ -3849,7 +3849,7 @@
     {
       "instrument": "S&P 500",
       "trend_belief_id": "spx.trend.bullish",
-      "calculated_at": "2026-12-21T15:43:35.556785Z",
+      "calculated_at": "2026-12-21T16:21:16.662592Z",
       "as_of": "2026-12-21T15:32:47.017100Z",
       "target_at": "2026-12-21T21:00:00Z",
       "horizon_label": "5H",
@@ -17774,7 +17774,7 @@
   },
   "hypothesis_utility": {
     "schema_version": "briefrooms-hypothesis-utility-v1",
-    "generated_at": "2026-12-21T15:43:54.620370Z",
+    "generated_at": "2026-12-21T16:21:36.281486Z",
     "status": "SHADOW_READ_ONLY",
     "authority": {
       "production_writeback": false,
@@ -19071,7 +19071,7 @@
   },
   "hypothesis_challengers": {
     "schema_version": "briefrooms-hypothesis-challenger-v1",
-    "generated_at": "2026-12-21T15:44:02.723475Z",
+    "generated_at": "2026-12-21T16:21:44.526339Z",
     "status": "SHADOW_OOS_GOVERNED",
     "summary": {
       "candidates_total": 5,
@@ -19354,13 +19354,15 @@
   },
   "p2_shadow_watchdog": {
     "schema_version": "briefrooms-p2-shadow-watchdog-v1",
-    "generated_at": "2026-12-21T15:44:05.728326Z",
+    "generated_at": "2026-12-21T16:21:47.505620Z",
     "status": "FAIL",
     "readiness": "REAL_SETTLEMENT_VERIFIED",
     "production_e2e_status": "BLOCKED",
     "session": {
       "calendar_status": "VERIFIED",
-      "due_slots": [],
+      "due_slots": [
+        "1000"
+      ],
       "early_close": false,
       "holiday_closed": false,
       "holiday_proof": "NYSE_OFFICIAL_2026_2028",
@@ -19374,12 +19376,12 @@
       "session_date_ny": "2026-12-21",
       "session_open": true,
       "session_window": "US_EQUITY_SCHEDULED_COLLECTION",
-      "source_sla_window_active": false,
+      "source_sla_window_active": true,
       "us_weekday": true,
       "weekday_ny": 0
     },
     "source_sla": {
-      "due_market_slots": 0,
+      "due_market_slots": 1,
       "market_snapshot_sla_breaches": 20,
       "missing_snapshot_slot_keys": [
         "wes-assets:2026-12-17:1600",
@@ -19434,11 +19436,11 @@
       "confirmed_slots_without_any_forecast": 0,
       "critical_alerts": 12,
       "frozen_shadow_forecasts": 516,
-      "irrecoverable_missed_freezes": 941,
+      "irrecoverable_missed_freezes": 942,
       "market_snapshot_sla_breaches": 20,
       "real_settled_events": 515,
       "real_settlement_backlog": 0,
-      "recoverable_freeze_gaps": 46,
+      "recoverable_freeze_gaps": 45,
       "source_baseline_events_since_activation": 1503
     },
     "canonical_market_verification_probe": {
@@ -19458,13 +19460,13 @@
         "code": "SHADOW_FREEZE_GAP_OPEN",
         "severity": "CRITICAL",
         "candidate_id": "hch-0bf425a4276053c9e407d399",
-        "count": 27
+        "count": 26
       },
       {
         "code": "SHADOW_FREEZE_MISSED_IRRECOVERABLE",
         "severity": "CRITICAL",
         "candidate_id": "hch-0bf425a4276053c9e407d399",
-        "count": 368
+        "count": 369
       },
       {
         "code": "SHADOW_FREEZE_GAP_OPEN",
@@ -19482,7 +19484,7 @@
         "code": "BASELINE_FORECAST_MISSING_AFTER_SLOT",
         "severity": "CRITICAL",
         "candidate_id": "hch-345db399dc31f1b6cbb847b6",
-        "count": 67
+        "count": 68
       },
       {
         "code": "SHADOW_FREEZE_GAP_OPEN",
@@ -19500,7 +19502,7 @@
         "code": "BASELINE_FORECAST_MISSING_AFTER_SLOT",
         "severity": "CRITICAL",
         "candidate_id": "hch-7f1e97d5c373f298140f8c30",
-        "count": 118
+        "count": 119
       },
       {
         "code": "SHADOW_FREEZE_GAP_OPEN",
@@ -19518,7 +19520,7 @@
         "code": "BASELINE_FORECAST_MISSING_AFTER_SLOT",
         "severity": "CRITICAL",
         "candidate_id": "hch-a8969dc0defe1b885499c176",
-        "count": 13
+        "count": 14
       }
     ],
     "candidates": [
@@ -19530,8 +19532,8 @@
         "settled_oos_events": 235,
         "verified_settlement_links": 235,
         "real_settlement_probe": "VERIFIED",
-        "missed_open": 27,
-        "missed_irrecoverable": 368,
+        "missed_open": 26,
+        "missed_irrecoverable": 369,
         "last_progress_at": "2026-11-13T18:26:42Z"
       },
       {
