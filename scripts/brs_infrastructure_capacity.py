@@ -199,8 +199,16 @@ def sync_incident(repo: str, report: dict) -> None:
         marker, body = plan
         if existing is not None and marker in existing["body"]:
             return
-        if current_head(repo) != report["head"]:
-            raise RuntimeError("verified snapshot is no longer main; incident write withheld")
+        latest = current_head(repo)
+        if latest != report["head"]:
+            # The existing health publisher and other authorized writers may
+            # advance main every few minutes. Reobserve latest once, but only
+            # publish the risk identity independently verified at the prior SHA.
+            # No stale recovery claim and no indefinite moving-head retry.
+            fresh_plan = incident_payload(observe(repo, latest))
+            if fresh_plan is None or fresh_plan[0] != marker or current_head(repo) != latest:
+                raise RuntimeError("verified risk changed or main moved again; incident write withheld")
+            body += f"\n\nRisk identity rechecked on current main `{latest}`."
         if existing is None:
             gh(f"repos/{repo}/issues", "POST", {"title": TITLE, "body": body})
         else:

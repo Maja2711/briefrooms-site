@@ -19,8 +19,9 @@ zmiany authority CT-01/IN-01, TR-03, LE-08 ani Release Coordinator.
 - Jeden otwarty incydent po warning/repair/critical, odcisk ścieżek i
   poziomów ogranicza powtórzenia. Zamykanie wyłącznie po ponownej obserwacji
   poniżej warning, z historycznym baseline i dokładnie aktualnym SHA main.
-  Tworzenie/aktualizacja również wymaga bieżącego SHA; przy zmianie main
-  zachowany jest artefakt, a mutacja jest wstrzymana i workflow zgłasza błąd.
+  Przy zmianie main przed tworzeniem/aktualizacją dopuszczalny jest jeden
+  dodatkowy odczyt nowego SHA i identyczny odcisk zagrożenia. Ponowna zmiana
+  main lub odcisku wstrzymuje mutację; artefakt pozostaje i workflow zgłasza błąd.
   Naprawa konkretnego silnika nie jest tym samym co odzyskanie pojemności.
 - Brak uprawnień do modyfikacji plików, workflow dispatch, PR, merge,
   strategii, historii lub wdrażania. Weryfikator ma jedynie contents:read

@@ -78,9 +78,28 @@ class CapacityTests(unittest.TestCase):
     @patch.object(cap, "gh")
     @patch.object(cap, "open_incident", return_value=None)
     @patch.object(cap, "current_head", return_value=OTHER)
-    def test_stale_snapshot_cannot_create_incident(self, head, opened, api):
-        with self.assertRaises(RuntimeError):
+    def test_stale_snapshot_cannot_create_incident_after_risk_cleared(self, head, opened, api):
+        with patch.object(cap, "observe", return_value=self.report(0)):
+            with self.assertRaises(RuntimeError):
+                cap.sync_incident(REPO, self.report(cap.LIMIT))
+        api.assert_not_called()
+
+    @patch.object(cap, "gh")
+    @patch.object(cap, "open_incident", return_value=None)
+    @patch.object(cap, "current_head", return_value=OTHER)
+    def test_busy_main_same_risk_rechecked(self, head, opened, api):
+        with patch.object(cap, "observe", return_value=self.report(cap.LIMIT + 1)) as observe:
             cap.sync_incident(REPO, self.report(cap.LIMIT))
+        observe.assert_called_once_with(REPO, OTHER)
+        self.assertIn(OTHER, api.call_args.args[2]["body"])
+
+    @patch.object(cap, "gh")
+    @patch.object(cap, "open_incident", return_value=None)
+    @patch.object(cap, "current_head", side_effect=[OTHER, "c" * 40])
+    def test_repeated_main_movement_blocks_mutation(self, head, opened, api):
+        with patch.object(cap, "observe", return_value=self.report(cap.LIMIT)):
+            with self.assertRaises(RuntimeError):
+                cap.sync_incident(REPO, self.report(cap.LIMIT))
         api.assert_not_called()
 
     @patch.object(cap, "gh")

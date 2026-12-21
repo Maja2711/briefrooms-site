@@ -19,9 +19,10 @@ to CT-01/IN-01, TR-03, LE-08 or Release Coordinator authority.
   independent implementation or formal Meta-RSI review.
 - One open incident on warning/repair/critical; a path/severity fingerprint
   limits repeated writes. Close only after verified below warning with
-  historical baseline and exact current main SHA. Creation/update also
-  requires current SHA; if main moved, the artifact is retained, mutation
-  is withheld and the workflow fails visibly. Recovery of capacity
+  historical baseline and exact current main SHA. If main moved before
+  creation/update, allow one additional observation of the new SHA with
+  identical risk fingerprint. Further movement or fingerprint change
+  withholds mutation, retains artifact and fails visibly. Recovery of capacity
   does not prove recovery of any engine.
 - No file mutation, workflow dispatch, PR, merge, strategy, history or
   deployment authority. Verifier has contents:read and issues:write only.
