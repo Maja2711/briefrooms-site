@@ -4018,7 +4018,61 @@
       "wes_continuous_entry_qualified": true,
       "wes_weekend_carry_allowed": true,
       "wes_holding_policy": "wes_continuous_7_calendar_days",
-      "wes_holding_deadline_local": "2026-12-28T08:01:32+01:00"
+      "wes_holding_deadline_local": "2026-12-28T08:01:32+01:00",
+      "daily_reviews": [
+        {
+          "review_date": "2026-12-21",
+          "reviewed_at": "2026-12-21T23:42:21+01:00",
+          "review_trigger": "scheduled_daily_model_review",
+          "position_review_key": "2026-W52:btcusd:2026-12-21T07:01:32.607162+00:00",
+          "observation_mode": "LIVE",
+          "formal_learning_eligible": true,
+          "missing_review_is_hold": false,
+          "original_direction": "short",
+          "fresh_direction": "short",
+          "fresh_score": -45,
+          "fresh_signal_strength": 0.45,
+          "weekly_score": -92,
+          "weekly_regime": "trend_down:vol_normal",
+          "macro_context": {
+            "enabled": false,
+            "instrument_id": "btcusd",
+            "data_quality": "not_applicable",
+            "score": 0.0,
+            "ma_structure": {
+              "enabled": false,
+              "instrument_id": "btcusd",
+              "data_quality": "not_applicable",
+              "score": 0.0
+            }
+          },
+          "combined_review_score": -54.7,
+          "positive_groups": 0,
+          "negative_groups": 3,
+          "data_quality": "passed",
+          "decision": "keep",
+          "reason": "keep_original_thesis_not_invalidated"
+        }
+      ],
+      "last_daily_review_at": "2026-12-21T23:42:21+01:00",
+      "last_daily_review_decision": "keep",
+      "last_daily_review_reason": "keep_original_thesis_not_invalidated",
+      "latest_macro_context": {
+        "as_of": null,
+        "data_quality": "not_applicable",
+        "macro_score": 0.0,
+        "macro_direction": null,
+        "position_direction": "short",
+        "aligned": true,
+        "observations": null,
+        "ma_structure": {
+          "enabled": false,
+          "instrument_id": "btcusd",
+          "data_quality": "not_applicable",
+          "score": 0.0
+        },
+        "rule": "Context is recorded immediately; an open weekly position is changed only by the governed review rules."
+      }
     }
   ],
   "forecast_hash": "9afc312ae9f6d86f18d741a351c16fef984a855e8ba63576d12271c53cdc8923",
@@ -4308,22 +4362,45 @@
     "session_history": [
       {
         "schema_version": "briefrooms-daily-review-completeness-v1",
+        "week_id": "2026-W52",
         "session_date": "2026-12-21",
-        "status": "NOT_DUE",
-        "expected_count": 0,
-        "reviewed_count": 0,
+        "status": "PASS",
+        "expected_count": 1,
+        "reviewed_count": 1,
+        "expected_positions": [
+          {
+            "position_key": "2026-W52:btcusd:2026-12-21T07:01:32.607162+00:00",
+            "instrument_id": "btcusd"
+          }
+        ],
         "missing": [],
         "duplicates": [],
-        "formal_learning_eligible": false,
-        "missing_review_is_hold": false
+        "missing_review_is_hold": false,
+        "historical_backfill_performed": false,
+        "formal_learning_eligible": true,
+        "reconstructed_review_present": false
       }
     ],
     "enabled": true,
     "completeness_contract": "exactly_one_scheduled_review_per_open_position_session",
     "missing_review_is_hold": false,
     "historical_backfill_allowed": false,
-    "last_completeness_checked_at": "2026-12-21T06:40:20+01:00",
-    "last_completeness_status": "NOT_DUE"
+    "last_completeness_checked_at": "2026-12-21T23:42:22+01:00",
+    "last_completeness_status": "PASS",
+    "last_review_date": "2026-12-21",
+    "last_reviewed_at": "2026-12-21T23:42:21+01:00",
+    "local_time": "23:00 Europe/Warsaw",
+    "exit_rules": {
+      "confirmed_opposite_signal": true,
+      "directional_invalidation_score": 15,
+      "opposing_groups_required": 2,
+      "weekly_candles_included": true,
+      "eurusd_oil_us10y_context_included": true,
+      "material_event_close_only": true,
+      "data_quality_failure_action": "keep_position_unless_material_event_request",
+      "execution": "last_completed_5m_bar",
+      "same_week_reentry": false
+    }
   },
   "base_method_version": "2.0.0",
   "base_forecast_hash": "9afc312ae9f6d86f18d741a351c16fef984a855e8ba63576d12271c53cdc8923",
