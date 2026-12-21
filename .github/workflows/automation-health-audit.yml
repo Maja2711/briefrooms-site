@@ -3,10 +3,17 @@ name: Audit Automation Health
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/brs_infrastructure_capacity.py"
+      - "tests/test_brs_infrastructure_capacity.py"
+      - ".github/workflows/automation-health-audit.yml"
   push:
     branches: [main]
     paths:
       - "scripts/automation_health_audit.py"
+      - "scripts/brs_infrastructure_capacity.py"
+      - "tests/test_brs_infrastructure_capacity.py"
       - "scripts/validate_live_news_health.py"
       - "scripts/news_editorial_guard.py"
       - "tests/test_news_editorial_guard.py"
@@ -18,16 +25,19 @@ on:
     - cron: "42 * * * *"
 
 permissions:
-  actions: write
-  contents: write
-  issues: write
+  contents: read
 
 concurrency:
-  group: automation-health-audit
+  group: automation-health-audit${{ github.event_name == 'pull_request' && format('-pr-{0}', github.event.pull_request.number) || '' }}
   cancel-in-progress: false
 
 jobs:
   audit:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      actions: write
+      contents: write
+      issues: write
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -131,3 +141,88 @@ jobs:
               raise SystemExit('Live PL/EN news health failed: ' + '; '.join(report.get('reasons') or []))
           print('Live PL/EN news health:', report.get('status'), 'age:', report.get('age_minutes'), 'minutes')
           PY
+
+  capacity-observe:
+    # Separate job so a failed newsroom check cannot hide exhausted storage.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            scripts
+            tests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Deterministic capacity tests
+        run: python -m unittest discover -s tests -p test_brs_infrastructure_capacity.py -v
+      - name: Observe pinned main tree
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python scripts/brs_infrastructure_capacity.py
+          --repository "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA"
+          --output "$RUNNER_TEMP/capacity.json"
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: brs-capacity-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/capacity.json
+          retention-days: 30
+          if-no-files-found: error
+
+  capacity-verify:
+    # No PR code receives an issue writer credential. Never writes repo contents.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: capacity-observe
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: scripts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          name: brs-capacity-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/capacity-input
+      - name: Recompute exact snapshot and synchronize one incident
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python scripts/brs_infrastructure_capacity.py
+          --repository "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA"
+          --verify "$RUNNER_TEMP/capacity-input/capacity.json"
+          --output "$RUNNER_TEMP/capacity-verified.json" --sync-incident
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: brs-capacity-verified-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/capacity-verified.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Signal actionable storage exhaustion
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ["RUNNER_TEMP"]) / "capacity-verified.json").read_text())
+          if report["status"] in {"critical", "repair"}:
+              raise SystemExit("Actionable tracked-file capacity risk; inspect verified artifact and incident.")
+          PY
+
