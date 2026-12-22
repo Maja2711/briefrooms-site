@@ -1,37 +1,37 @@
 {
   "schema_version": "gpw-daily-pick-v1",
   "policy_version": "gpw-short-horizon-pl-v1.5-ranking-gates-momentum",
-  "date": "2026-12-18",
-  "generated_at": "2026-12-18T14:54:34+01:00",
+  "date": "2026-12-22",
+  "generated_at": "2026-12-22T16:01:03+01:00",
   "timezone": "Europe/Warsaw",
   "publication_cutoff": "10:00",
   "decision": "TRANSAKCJA",
   "reason": "Końcowy wybór dnia: pełny ranking P0.3 połączono z P0.4 data gates, Opening Confirmation oraz empirycznym Expected Value dla horyzontu 1–2 sesji.",
   "locked": true,
   "selection": {
-    "symbol": "ALE.WA",
-    "ticker": "ALE",
-    "name": "Allegro",
-    "sector": "handel internetowy",
-    "score": 68.8,
-    "legacy_composite_score": 69.37,
-    "opening_adjusted_score": 71.45,
-    "quant_pre_score": 75.82,
-    "quant_rank": 1,
+    "symbol": "JSW.WA",
+    "ticker": "JSW",
+    "name": "JSW",
+    "sector": "surowce",
+    "score": 67.06,
+    "legacy_composite_score": 68.71,
+    "opening_adjusted_score": 72.23,
+    "quant_pre_score": 74.95,
+    "quant_rank": 5,
     "relative_momentum_detail": {
       "engine": "cross-sectional-multihorizon-v2",
       "relative_returns": {
-        "1d": 0.00404,
-        "5d": 0.01983,
-        "20d": 0.06392
+        "1d": 0.03887,
+        "5d": 0.08619,
+        "20d": 0.08941
       },
       "sector_relative_5d": 0.0,
-      "risk_adjusted_5d": 1.0167,
+      "risk_adjusted_5d": 2.5473,
       "components": {
-        "rank_1d": 68.57,
-        "rank_5d": 68.57,
-        "rank_20d": 71.43,
-        "rank_risk_adjusted_5d": 68.57,
+        "rank_1d": 97.14,
+        "rank_5d": 97.14,
+        "rank_20d": 88.57,
+        "rank_risk_adjusted_5d": 94.29,
         "rank_sector_5d": 50.0
       },
       "weights": {
@@ -46,32 +46,32 @@
       "status": "fresh",
       "accepted": true,
       "reason": null,
-      "expected_session": "2026-12-17",
-      "latest_session": "2026-12-17",
-      "feature_session": "2026-12-17",
+      "expected_session": "2026-12-21",
+      "latest_session": "2026-12-21",
+      "feature_session": "2026-12-21",
       "lag_sessions": 0
     },
     "execution_data_gate": {
       "engine": "gpw-data-gates-v1",
       "status": "accepted",
-      "session": "2026-12-18",
-      "observed_at": "2026-12-18T14:39:44+01:00",
-      "age_minutes": 14.84,
+      "session": "2026-12-22",
+      "observed_at": "2026-12-22T15:45:41+01:00",
+      "age_minutes": 15.38,
       "crosscheck_status": "single_source",
       "provider": "Yahoo"
     },
-    "opening_confirmation_score": 77.69,
+    "opening_confirmation_score": 82.78,
     "opening_confirmation": {
       "engine": "gpw-opening-confirmation-v1",
-      "score": 77.69,
-      "gap": -0.00098,
-      "open_return": -0.00181,
-      "intraday_position": 0.66667,
-      "distance_from_high": -0.00445,
+      "score": 82.78,
+      "gap": 0.0,
+      "open_return": 0.01648,
+      "intraday_position": 0.62821,
+      "distance_from_high": -0.01034,
       "components": {
-        "open_return": 66.37,
-        "intraday_position": 66.67,
-        "distance_from_high": 88.87,
+        "open_return": 97.03,
+        "intraday_position": 62.82,
+        "distance_from_high": 74.14,
         "gap_quality": 100.0
       },
       "component_weights": {
@@ -80,24 +80,24 @@
         "distance_from_high": 0.2,
         "gap_quality": 0.2
       },
-      "observed_at": "2026-12-18T14:39:44+01:00"
+      "observed_at": "2026-12-22T15:45:41+01:00"
     },
     "selection_mode": "MANDATORY_DAILY_FINAL",
-    "reference_price": 71.54,
+    "reference_price": 27.75,
     "entry_zone": [
-      71.33,
-      71.97
+      27.67,
+      27.92
     ],
-    "skip_above": 71.97,
+    "skip_above": 27.92,
     "activation": "Wybór dnia po otwarciu; nie gonić ceny powyżej górnej granicy strefy wejścia.",
-    "stop": 69.47,
-    "target": 76.71,
-    "risk_percent": 0.0289,
-    "reward_risk": 2.5,
-    "valid_until": "2026-12-22",
+    "stop": 26.64,
+    "target": 30.24,
+    "risk_percent": 0.0399,
+    "reward_risk": 2.25,
+    "valid_until": "2026-12-28",
     "time_stop": "Maksymalnie 2 sesje od dnia wyboru.",
     "early_exit": "Wyjście przy SL, unieważnieniu setupu lub pogorszeniu danych wykonawczych; nie rozszerzać SL.",
-    "thesis": "Allegro ma najwyższy końcowy ranking po połączeniu P0.5 relative momentum, pozostałych czynników ilościowych, bieżącej sesji i empirycznego EV.",
+    "thesis": "JSW ma najwyższy końcowy ranking po połączeniu P0.5 relative momentum, pozostałych czynników ilościowych, bieżącej sesji i empirycznego EV.",
     "why_now": "P0.5 porównuje relatywną siłę 1D/5D/20D, zwrot 5D skorygowany o ATR i siłę względem sektora. P0.4 wymaga wspólnej świeżości danych, a target wybiera P0.2 walk-forward EV.",
     "risk_factors": [
       "Opening Confirmation jest krótkoterminowym overlayem i nie może dominować bazowego rankingu.",
@@ -105,7 +105,7 @@
       "Dla świecy z jednoczesnym TP i SL model konserwatywnie przyjmuje SL jako pierwszy.",
       "Minimalna płynność, P0.4 freshness i maksymalne ryzyko pozostają twardymi bramkami."
     ],
-    "expected_value_score": 58.18,
+    "expected_value_score": 46.36,
     "expected_value_model": {
       "engine": "gpw-empirical-ev-v1",
       "status": "ready",
@@ -122,97 +122,97 @@
       "cost_assumption_percent": 0.38,
       "role": "empirical_target_and_bounded_reranking_overlay",
       "analogue_count": 32,
-      "selected_reward_risk": 2.5,
-      "expected_gross_r": 0.4251,
-      "expected_net_r": 0.2928,
-      "conservative_ev_r": 0.2337,
-      "standard_error_r": 0.169,
-      "effective_sample_size": 31.54,
-      "tp_before_sl_probability": 0.0619,
-      "sl_before_tp_probability": 0.1797,
-      "time_exit_probability": 0.7583,
-      "score": 58.18,
+      "selected_reward_risk": 2.25,
+      "expected_gross_r": 0.0386,
+      "expected_net_r": -0.0428,
+      "conservative_ev_r": -0.104,
+      "standard_error_r": 0.1749,
+      "effective_sample_size": 29.05,
+      "tp_before_sl_probability": 0.0829,
+      "sl_before_tp_probability": 0.3114,
+      "time_exit_probability": 0.6057,
+      "score": 46.36,
       "confidence": 1.0,
       "grid": [
         {
           "reward_risk": 1.5,
-          "expected_gross_r": 0.3802,
-          "expected_net_r": 0.248,
-          "conservative_ev_r": 0.1949,
-          "standard_error_r": 0.1516,
-          "effective_sample_size": 31.54,
-          "tp_before_sl_probability": 0.1838,
-          "sl_before_tp_probability": 0.1797,
-          "time_exit_probability": 0.6365
+          "expected_gross_r": 0.0238,
+          "expected_net_r": -0.0576,
+          "conservative_ev_r": -0.114,
+          "standard_error_r": 0.1614,
+          "effective_sample_size": 29.05,
+          "tp_before_sl_probability": 0.1511,
+          "sl_before_tp_probability": 0.3114,
+          "time_exit_probability": 0.5375
         },
         {
           "reward_risk": 1.75,
-          "expected_gross_r": 0.3917,
-          "expected_net_r": 0.2595,
-          "conservative_ev_r": 0.2049,
-          "standard_error_r": 0.1561,
-          "effective_sample_size": 31.54,
-          "tp_before_sl_probability": 0.1223,
-          "sl_before_tp_probability": 0.1797,
-          "time_exit_probability": 0.6979
+          "expected_gross_r": -0.0029,
+          "expected_net_r": -0.0842,
+          "conservative_ev_r": -0.1395,
+          "standard_error_r": 0.158,
+          "effective_sample_size": 29.05,
+          "tp_before_sl_probability": 0.0829,
+          "sl_before_tp_probability": 0.3114,
+          "time_exit_probability": 0.6057
         },
         {
           "reward_risk": 2.0,
-          "expected_gross_r": 0.3976,
-          "expected_net_r": 0.2653,
-          "conservative_ev_r": 0.2096,
-          "standard_error_r": 0.1591,
-          "effective_sample_size": 31.54,
-          "tp_before_sl_probability": 0.0893,
-          "sl_before_tp_probability": 0.1797,
-          "time_exit_probability": 0.731
+          "expected_gross_r": 0.0178,
+          "expected_net_r": -0.0635,
+          "conservative_ev_r": -0.1217,
+          "standard_error_r": 0.1662,
+          "effective_sample_size": 29.05,
+          "tp_before_sl_probability": 0.0829,
+          "sl_before_tp_probability": 0.3114,
+          "time_exit_probability": 0.6057
         },
         {
           "reward_risk": 2.25,
-          "expected_gross_r": 0.4096,
-          "expected_net_r": 0.2773,
-          "conservative_ev_r": 0.2202,
-          "standard_error_r": 0.1633,
-          "effective_sample_size": 31.54,
-          "tp_before_sl_probability": 0.0619,
-          "sl_before_tp_probability": 0.1797,
-          "time_exit_probability": 0.7583
+          "expected_gross_r": 0.0386,
+          "expected_net_r": -0.0428,
+          "conservative_ev_r": -0.104,
+          "standard_error_r": 0.1749,
+          "effective_sample_size": 29.05,
+          "tp_before_sl_probability": 0.0829,
+          "sl_before_tp_probability": 0.3114,
+          "time_exit_probability": 0.6057
         },
         {
           "reward_risk": 2.5,
-          "expected_gross_r": 0.4251,
-          "expected_net_r": 0.2928,
-          "conservative_ev_r": 0.2337,
-          "standard_error_r": 0.169,
-          "effective_sample_size": 31.54,
-          "tp_before_sl_probability": 0.0619,
-          "sl_before_tp_probability": 0.1797,
-          "time_exit_probability": 0.7583
+          "expected_gross_r": 0.0279,
+          "expected_net_r": -0.0535,
+          "conservative_ev_r": -0.1135,
+          "standard_error_r": 0.1714,
+          "effective_sample_size": 29.05,
+          "tp_before_sl_probability": 0.0404,
+          "sl_before_tp_probability": 0.3114,
+          "time_exit_probability": 0.6482
         }
       ],
-      "analogue_distance_median": 0.4463
+      "analogue_distance_median": 1.3974
     },
     "expected_value_weight": 0.2,
     "target_method": "gpw-empirical-ev-v1",
     "scores": {
-      "relative_momentum": 66.36,
-      "volume_liquidity": 100.0,
-      "market_context": 66.67,
-      "risk_reward": 90.36,
-      "historical_expectancy": 50.42,
-      "expected_value": 58.18,
+      "relative_momentum": 87.79,
+      "volume_liquidity": 75.87,
+      "market_context": 70.59,
+      "risk_reward": 77.89,
+      "historical_expectancy": 50.0,
+      "expected_value": 46.36,
       "catalyst": 50.0,
-      "opening_confirmation": 77.69
+      "opening_confirmation": 82.78
     },
     "sources": [
       {
-        "id": "market-open:ALE.WA:2026-12-18",
-        "title": "Yahoo — bieżące kwotowanie ALE.WA",
+        "id": "market-open:JSW.WA:2026-12-22",
+        "title": "Yahoo — bieżące kwotowanie JSW.WA",
         "publisher": "Yahoo",
-        "url": "https://finance.yahoo.com/quote/ALE.WA",
+        "url": "https://finance.yahoo.com/quote/JSW.WA",
         "source_kind": "market_quote",
         "channel": "Yahoo",
-        "published_at": "2026-12-18T14:39:44+01:00",
+        "published_at": "2026-12-22T15:45:41+01:00",
         "age_hours": 0,
         "materiality": 0
       }
@@ -222,19 +222,19 @@
       "mode": "mandatory_daily_final_p03_p04_p05_opening_empirical_ev",
       "reason": "Najwyższy bezpieczny wynik po pełnym rankingu i wspólnych data gates.",
       "supported_source_ids": [
-        "market-open:ALE.WA:2026-12-18"
+        "market-open:JSW.WA:2026-12-22"
       ]
     },
     "market_snapshot": {
       "provider": "Yahoo",
-      "symbol": "ALE.WA",
-      "date": "2026-12-18",
-      "observed_at": "2026-12-18T14:39:44+01:00",
-      "open": 71.67,
-      "high": 71.86,
-      "low": 70.9,
-      "last": 71.54,
-      "volume": 2402943,
+      "symbol": "JSW.WA",
+      "date": "2026-12-22",
+      "observed_at": "2026-12-22T15:45:41+01:00",
+      "open": 27.3,
+      "high": 28.04,
+      "low": 27.26,
+      "last": 27.75,
+      "volume": 1646763,
       "crosscheck": {
         "available_providers": [
           "Yahoo"
@@ -247,34 +247,34 @@
       "data_gate": {
         "engine": "gpw-data-gates-v1",
         "status": "accepted",
-        "session": "2026-12-18",
-        "observed_at": "2026-12-18T14:39:44+01:00",
-        "age_minutes": 14.84,
+        "session": "2026-12-22",
+        "observed_at": "2026-12-22T15:45:41+01:00",
+        "age_minutes": 15.38,
         "crosscheck_status": "single_source",
         "provider": "Yahoo"
       },
-      "market_snapshot_id": "mkt-693e71791127492970932f80",
-      "market_snapshot_hash": "693e71791127492970932f803531589d8d98b70c950a3b2340684a1a4874550a",
+      "market_snapshot_id": "mkt-f50d00743fcad0b180df5319",
+      "market_snapshot_hash": "f50d00743fcad0b180df5319cd13a6ac7794ebb4887aaf364fc911a0a592c654",
       "canonical_market_snapshot": {
-        "snapshot_id": "mkt-693e71791127492970932f80",
-        "snapshot_hash": "693e71791127492970932f803531589d8d98b70c950a3b2340684a1a4874550a",
-        "instrument_id": "equity.pl.ale",
+        "snapshot_id": "mkt-f50d00743fcad0b180df5319",
+        "snapshot_hash": "f50d00743fcad0b180df5319cd13a6ac7794ebb4887aaf364fc911a0a592c654",
+        "instrument_id": "equity.pl.jsw",
         "provider": "yahoo",
-        "provider_symbol": "ALE.WA",
-        "source_ref": "https://finance.yahoo.com/quote/ALE.WA",
-        "observed_at": "2026-12-18T13:39:44.000000Z",
-        "received_at": "2026-12-18T13:54:34.249393Z",
-        "created_at": "2026-12-18T13:54:34.249393Z",
+        "provider_symbol": "JSW.WA",
+        "source_ref": "https://finance.yahoo.com/quote/JSW.WA",
+        "observed_at": "2026-12-22T14:45:41.000000Z",
+        "received_at": "2026-12-22T15:01:03.870390Z",
+        "created_at": "2026-12-22T15:01:03.870390Z",
         "market_status": "OPEN",
         "quote_kind": "INTRADAY_OHLC_LAST",
         "bid": null,
         "ask": null,
-        "last": 71.54,
-        "open": 71.67,
-        "high": 71.86,
-        "low": 70.9,
+        "last": 27.75,
+        "open": 27.3,
+        "high": 28.04,
+        "low": 27.26,
         "close": null,
-        "volume": 2402943.0,
+        "volume": 1646763.0,
         "source_schema": "legacy-opening-snapshot",
         "contract_version": "briefrooms-market-snapshot-v1"
       },
@@ -282,8 +282,8 @@
         "status": "OK",
         "decision_status": "ALLOWED",
         "policy_id": "gpw-daily-execution-market-snapshot-v1",
-        "assessed_at": "2026-12-18T13:54:34.249393Z",
-        "age_seconds": 890.249393,
+        "assessed_at": "2026-12-22T15:01:03.870390Z",
+        "age_seconds": 922.87039,
         "stale": false,
         "missing_fields": [],
         "reasons": [],
@@ -295,31 +295,18 @@
     "quant_engine": "daily-stock-core-v1-final-selector",
     "opening_confirmation_engine": "gpw-opening-confirmation-v1",
     "expected_value_engine": "gpw-empirical-ev-v1",
-    "historical_feature_session": "2026-12-17",
+    "historical_feature_session": "2026-12-21",
     "historical_feature_lag_sessions": 0,
-    "decision_envelope_id": "dec-e594bdf9431d72bcebbe4c43",
-    "risk_assessment_id": "risk-63ec9f89737a0490f1a1c916",
-    "market_snapshot_id": "mkt-693e71791127492970932f80",
-    "instrument_id": "equity.pl.ale",
-    "localized": {
-      "en": {
-        "language": "en",
-        "source_language": "pl",
-        "translation_mode": "gemini_faithful_translation",
-        "thesis": "Allegro holds the highest final ranking after combining the P0.5 relative momentum, other quantitative factors, the current session, and empirical EV.",
-        "why_now": "P0.5 compares 1D/5D/20D relative strength, ATR-adjusted 5D return, and sector-relative strength. P0.4 requires joint data freshness, while the target selects P0.2 walk-forward EV.",
-        "activation": "Daily selection at the open; do not chase the price above the upper limit of the entry zone.",
-        "source_summaries": {
-          "market-open:ALE.WA:2026-12-18": "Current market quote for ALE.WA"
-        }
-      }
-    }
+    "decision_envelope_id": "dec-bd2791932c1859f59387b08a",
+    "risk_assessment_id": "risk-2675353208604562aa7a206c",
+    "market_snapshot_id": "mkt-f50d00743fcad0b180df5319",
+    "instrument_id": "equity.pl.jsw"
   },
   "data_quality": {
     "status": "healthy",
     "failed_stage": "missed_cutoff_guardian",
     "control_loop_attempts": 0,
-    "expected_session": "2026-12-17",
+    "expected_session": "2026-12-21",
     "data_gate_engine": "gpw-data-gates-v1",
     "market_coverage": 0.95,
     "mandatory_selection": {
@@ -328,32 +315,25 @@
       "ranked_candidates": 36,
       "opening_candidates_evaluated": 8,
       "selected_rank": 1,
-      "selected_quant_rank": 1,
-      "opening_confirmation_score": 77.69,
-      "opening_adjusted_score": 71.45,
-      "expected_value_score": 58.18,
-      "expected_value_r": 0.2928,
-      "conservative_ev_r": 0.2337,
-      "selected_reward_risk": 2.5,
-      "tp_before_sl_probability": 0.0619,
-      "sl_before_tp_probability": 0.1797,
-      "time_exit_probability": 0.7583,
-      "final_score": 68.8,
-      "historical_feature_session": "2026-12-17",
+      "selected_quant_rank": 5,
+      "opening_confirmation_score": 82.78,
+      "opening_adjusted_score": 72.23,
+      "expected_value_score": 46.36,
+      "expected_value_r": -0.0428,
+      "conservative_ev_r": -0.104,
+      "selected_reward_risk": 2.25,
+      "tp_before_sl_probability": 0.0829,
+      "sl_before_tp_probability": 0.3114,
+      "time_exit_probability": 0.6057,
+      "final_score": 67.06,
+      "historical_feature_session": "2026-12-21",
       "historical_feature_lag_sessions": 0,
-      "execution_quote_age_minutes": 14.84,
-      "candidate_failures_before_selection": {
-        "LWB.WA": "ValueError: stale execution quote age: 20.2m"
-      },
+      "execution_quote_age_minutes": 15.38,
+      "candidate_failures_before_selection": {},
       "late_recovery": true,
       "ignored_non_trade_history_records": 13
     },
-    "decision_envelope": "CANONICALIZED",
-    "en_localization": {
-      "status": "ready",
-      "mode": "existing",
-      "display_only": true
-    }
+    "decision_envelope": "CANONICALIZED"
   },
   "methodology": {
     "horizon": "1-2 sesje GPW",
@@ -588,58 +568,49 @@
   },
   "candidate_ranking": {
     "engine": "gpw-full-ranking-v1",
-    "date": "2026-12-18",
-    "generated_at": "2026-12-18T14:54:23+01:00",
-    "expected_session": "2026-12-17",
+    "date": "2026-12-22",
+    "generated_at": "2026-12-22T16:00:53+01:00",
+    "expected_session": "2026-12-21",
     "universe_size": 40,
     "ranked_count": 36,
     "artifact": "/data/investments/gpw_daily_candidate_ranking.json"
   },
   "outcome": {
     "status": "PENDING",
-    "activated": true,
-    "mark": 72.61,
-    "mark_at": "2026-12-22T15:35:12+01:00",
-    "mark_is_current": true,
-    "unrealized_percent": 1.496,
-    "current_r": 0.517,
-    "activated_at": "2026-12-18T14:39:44+01:00",
-    "activation_evidence": "frozen_selection_market_snapshot",
-    "entry_price": 71.54,
-    "last_checked_at": "2026-12-22T15:50:35+01:00"
+    "activated": null
   },
   "decision_envelope": {
-    "envelope_id": "dec-e594bdf9431d72bcebbe4c43",
-    "envelope_hash": "e594bdf9431d72bcebbe4c43550eb2b10c31aa015f45280147f74ee58764a178",
+    "envelope_id": "dec-bd2791932c1859f59387b08a",
+    "envelope_hash": "bd2791932c1859f59387b08a915c831e56444e6052c18b341b38056cad554a96",
     "engine_id": "gpw_daily",
     "engine_version": "gpw-short-horizon-pl-v1.5-ranking-gates-momentum",
-    "decision_at": "2026-12-18T13:54:34.000000Z",
+    "decision_at": "2026-12-22T15:01:03.000000Z",
     "native_decision": "TRANSAKCJA",
     "action": "LONG",
-    "instrument_id": "equity.pl.ale",
-    "market_snapshot_id": "mkt-693e71791127492970932f80",
-    "market_snapshot_hash": "693e71791127492970932f803531589d8d98b70c950a3b2340684a1a4874550a",
+    "instrument_id": "equity.pl.jsw",
+    "market_snapshot_id": "mkt-f50d00743fcad0b180df5319",
+    "market_snapshot_hash": "f50d00743fcad0b180df5319cd13a6ac7794ebb4887aaf364fc911a0a592c654",
     "market_data_policy_id": "gpw-daily-execution-market-snapshot-v1",
     "market_data_quality_status": "OK",
-    "risk_assessment_id": "risk-63ec9f89737a0490f1a1c916",
-    "risk_assessment_hash": "63ec9f89737a0490f1a1c9164d5a72e0fca1ae09f67c22876aeeef5a141c4616",
+    "risk_assessment_id": "risk-2675353208604562aa7a206c",
+    "risk_assessment_hash": "2675353208604562aa7a206c64e643ddc1f8f1cc520bcaed4d5efadd9cb3cd1f",
     "risk_policy_id": "gpw-daily-risk-policy-v1",
     "risk_policy_version": "gpw-short-horizon-pl-v1.5-ranking-gates-momentum|risk-v1",
     "epistemic_state_id": null,
     "horizon": "1-2 GPW sessions",
-    "confidence": 68.8,
+    "confidence": 67.06,
     "position_plan": {
-      "reference_price": 71.54,
+      "reference_price": 27.75,
       "entry_zone": [
-        71.33,
-        71.97
+        27.67,
+        27.92
       ],
-      "skip_above": 71.97,
-      "stop": 69.47,
-      "target": 76.71,
-      "risk_percent": 0.0289,
-      "reward_risk": 2.5,
-      "valid_until": "2026-12-22",
+      "skip_above": 27.92,
+      "stop": 26.64,
+      "target": 30.24,
+      "risk_percent": 0.0399,
+      "reward_risk": 2.25,
+      "valid_until": "2026-12-28",
       "time_stop": "Maksymalnie 2 sesje od dnia wyboru.",
       "early_exit": "Wyjście przy SL, unieważnieniu setupu lub pogorszeniu danych wykonawczych; nie rozszerzać SL."
     },
@@ -651,23 +622,23 @@
     },
     "contract_version": "briefrooms-decision-envelope-v1"
   },
-  "decision_envelope_id": "dec-e594bdf9431d72bcebbe4c43",
-  "decision_envelope_hash": "e594bdf9431d72bcebbe4c43550eb2b10c31aa015f45280147f74ee58764a178",
+  "decision_envelope_id": "dec-bd2791932c1859f59387b08a",
+  "decision_envelope_hash": "bd2791932c1859f59387b08a915c831e56444e6052c18b341b38056cad554a96",
   "risk_assessment": {
-    "risk_assessment_id": "risk-63ec9f89737a0490f1a1c916",
-    "risk_assessment_hash": "63ec9f89737a0490f1a1c9164d5a72e0fca1ae09f67c22876aeeef5a141c4616",
+    "risk_assessment_id": "risk-2675353208604562aa7a206c",
+    "risk_assessment_hash": "2675353208604562aa7a206c64e643ddc1f8f1cc520bcaed4d5efadd9cb3cd1f",
     "engine_id": "gpw_daily",
     "policy_id": "gpw-daily-risk-policy-v1",
     "policy_version": "gpw-short-horizon-pl-v1.5-ranking-gates-momentum|risk-v1",
     "policy_fingerprint": "d0e3fa626654dbc13e95b5415657a7da8746c90a586158a847bb1dbd14e7c67a",
-    "assessed_at": "2026-12-18T13:54:34.000000Z",
+    "assessed_at": "2026-12-22T15:01:03.000000Z",
     "action": "LONG",
     "status": "APPROVED",
     "checks": [
       {
         "check_id": "reference_price_positive",
         "passed": true,
-        "observed": 71.54,
+        "observed": 27.75,
         "limit": 0.0,
         "operator": ">",
         "reason": null
@@ -676,8 +647,8 @@
         "check_id": "entry_zone_ordered",
         "passed": true,
         "observed": [
-          71.33,
-          71.97
+          27.67,
+          27.92
         ],
         "limit": "0 < low <= high",
         "operator": "geometry",
@@ -686,23 +657,23 @@
       {
         "check_id": "stop_below_reference",
         "passed": true,
-        "observed": 69.47,
-        "limit": 71.54,
+        "observed": 26.64,
+        "limit": 27.75,
         "operator": "<",
         "reason": null
       },
       {
         "check_id": "target_above_reference",
         "passed": true,
-        "observed": 76.71,
-        "limit": 71.54,
+        "observed": 30.24,
+        "limit": 27.75,
         "operator": ">",
         "reason": null
       },
       {
         "check_id": "minimum_reward_risk",
         "passed": true,
-        "observed": 2.5,
+        "observed": 2.25,
         "limit": 1.5,
         "operator": ">=",
         "reason": null
@@ -710,7 +681,7 @@
       {
         "check_id": "maximum_risk_percent",
         "passed": true,
-        "observed": 0.0289,
+        "observed": 0.0399,
         "limit": 0.07,
         "operator": "<=",
         "reason": null
@@ -718,15 +689,15 @@
       {
         "check_id": "skip_above_not_below_entry_high",
         "passed": true,
-        "observed": 71.97,
-        "limit": 71.97,
+        "observed": 27.92,
+        "limit": 27.92,
         "operator": ">=",
         "reason": null
       },
       {
         "check_id": "time_horizon_present",
         "passed": true,
-        "observed": "2026-12-22",
+        "observed": "2026-12-28",
         "limit": "1-2 GPW sessions",
         "operator": "present",
         "reason": null
@@ -734,35 +705,35 @@
     ],
     "contract_version": "briefrooms-risk-assessment-v1"
   },
-  "risk_assessment_id": "risk-63ec9f89737a0490f1a1c916",
-  "risk_assessment_hash": "63ec9f89737a0490f1a1c9164d5a72e0fca1ae09f67c22876aeeef5a141c4616",
+  "risk_assessment_id": "risk-2675353208604562aa7a206c",
+  "risk_assessment_hash": "2675353208604562aa7a206c64e643ddc1f8f1cc520bcaed4d5efadd9cb3cd1f",
   "risk_policy_id": "gpw-daily-risk-policy-v1",
   "risk_policy_version": "gpw-short-horizon-pl-v1.5-ranking-gates-momentum|risk-v1",
-  "market_snapshot_id": "mkt-693e71791127492970932f80",
-  "instrument_id": "equity.pl.ale",
+  "market_snapshot_id": "mkt-f50d00743fcad0b180df5319",
+  "instrument_id": "equity.pl.jsw",
   "decision_envelope_coverage": "CANONICALIZED",
   "counterfactual_rejected_candidate_freeze": {
     "schema_version": "daily-stock-rejected-candidate-freeze-v1",
     "market": "gpw",
-    "date": "2026-12-18",
-    "decision_at": "2026-12-18T14:54:34+01:00",
-    "frozen_at": "2026-12-18T13:56:01.486480Z",
-    "source_payload_sha256": "00ad1b9e58e5b180f66111d89a2cf24cb5bad3ab85391ae64357184bc340ec86",
+    "date": "2026-12-22",
+    "decision_at": "2026-12-22T16:01:03+01:00",
+    "frozen_at": "2026-12-22T15:02:29.553630Z",
+    "source_payload_sha256": "cd4c8c8f1c60a92638e295d0d68ff1dc21888b59c04693a7b926137a250ea3b1",
     "status": "frozen",
-    "selected_symbol": "ALE.WA",
+    "selected_symbol": "JSW.WA",
     "candidate_count": 39,
     "economically_evaluable_count": 36,
     "candidates": [
       {
-        "candidate_id": "gpw:2026-12-18:11B.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:11B.WA:LONG",
         "market": "gpw",
         "symbol": "11B.WA",
         "name": "11 bit studios",
         "sector": "gry",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -789,7 +760,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 1116993.215942,
+              "observed_value": 1150266.908127,
               "threshold": 1000000.0
             },
             {
@@ -798,7 +769,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03851162,
+              "observed_value": 0.03913677,
               "threshold": 0.07
             },
             {
@@ -824,26 +795,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 101.5,
-          "median_turnover": 1116993.215942,
+          "reference_price": 105.5,
+          "median_turnover": 1150266.908127,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03851162
+          "risk_percent": 0.03913677
         },
         "risk_plan": {
-          "reference_price": 101.5,
+          "reference_price": 105.5,
           "entry_zone": [
-            100.9925,
-            103.0225
+            104.9725,
+            107.0825
           ],
-          "stop": 97.59107083,
-          "target": 108.53607251,
+          "stop": 101.37107119,
+          "target": 112.93207186,
           "reward_risk": 1.8,
-          "risk_percent": 0.03851162,
-          "atr": 3.55357197,
+          "risk_percent": 0.03913677,
+          "atr": 3.75357165,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -859,18 +830,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "521094c6250af7a10c1113b294e7425a68576333a22d57a68f460fdd3a81fb6f"
+        "state_sha256": "26b62a5a1eb9f486c43a386c10c2f97bcf6a5021efbd41e213048ff618b3e936"
       },
       {
-        "candidate_id": "gpw:2026-12-18:ACP.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:ACP.WA:LONG",
         "market": "gpw",
         "symbol": "ACP.WA",
         "name": "Asseco Poland",
         "sector": "technologia",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -897,7 +868,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 35748169.817429,
+              "observed_value": 36001894.34613,
               "threshold": 1000000.0
             },
             {
@@ -906,7 +877,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.04580108,
+              "observed_value": 0.0438716,
               "threshold": 0.07
             },
             {
@@ -932,26 +903,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 243.6000061,
-          "median_turnover": 35748169.817429,
+          "reference_price": 257.0,
+          "median_turnover": 36001894.34613,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.04580108
+          "risk_percent": 0.0438716
         },
         "risk_plan": {
-          "reference_price": 243.6000061,
+          "reference_price": 257.0,
           "entry_zone": [
-            242.38200607,
-            247.2540062
+            255.715,
+            260.855
           ],
-          "stop": 232.44286325,
-          "target": 263.68286325,
+          "stop": 245.725,
+          "target": 277.295,
           "reward_risk": 1.8,
-          "risk_percent": 0.04580108,
-          "atr": 10.14285714,
+          "risk_percent": 0.0438716,
+          "atr": 10.25,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -967,18 +938,126 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "c6f55008ab44559246c59bc5605e265743b3078e8c8581f1aefae0aa0215fd76"
+        "state_sha256": "532d3063628997935a2b556fc6c5510a5fa938fe6df330a8af8eed436deba50e"
       },
       {
-        "candidate_id": "gpw:2026-12-18:ALR.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:ALE.WA:LONG",
+        "market": "gpw",
+        "symbol": "ALE.WA",
+        "name": "Allegro",
+        "sector": "handel internetowy",
+        "action": "LONG",
+        "selected": false,
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
+        "first_blocking_gate": {
+          "name": "quant_candidate",
+          "passed": false,
+          "hard": true,
+          "stage": "quant_screen",
+          "reason": "engine_quant_builder_rejected",
+          "observed_value": null,
+          "threshold": null
+        },
+        "decision_path": {
+          "gates": [
+            {
+              "name": "market_data",
+              "passed": true,
+              "hard": true,
+              "stage": "market_data",
+              "reason": "fresh_completed_session",
+              "observed_value": 0,
+              "threshold": 1
+            },
+            {
+              "name": "liquidity",
+              "passed": true,
+              "hard": true,
+              "stage": "quant_screen",
+              "reason": "median_turnover_threshold",
+              "observed_value": 371589741.484226,
+              "threshold": 1000000.0
+            },
+            {
+              "name": "position_risk",
+              "passed": true,
+              "hard": true,
+              "stage": "quant_screen",
+              "reason": "maximum_risk_percent",
+              "observed_value": 0.02756422,
+              "threshold": 0.07
+            },
+            {
+              "name": "quant_candidate",
+              "passed": false,
+              "hard": true,
+              "stage": "quant_screen",
+              "reason": "engine_quant_builder_rejected",
+              "observed_value": null,
+              "threshold": null
+            }
+          ],
+          "explicit_engine_rejection": null,
+          "producer_decision": "TRANSAKCJA",
+          "producer_reason": "Końcowy wybór dnia: pełny ranking P0.3 połączono z P0.4 data gates, Opening Confirmation oraz empirycznym Expected Value dla horyzontu 1–2 sesji."
+        },
+        "score_state": {
+          "rank": null,
+          "shortlist_limit": 6,
+          "quant_pre_score": null,
+          "composite_score": null,
+          "scores": {},
+          "returns": {}
+        },
+        "market_state": {
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
+          "historical_lag_sessions": 0,
+          "historical_data_status": "fresh",
+          "reference_price": 73.40000153,
+          "median_turnover": 371589741.484226,
+          "turnover_threshold": 1000000.0,
+          "risk_percent": 0.02756422
+        },
+        "risk_plan": {
+          "reference_price": 73.40000153,
+          "entry_zone": [
+            73.03300152,
+            74.50100155
+          ],
+          "stop": 71.37678784,
+          "target": 77.04178616,
+          "reward_risk": 1.8,
+          "risk_percent": 0.02756422,
+          "atr": 1.83928517,
+          "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
+          "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
+        },
+        "settlement_eligibility": {
+          "eligible": true,
+          "mode": "risk_plan",
+          "reason": "prospectively_frozen_risk_plan"
+        },
+        "governance": {
+          "decision_influence": false,
+          "ranking_writeback": false,
+          "gate_writeback": false,
+          "historical_backfill": false,
+          "news_or_llm_rerun": false
+        },
+        "state_sha256": "7bb8f2b4c4d75ea28d1903da058037a052e688f2bb7b7c7a5207a4d86ea2aaa8"
+      },
+      {
+        "candidate_id": "gpw:2026-12-22:ALR.WA:LONG",
         "market": "gpw",
         "symbol": "ALR.WA",
         "name": "Alior Bank",
         "sector": "banki",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -1014,7 +1093,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.04139231,
+              "observed_value": 0.03688562,
               "threshold": 0.07
             },
             {
@@ -1040,26 +1119,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 122.15000153,
+          "reference_price": 124.40000153,
           "median_turnover": 39035495.280594,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.04139231
+          "risk_percent": 0.03688562
         },
         "risk_plan": {
-          "reference_price": 122.15000153,
+          "reference_price": 124.40000153,
           "entry_zone": [
-            121.53925152,
-            123.98225155
+            123.77800152,
+            126.26600155
           ],
-          "stop": 117.09393082,
-          "target": 131.2509288,
+          "stop": 119.81143058,
+          "target": 132.65942923,
           "reward_risk": 1.8,
-          "risk_percent": 0.04139231,
-          "atr": 4.59642792,
+          "risk_percent": 0.03688562,
+          "atr": 4.17142814,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -1075,18 +1154,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "4c39f7dbe8f26f77e03291b11e0da3a8da8f396749d13b398a9eba0714807284"
+        "state_sha256": "873d1c3b53b5e1fd7b67c531627460da4ed110aa81c58efffb1fce6ff1cc9581"
       },
       {
-        "candidate_id": "gpw:2026-12-18:ATT.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:ATT.WA:LONG",
         "market": "gpw",
         "symbol": "ATT.WA",
         "name": "Grupa Azoty",
         "sector": "chemia",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -1122,7 +1201,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.04392155,
+              "observed_value": 0.04044367,
               "threshold": 0.07
             },
             {
@@ -1148,26 +1227,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 13.22000027,
+          "reference_price": 13.90999985,
           "median_turnover": 5270160.862544,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.04392155
+          "risk_percent": 0.04044367
         },
         "risk_plan": {
-          "reference_price": 13.22000027,
+          "reference_price": 13.90999985,
           "entry_zone": [
-            13.15390027,
-            13.41830027
+            13.84044985,
+            14.11864985
           ],
-          "stop": 12.63935738,
-          "target": 14.26515746,
+          "stop": 13.34742843,
+          "target": 14.9226284,
           "reward_risk": 1.8,
-          "risk_percent": 0.04392155,
-          "atr": 0.52785717,
+          "risk_percent": 0.04044367,
+          "atr": 0.51142856,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -1183,18 +1262,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "650cbfcd2de45cdf3003f4fdca74032602b1b7c271fa0e41b53ec3009141340d"
+        "state_sha256": "46476c88adbd282c926e5bcf7e51d9e8bb99489bbe9b7150d7e5f23b4a75f045"
       },
       {
-        "candidate_id": "gpw:2026-12-18:BDX.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:BDX.WA:LONG",
         "market": "gpw",
         "symbol": "BDX.WA",
         "name": "Budimex",
         "sector": "budownictwo",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -1230,7 +1309,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03735398,
+              "observed_value": 0.03457962,
               "threshold": 0.07
             },
             {
@@ -1256,26 +1335,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 748.40002441,
+          "reference_price": 768.0,
           "median_turnover": 24508370.941071,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03735398
+          "risk_percent": 0.03457962
         },
         "risk_plan": {
-          "reference_price": 748.40002441,
+          "reference_price": 768.0,
           "entry_zone": [
-            744.65802429,
-            759.62602478
+            764.16,
+            779.52
           ],
-          "stop": 720.44430629,
-          "target": 798.72031703,
+          "stop": 741.44285235,
+          "target": 815.80286577,
           "reward_risk": 1.8,
-          "risk_percent": 0.03735398,
-          "atr": 25.4142892,
+          "risk_percent": 0.03457962,
+          "atr": 24.1428615,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -1291,18 +1370,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "f57a74e4c4894cb4a42b7cecb0c023a64f42a7a5397fe0b12fb75ffe9e861bbc"
+        "state_sha256": "ee7e3a204fad64255c46a200f33f4d70b16743c7ce601394d0fdafb4a087066d"
       },
       {
-        "candidate_id": "gpw:2026-12-18:BHW.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:BHW.WA:LONG",
         "market": "gpw",
         "symbol": "BHW.WA",
         "name": "Bank Handlowy",
         "sector": "banki",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -1329,7 +1408,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 3133187.2798,
+              "observed_value": 2903261.284973,
               "threshold": 1000000.0
             },
             {
@@ -1338,7 +1417,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.02575469,
+              "observed_value": 0.02452148,
               "threshold": 0.07
             },
             {
@@ -1364,26 +1443,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 120.19999695,
-          "median_turnover": 3133187.2798,
+          "reference_price": 122.40000153,
+          "median_turnover": 2903261.284973,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.02575469
+          "risk_percent": 0.02452148
         },
         "risk_plan": {
-          "reference_price": 120.19999695,
+          "reference_price": 122.40000153,
           "entry_zone": [
-            119.59899696,
-            122.0029969
+            121.78800152,
+            124.23600155
           ],
-          "stop": 117.10428314,
-          "target": 125.7722818,
+          "stop": 119.39857259,
+          "target": 127.8025736,
           "reward_risk": 1.8,
-          "risk_percent": 0.02575469,
-          "atr": 2.81428528,
+          "risk_percent": 0.02452148,
+          "atr": 2.72857176,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -1399,18 +1478,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "d6e43196d24e1bba78fdef4f8aa02790e34e47e59738d85cdac912d4661881cb"
+        "state_sha256": "47b1a2d70f1e29ca8ed3f44dfde5070016f57919d17fcede15a59615f62df176"
       },
       {
-        "candidate_id": "gpw:2026-12-18:CAR.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:CAR.WA:LONG",
         "market": "gpw",
         "symbol": "CAR.WA",
         "name": "Inter Cars",
         "sector": "handel",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -1446,7 +1525,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.04078845,
+              "observed_value": 0.03560944,
               "threshold": 0.07
             },
             {
@@ -1472,26 +1551,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 1098.0,
+          "reference_price": 1090.0,
           "median_turnover": 5178935.0,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.04078845
+          "risk_percent": 0.03560944
         },
         "risk_plan": {
-          "reference_price": 1098.0,
+          "reference_price": 1090.0,
           "entry_zone": [
-            1092.51,
-            1114.47
+            1084.55,
+            1106.35
           ],
-          "stop": 1053.21428571,
-          "target": 1178.61428571,
+          "stop": 1051.18571429,
+          "target": 1159.86571429,
           "reward_risk": 1.8,
-          "risk_percent": 0.04078845,
-          "atr": 40.71428571,
+          "risk_percent": 0.03560944,
+          "atr": 35.28571429,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -1507,18 +1586,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "845f8e54de6d498bf6be423029dd193a1d3d812280da60493220c3602f0c620f"
+        "state_sha256": "3c921a1202374e8a360e5a4698ead7ffa57f27bfc180178a8b553bd58caf8a63"
       },
       {
-        "candidate_id": "gpw:2026-12-18:CCC.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:CCC.WA:LONG",
         "market": "gpw",
         "symbol": "CCC.WA",
         "name": "CCC",
         "sector": "handel",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "market_data",
           "passed": false,
@@ -1575,18 +1654,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "963e897dd2ce8ddd22d41aa645257763fa1f313507d8d604ae9c469b1236ea3e"
+        "state_sha256": "709366b71f7dbf108ee26c97585adbc2759424cc8d7cb748a93f2373b64be228"
       },
       {
-        "candidate_id": "gpw:2026-12-18:CDR.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:CDR.WA:LONG",
         "market": "gpw",
         "symbol": "CDR.WA",
         "name": "CD Projekt",
         "sector": "gry",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -1622,7 +1701,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03193375,
+              "observed_value": 0.03216004,
               "threshold": 0.07
             },
             {
@@ -1648,26 +1727,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 295.5,
+          "reference_price": 311.5,
           "median_turnover": 79536664.084137,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03193375
+          "risk_percent": 0.03216004
         },
         "risk_plan": {
-          "reference_price": 295.5,
+          "reference_price": 311.5,
           "entry_zone": [
-            294.0225,
-            299.9325
+            309.9425,
+            316.1725
           ],
-          "stop": 286.06357574,
-          "target": 312.48556366,
+          "stop": 301.48214765,
+          "target": 329.53213423,
           "reward_risk": 1.8,
-          "risk_percent": 0.03193375,
-          "atr": 8.5785675,
+          "risk_percent": 0.03216004,
+          "atr": 9.1071385,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -1683,18 +1762,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "5a036fae237424d1bf0238c1a889623fc6eaea326d4a6bd082abc266777433ff"
+        "state_sha256": "9ee44191c0c8e017edd21b82bc2333abc3fde3c01bb64770129c1fb5ce71982a"
       },
       {
-        "candidate_id": "gpw:2026-12-18:CPS.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:CPS.WA:LONG",
         "market": "gpw",
         "symbol": "CPS.WA",
         "name": "Cyfrowy Polsat",
         "sector": "media i telekomunikacja",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -1730,7 +1809,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03361455,
+              "observed_value": 0.03276632,
               "threshold": 0.07
             },
             {
@@ -1756,26 +1835,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 13.33500004,
+          "reference_price": 13.92000008,
           "median_turnover": 14084931.097743,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03361455
+          "risk_percent": 0.03276632
         },
         "risk_plan": {
-          "reference_price": 13.33500004,
+          "reference_price": 13.92000008,
           "entry_zone": [
-            13.26832504,
-            13.53502504
+            13.85040008,
+            14.12880008
           ],
-          "stop": 12.88675004,
-          "target": 14.14185003,
+          "stop": 13.46389283,
+          "target": 14.74099311,
           "reward_risk": 1.8,
-          "risk_percent": 0.03361455,
-          "atr": 0.40749999,
+          "risk_percent": 0.03276632,
+          "atr": 0.41464295,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -1791,18 +1870,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "30139c604a71b02dd56bb9ef08077ac29916f50ae4071d64d42dd2107e26f2c6"
+        "state_sha256": "4c6f82ded637e94e3ae906e51efecb276518af141d10cb7a37421bfe270b7ea3"
       },
       {
-        "candidate_id": "gpw:2026-12-18:DNP.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:DNP.WA:LONG",
         "market": "gpw",
         "symbol": "DNP.WA",
         "name": "Dino Polska",
         "sector": "handel",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -1829,7 +1908,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 79256285.886538,
+              "observed_value": 76407647.749947,
               "threshold": 1000000.0
             },
             {
@@ -1838,7 +1917,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03341344,
+              "observed_value": 0.03390865,
               "threshold": 0.07
             },
             {
@@ -1864,26 +1943,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 36.25999832,
-          "median_turnover": 79256285.886538,
+          "reference_price": 36.75,
+          "median_turnover": 76407647.749947,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03341344
+          "risk_percent": 0.03390865
         },
         "risk_plan": {
-          "reference_price": 36.25999832,
+          "reference_price": 36.75,
           "entry_zone": [
-            36.07869833,
-            36.8038983
+            36.56625,
+            37.30125
           ],
-          "stop": 35.04842704,
-          "target": 38.44082663,
+          "stop": 35.50385709,
+          "target": 38.99305723,
           "reward_risk": 1.8,
-          "risk_percent": 0.03341344,
-          "atr": 1.10142844,
+          "risk_percent": 0.03390865,
+          "atr": 1.13285719,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -1899,18 +1978,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "4bb1a58a590441debc067d6e1f5f5413aa9ce2b66b0889242774715c783272a3"
+        "state_sha256": "33d1d3b4d0589d6bbbbee891b04508675ee9ec4749a09094d1426a2b53bf0fcd"
       },
       {
-        "candidate_id": "gpw:2026-12-18:DOM.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:DOM.WA:LONG",
         "market": "gpw",
         "symbol": "DOM.WA",
         "name": "Dom Development",
         "sector": "deweloperzy",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -1946,7 +2025,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.0266129,
+              "observed_value": 0.0279533,
               "threshold": 0.07
             },
             {
@@ -1972,26 +2051,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 248.0,
+          "reference_price": 260.0,
           "median_turnover": 1556143.0,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.0266129
+          "risk_percent": 0.0279533
         },
         "risk_plan": {
-          "reference_price": 248.0,
+          "reference_price": 260.0,
           "entry_zone": [
-            246.76,
-            251.72
+            258.7,
+            263.9
           ],
-          "stop": 241.4,
-          "target": 259.88,
+          "stop": 252.73214286,
+          "target": 273.08214286,
           "reward_risk": 1.8,
-          "risk_percent": 0.0266129,
-          "atr": 6.0,
+          "risk_percent": 0.0279533,
+          "atr": 6.60714286,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -2007,18 +2086,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "e8715f04f6c7c7d5993b80d591fd4e829352062628ad192caf3483b760a76919"
+        "state_sha256": "7c75565af33ff38ef35f7af291f9f8da91cf39f8958c7978604f1ff865e4a377"
       },
       {
-        "candidate_id": "gpw:2026-12-18:ENA.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:ENA.WA:LONG",
         "market": "gpw",
         "symbol": "ENA.WA",
         "name": "Enea",
         "sector": "energia",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -2045,7 +2124,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 6554376.987993,
+              "observed_value": 7006441.012066,
               "threshold": 1000000.0
             },
             {
@@ -2054,7 +2133,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.04157867,
+              "observed_value": 0.04186879,
               "threshold": 0.07
             },
             {
@@ -2080,26 +2159,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 20.55999947,
-          "median_turnover": 6554376.987993,
+          "reference_price": 20.37999916,
+          "median_turnover": 7006441.012066,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.04157867
+          "risk_percent": 0.04186879
         },
         "risk_plan": {
-          "reference_price": 20.55999947,
+          "reference_price": 20.37999916,
           "entry_zone": [
-            20.45719947,
-            20.86839946
+            20.27809916,
+            20.68569915
           ],
-          "stop": 19.70514209,
-          "target": 22.09874274,
+          "stop": 19.52671325,
+          "target": 21.9159138,
           "reward_risk": 1.8,
-          "risk_percent": 0.04157867,
-          "atr": 0.77714307,
+          "risk_percent": 0.04186879,
+          "atr": 0.77571447,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -2115,18 +2194,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "36145f359b0b1fb45480e1235329f31b3d86d2dc2b7694f9a5549b27b0e6f66f"
+        "state_sha256": "3ad5cae8dd24c03d695b9fa1da33a5cd2d6bc6901299131e2a91257e1eff342f"
       },
       {
-        "candidate_id": "gpw:2026-12-18:EUR.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:EUR.WA:LONG",
         "market": "gpw",
         "symbol": "EUR.WA",
         "name": "Eurocash",
         "sector": "handel",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -2153,7 +2232,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 1330412.617152,
+              "observed_value": 1559163.485984,
               "threshold": 1000000.0
             },
             {
@@ -2162,7 +2241,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03445294,
+              "observed_value": 0.03498536,
               "threshold": 0.07
             },
             {
@@ -2188,26 +2267,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 5.03999996,
-          "median_turnover": 1330412.617152,
+          "reference_price": 5.125,
+          "median_turnover": 1559163.485984,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03445294
+          "risk_percent": 0.03498536
         },
         "risk_plan": {
-          "reference_price": 5.03999996,
+          "reference_price": 5.125,
           "entry_zone": [
-            5.01479996,
-            5.11559996
+            5.099375,
+            5.201875
           ],
-          "stop": 4.86635714,
-          "target": 5.35255704,
+          "stop": 4.94570003,
+          "target": 5.44773994,
           "reward_risk": 1.8,
-          "risk_percent": 0.03445294,
-          "atr": 0.15785711,
+          "risk_percent": 0.03498536,
+          "atr": 0.16299997,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -2223,18 +2302,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "1fd27a807bae8494b96231d4d35c364c619a9d04e6fee39aa96d46c630f2eed4"
+        "state_sha256": "3323d8eeb787c05cfc5445edaa5975841e8a1de82772801df8fba774a0896065"
       },
       {
-        "candidate_id": "gpw:2026-12-18:GPW.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:GPW.WA:LONG",
         "market": "gpw",
         "symbol": "GPW.WA",
         "name": "Giełda Papierów Wartościowych",
         "sector": "finanse",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -2261,7 +2340,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 6545882.69854,
+              "observed_value": 7121511.149147,
               "threshold": 1000000.0
             },
             {
@@ -2270,7 +2349,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03775614,
+              "observed_value": 0.03453112,
               "threshold": 0.07
             },
             {
@@ -2296,26 +2375,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 97.59999847,
-          "median_turnover": 6545882.69854,
+          "reference_price": 97.5,
+          "median_turnover": 7121511.149147,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03775614
+          "risk_percent": 0.03453112
         },
         "risk_plan": {
-          "reference_price": 97.59999847,
+          "reference_price": 97.5,
           "entry_zone": [
-            97.11199848,
-            99.06399845
+            97.0125,
+            98.9625
           ],
-          "stop": 93.91499955,
-          "target": 104.23299653,
+          "stop": 94.1332156,
+          "target": 103.56021191,
           "reward_risk": 1.8,
-          "risk_percent": 0.03775614,
-          "atr": 3.34999902,
+          "risk_percent": 0.03453112,
+          "atr": 3.06071309,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -2331,18 +2410,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "7b3b30ad0b9a8c13afa2032c7297bb13a12494a8917b5351a3726c1924282e65"
+        "state_sha256": "84f7380721d1fd8c09980c7644344850cdfdc92deac77651511004e3b1f7e3f7"
       },
       {
-        "candidate_id": "gpw:2026-12-18:ING.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:ING.WA:LONG",
         "market": "gpw",
         "symbol": "ING.WA",
         "name": "ING Bank Śląski",
         "sector": "banki",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -2369,7 +2448,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 4989259.763565,
+              "observed_value": 5078448.130402,
               "threshold": 1000000.0
             },
             {
@@ -2378,7 +2457,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.0325036,
+              "observed_value": 0.03256049,
               "threshold": 0.07
             },
             {
@@ -2404,26 +2483,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 435.6000061,
-          "median_turnover": 4989259.763565,
+          "reference_price": 449.79998779,
+          "median_turnover": 5078448.130402,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.0325036
+          "risk_percent": 0.03256049
         },
         "risk_plan": {
-          "reference_price": 435.6000061,
+          "reference_price": 449.79998779,
           "entry_zone": [
-            433.42200607,
-            442.1340062
+            447.55098785,
+            456.54698761
           ],
-          "stop": 421.44143851,
-          "target": 461.08542777,
+          "stop": 435.15428118,
+          "target": 476.1622597,
           "reward_risk": 1.8,
-          "risk_percent": 0.0325036,
-          "atr": 12.87142508,
+          "risk_percent": 0.03256049,
+          "atr": 13.31427874,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -2439,126 +2518,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "8fee3f3eea113e7ebbdf42d43a50648671ab274ef3d3585c197fe2d3991ce826"
+        "state_sha256": "0bfed5e7ebc0e190eefd7e9ffa3eeeaa87dff6bc8b26055886bf4e8d24781798"
       },
       {
-        "candidate_id": "gpw:2026-12-18:JSW.WA:LONG",
-        "market": "gpw",
-        "symbol": "JSW.WA",
-        "name": "JSW",
-        "sector": "surowce",
-        "action": "LONG",
-        "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
-        "first_blocking_gate": {
-          "name": "quant_candidate",
-          "passed": false,
-          "hard": true,
-          "stage": "quant_screen",
-          "reason": "engine_quant_builder_rejected",
-          "observed_value": null,
-          "threshold": null
-        },
-        "decision_path": {
-          "gates": [
-            {
-              "name": "market_data",
-              "passed": true,
-              "hard": true,
-              "stage": "market_data",
-              "reason": "fresh_completed_session",
-              "observed_value": 0,
-              "threshold": 1
-            },
-            {
-              "name": "liquidity",
-              "passed": true,
-              "hard": true,
-              "stage": "quant_screen",
-              "reason": "median_turnover_threshold",
-              "observed_value": 12083900.649857,
-              "threshold": 1000000.0
-            },
-            {
-              "name": "position_risk",
-              "passed": true,
-              "hard": true,
-              "stage": "quant_screen",
-              "reason": "maximum_risk_percent",
-              "observed_value": 0.0420811,
-              "threshold": 0.07
-            },
-            {
-              "name": "quant_candidate",
-              "passed": false,
-              "hard": true,
-              "stage": "quant_screen",
-              "reason": "engine_quant_builder_rejected",
-              "observed_value": null,
-              "threshold": null
-            }
-          ],
-          "explicit_engine_rejection": null,
-          "producer_decision": "TRANSAKCJA",
-          "producer_reason": "Końcowy wybór dnia: pełny ranking P0.3 połączono z P0.4 data gates, Opening Confirmation oraz empirycznym Expected Value dla horyzontu 1–2 sesji."
-        },
-        "score_state": {
-          "rank": null,
-          "shortlist_limit": 6,
-          "quant_pre_score": null,
-          "composite_score": null,
-          "scores": {},
-          "returns": {}
-        },
-        "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
-          "historical_lag_sessions": 0,
-          "historical_data_status": "fresh",
-          "reference_price": 26.13999939,
-          "median_turnover": 12083900.649857,
-          "turnover_threshold": 1000000.0,
-          "risk_percent": 0.0420811
-        },
-        "risk_plan": {
-          "reference_price": 26.13999939,
-          "entry_zone": [
-            26.00929939,
-            26.53209938
-          ],
-          "stop": 25.03999939,
-          "target": 28.11999939,
-          "reward_risk": 1.8,
-          "risk_percent": 0.0420811,
-          "atr": 1.0,
-          "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
-          "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
-        },
-        "settlement_eligibility": {
-          "eligible": true,
-          "mode": "risk_plan",
-          "reason": "prospectively_frozen_risk_plan"
-        },
-        "governance": {
-          "decision_influence": false,
-          "ranking_writeback": false,
-          "gate_writeback": false,
-          "historical_backfill": false,
-          "news_or_llm_rerun": false
-        },
-        "state_sha256": "9fd04abf5a1d9fd00a3905060411a2a126ac2f43fbb5e6dff1bfc09c4055f9ce"
-      },
-      {
-        "candidate_id": "gpw:2026-12-18:KGH.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:KGH.WA:LONG",
         "market": "gpw",
         "symbol": "KGH.WA",
         "name": "KGHM",
         "sector": "surowce",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -2585,7 +2556,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 228210395.67511,
+              "observed_value": 213208181.430573,
               "threshold": 1000000.0
             },
             {
@@ -2594,7 +2565,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03723398,
+              "observed_value": 0.03614286,
               "threshold": 0.07
             },
             {
@@ -2620,26 +2591,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 233.6000061,
-          "median_turnover": 228210395.67511,
+          "reference_price": 240.0,
+          "median_turnover": 213208181.430573,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03723398
+          "risk_percent": 0.03614286
         },
         "risk_plan": {
-          "reference_price": 233.6000061,
+          "reference_price": 240.0,
           "entry_zone": [
-            232.43200607,
-            237.1040062
+            238.8,
+            243.6
           ],
-          "stop": 224.902148,
-          "target": 249.25615069,
+          "stop": 231.32571357,
+          "target": 255.61371558,
           "reward_risk": 1.8,
-          "risk_percent": 0.03723398,
-          "atr": 7.90714373,
+          "risk_percent": 0.03614286,
+          "atr": 7.88571494,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -2655,18 +2626,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "7fff67e374d11b882863a475ddd2754d63b3c69cc042e2456d3e8f9de774797d"
+        "state_sha256": "cda524c03b692e0de5e5d404d897e891ee1ed9c4028378affd84a3e21a6d73bb"
       },
       {
-        "candidate_id": "gpw:2026-12-18:KRU.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:KRU.WA:LONG",
         "market": "gpw",
         "symbol": "KRU.WA",
         "name": "Kruk",
         "sector": "finanse",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -2693,7 +2664,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 29438925.990631,
+              "observed_value": 27329005.87146,
               "threshold": 1000000.0
             },
             {
@@ -2702,7 +2673,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03050155,
+              "observed_value": 0.03023281,
               "threshold": 0.07
             },
             {
@@ -2728,26 +2699,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 315.29998779,
-          "median_turnover": 29438925.990631,
+          "reference_price": 324.6000061,
+          "median_turnover": 27329005.87146,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03050155
+          "risk_percent": 0.03023281
         },
         "risk_plan": {
-          "reference_price": 315.29998779,
+          "reference_price": 324.6000061,
           "entry_zone": [
-            313.72348785,
-            320.02948761
+            322.97700607,
+            329.4690062
           ],
-          "stop": 305.68285021,
-          "target": 332.61083544,
+          "stop": 314.78643515,
+          "target": 342.26443381,
           "reward_risk": 1.8,
-          "risk_percent": 0.03050155,
-          "atr": 8.74285235,
+          "risk_percent": 0.03023281,
+          "atr": 8.92142814,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -2763,18 +2734,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "f60db2634a7a5b9ecb1d976de384e3b858495d2cead4880f1d2970df6bb2772d"
+        "state_sha256": "e4b8e42c902d03a7ab31018fb8c4e201b28b328b5f43b29d4ad811bce355e059"
       },
       {
-        "candidate_id": "gpw:2026-12-18:KTY.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:KTY.WA:LONG",
         "market": "gpw",
         "symbol": "KTY.WA",
         "name": "Grupa Kęty",
         "sector": "przemysł",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -2810,7 +2781,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.04314536,
+              "observed_value": 0.0450968,
               "threshold": 0.07
             },
             {
@@ -2836,26 +2807,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 1140.0,
+          "reference_price": 1129.0,
           "median_turnover": 31296225.0,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.04314536
+          "risk_percent": 0.0450968
         },
         "risk_plan": {
-          "reference_price": 1140.0,
+          "reference_price": 1129.0,
           "entry_zone": [
-            1134.3,
-            1157.1
+            1123.355,
+            1145.935
           ],
-          "stop": 1090.81428571,
-          "target": 1228.53428571,
+          "stop": 1078.08571429,
+          "target": 1220.64571429,
           "reward_risk": 1.8,
-          "risk_percent": 0.04314536,
-          "atr": 44.71428571,
+          "risk_percent": 0.0450968,
+          "atr": 46.28571429,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -2871,18 +2842,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "4502b19ef8eb9dca35c04e36186bb07b26db20390c1f17fac58072a96b702208"
+        "state_sha256": "057480596e9b8da46cbc8210ba1993ee5d07a2173d2854c36e6adf96a3807a84"
       },
       {
-        "candidate_id": "gpw:2026-12-18:LPP.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:LPP.WA:LONG",
         "market": "gpw",
         "symbol": "LPP.WA",
         "name": "LPP",
         "sector": "handel",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -2918,7 +2889,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.04244149,
+              "observed_value": 0.04261754,
               "threshold": 0.07
             },
             {
@@ -2944,26 +2915,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 31620.0,
+          "reference_price": 31600.0,
           "median_turnover": 95828940.0,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.04244149
+          "risk_percent": 0.04261754
         },
         "risk_plan": {
-          "reference_price": 31620.0,
+          "reference_price": 31600.0,
           "entry_zone": [
-            31461.9,
-            32094.3
+            31442.0,
+            32074.0
           ],
-          "stop": 30278.0,
-          "target": 34035.6,
+          "stop": 30253.28571429,
+          "target": 34024.08571429,
           "reward_risk": 1.8,
-          "risk_percent": 0.04244149,
-          "atr": 1220.0,
+          "risk_percent": 0.04261754,
+          "atr": 1224.28571429,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -2979,18 +2950,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "5681b8b9ae2aead2e4b0f9cd91292dfde203d0cc734ecb7f281c518d984a543a"
+        "state_sha256": "4d7ac73221a030a56437dca0fef365212ae8ae70f76a32bb2f5c47a0ccab59fe"
       },
       {
-        "candidate_id": "gpw:2026-12-18:LWB.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:LWB.WA:LONG",
         "market": "gpw",
         "symbol": "LWB.WA",
         "name": "Bogdanka",
         "sector": "surowce",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -3017,7 +2988,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 2067188.435381,
+              "observed_value": 2246243.583026,
               "threshold": 1000000.0
             },
             {
@@ -3026,7 +2997,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03751342,
+              "observed_value": 0.03751854,
               "threshold": 0.07
             },
             {
@@ -3052,26 +3023,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 26.60000038,
-          "median_turnover": 2067188.435381,
+          "reference_price": 28.89999962,
+          "median_turnover": 2246243.583026,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03751342
+          "risk_percent": 0.03751854
         },
         "risk_plan": {
-          "reference_price": 26.60000038,
+          "reference_price": 28.89999962,
           "entry_zone": [
-            26.46700038,
-            26.99900039
+            28.75549962,
+            29.33349961
           ],
-          "stop": 25.60214333,
-          "target": 28.39614308,
+          "stop": 27.81571396,
+          "target": 30.8517138,
           "reward_risk": 1.8,
-          "risk_percent": 0.03751342,
-          "atr": 0.90714278,
+          "risk_percent": 0.03751854,
+          "atr": 0.98571423,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -3087,18 +3058,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "2a35cb4bdeb69344d2ca35fa770846bf2a3c2d9958812f392d2d121c96a1b064"
+        "state_sha256": "d3a2f8932e1b80024ebcae883bc9f41ccb2c7061a8963e1cc57568edd6bf69cb"
       },
       {
-        "candidate_id": "gpw:2026-12-18:MBK.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:MBK.WA:LONG",
         "market": "gpw",
         "symbol": "MBK.WA",
         "name": "mBank",
         "sector": "banki",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -3134,7 +3105,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.04437074,
+              "observed_value": 0.0422456,
               "threshold": 0.07
             },
             {
@@ -3160,26 +3131,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 1394.5,
+          "reference_price": 1460.0,
           "median_turnover": 30726739.5,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.04437074
+          "risk_percent": 0.0422456
         },
         "risk_plan": {
-          "reference_price": 1394.5,
+          "reference_price": 1460.0,
           "entry_zone": [
-            1387.5275,
-            1415.4175
+            1452.7,
+            1481.9
           ],
-          "stop": 1332.625,
-          "target": 1505.875,
+          "stop": 1398.32142857,
+          "target": 1571.02142857,
           "reward_risk": 1.8,
-          "risk_percent": 0.04437074,
-          "atr": 56.25,
+          "risk_percent": 0.0422456,
+          "atr": 56.07142857,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -3195,18 +3166,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "371382c4604933c976844a3fe5494e5b76079b9955aeb3e2d2a4efe832b749d5"
+        "state_sha256": "b0fb552589d697292bde72930fc22a85be691a8685a125297290007c7ff2a46a"
       },
       {
-        "candidate_id": "gpw:2026-12-18:MIL.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:MIL.WA:LONG",
         "market": "gpw",
         "symbol": "MIL.WA",
         "name": "Bank Millennium",
         "sector": "banki",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -3242,7 +3213,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.04201846,
+              "observed_value": 0.03968407,
               "threshold": 0.07
             },
             {
@@ -3268,26 +3239,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 20.27000046,
+          "reference_price": 20.70999908,
           "median_turnover": 14752901.1047,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.04201846
+          "risk_percent": 0.03968407
         },
         "risk_plan": {
-          "reference_price": 20.27000046,
+          "reference_price": 20.70999908,
           "entry_zone": [
-            20.16865046,
-            20.57405046
+            20.60644909,
+            21.02064907
           ],
-          "stop": 19.41828631,
-          "target": 21.80308592,
+          "stop": 19.88814201,
+          "target": 22.18934181,
           "reward_risk": 1.8,
-          "risk_percent": 0.04201846,
-          "atr": 0.77428559,
+          "risk_percent": 0.03968407,
+          "atr": 0.74714279,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -3303,18 +3274,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "36b2f203565262c3165012a4fb3d1a275f33df00daa73a4a1c046ca77acd46e5"
+        "state_sha256": "dfdf9e0b2623a2fcf349a73bd89e792a43650d4c682342109a4e03a80feac5c9"
       },
       {
-        "candidate_id": "gpw:2026-12-18:NEU.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:NEU.WA:LONG",
         "market": "gpw",
         "symbol": "NEU.WA",
         "name": "Neuca",
         "sector": "ochrona zdrowia",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -3350,7 +3321,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.02703099,
+              "observed_value": 0.02557423,
               "threshold": 0.07
             },
             {
@@ -3376,26 +3347,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 779.0,
+          "reference_price": 765.0,
           "median_turnover": 1655829.0,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.02703099
+          "risk_percent": 0.02557423
         },
         "risk_plan": {
-          "reference_price": 779.0,
+          "reference_price": 765.0,
           "entry_zone": [
-            775.105,
-            790.685
+            761.175,
+            776.475
           ],
-          "stop": 757.94285714,
-          "target": 816.90285714,
+          "stop": 745.43571429,
+          "target": 800.21571429,
           "reward_risk": 1.8,
-          "risk_percent": 0.02703099,
-          "atr": 19.14285714,
+          "risk_percent": 0.02557423,
+          "atr": 17.78571429,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -3411,18 +3382,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "f37c35f88146b8ebb6412081ba5824f52eb1fe3f5be4c44f1d95c93a9c4496ab"
+        "state_sha256": "c2694a2db90facb4bd3ccd2d99070fe6fc6402810bdd9aa06bf115dc641efd90"
       },
       {
-        "candidate_id": "gpw:2026-12-18:OPL.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:OPL.WA:LONG",
         "market": "gpw",
         "symbol": "OPL.WA",
         "name": "Orange Polska",
         "sector": "telekomunikacja",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -3449,7 +3420,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 12227101.875,
+              "observed_value": 14582182.203708,
               "threshold": 1000000.0
             },
             {
@@ -3458,7 +3429,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03327909,
+              "observed_value": 0.03349961,
               "threshold": 0.07
             },
             {
@@ -3484,26 +3455,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 18.21500015,
-          "median_turnover": 12227101.875,
+          "reference_price": 18.39999962,
+          "median_turnover": 14582182.203708,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03327909
+          "risk_percent": 0.03349961
         },
         "risk_plan": {
-          "reference_price": 18.21500015,
+          "reference_price": 18.39999962,
           "entry_zone": [
-            18.12392515,
-            18.48822515
+            18.30799962,
+            18.67599961
           ],
-          "stop": 17.60882157,
-          "target": 19.3061216,
+          "stop": 17.78360682,
+          "target": 19.50950666,
           "reward_risk": 1.8,
-          "risk_percent": 0.03327909,
-          "atr": 0.55107144,
+          "risk_percent": 0.03349961,
+          "atr": 0.56035709,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -3519,18 +3490,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "9d130db0d97e2bcbe1b7ace914e7d800ca5d11dc1de04d3ca21a2b0f3b890b0e"
+        "state_sha256": "f8daa3493b00677ad7deea6108c01800833f2a6e1f04eee9f454d8998984d080"
       },
       {
-        "candidate_id": "gpw:2026-12-18:PCO.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:PCO.WA:LONG",
         "market": "gpw",
         "symbol": "PCO.WA",
         "name": "Pepco Group",
         "sector": "handel",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -3557,7 +3528,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 58090205.932446,
+              "observed_value": 55495910.804115,
               "threshold": 1000000.0
             },
             {
@@ -3566,7 +3537,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.04190174,
+              "observed_value": 0.04612975,
               "threshold": 0.07
             },
             {
@@ -3592,26 +3563,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 51.95999908,
-          "median_turnover": 58090205.932446,
+          "reference_price": 49.47999954,
+          "median_turnover": 55495910.804115,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.04190174
+          "risk_percent": 0.04612975
         },
         "risk_plan": {
-          "reference_price": 51.95999908,
+          "reference_price": 49.47999954,
           "entry_zone": [
-            51.70019909,
-            52.73939907
+            49.23259954,
+            50.22219954
           ],
-          "stop": 49.78278487,
-          "target": 55.87898467,
+          "stop": 47.1974996,
+          "target": 53.58849943,
           "reward_risk": 1.8,
-          "risk_percent": 0.04190174,
-          "atr": 1.97928565,
+          "risk_percent": 0.04612975,
+          "atr": 2.07499995,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -3627,18 +3598,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "9ce04e5879e3a7c060b5d8250b940725a378a16188f1b62ae914e38be3939da7"
+        "state_sha256": "6a322f1398b7bd81fbc4ef8bea52cb8468fbb47488d9f9239eab2ab5df9b30a7"
       },
       {
-        "candidate_id": "gpw:2026-12-18:PEO.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:PEO.WA:LONG",
         "market": "gpw",
         "symbol": "PEO.WA",
         "name": "Bank Pekao",
         "sector": "banki",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -3674,7 +3645,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03633756,
+              "observed_value": 0.03352832,
               "threshold": 0.07
             },
             {
@@ -3700,26 +3671,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 229.19999695,
+          "reference_price": 232.0,
           "median_turnover": 111445307.186073,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03633756
+          "risk_percent": 0.03352832
         },
         "risk_plan": {
-          "reference_price": 229.19999695,
+          "reference_price": 232.0,
           "entry_zone": [
-            228.05399696,
-            232.6379969
+            230.84,
+            235.48
           ],
-          "stop": 220.87142792,
-          "target": 244.1914212,
+          "stop": 224.22142977,
+          "target": 246.00142641,
           "reward_risk": 1.8,
-          "risk_percent": 0.03633756,
-          "atr": 7.57142639,
+          "risk_percent": 0.03352832,
+          "atr": 7.07142748,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -3735,18 +3706,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "29ca06552a7750a649afa5a1b90db71297cc7bc5dd6cf8ad7ea07ffd9024fa4e"
+        "state_sha256": "7647ae85aa31ed7912854b2484512137cab491a5f50f1500ed86c07bbe5d4320"
       },
       {
-        "candidate_id": "gpw:2026-12-18:PGE.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:PGE.WA:LONG",
         "market": "gpw",
         "symbol": "PGE.WA",
         "name": "PGE",
         "sector": "energia",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -3773,7 +3744,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 53371394.703035,
+              "observed_value": 55558162.67296,
               "threshold": 1000000.0
             },
             {
@@ -3782,7 +3753,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03940623,
+              "observed_value": 0.03823648,
               "threshold": 0.07
             },
             {
@@ -3808,26 +3779,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 16.29999924,
-          "median_turnover": 53371394.703035,
+          "reference_price": 16.10000038,
+          "median_turnover": 55558162.67296,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03940623
+          "risk_percent": 0.03823648
         },
         "risk_plan": {
-          "reference_price": 16.29999924,
+          "reference_price": 16.10000038,
           "entry_zone": [
-            16.21849924,
-            16.54449923
+            16.01950038,
+            16.34150039
           ],
-          "stop": 15.65767764,
-          "target": 17.45617811,
+          "stop": 15.48439301,
+          "target": 17.20809365,
           "reward_risk": 1.8,
-          "risk_percent": 0.03940623,
-          "atr": 0.58392872,
+          "risk_percent": 0.03823648,
+          "atr": 0.55964306,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -3843,18 +3814,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "489b2402c8844d5104579d7eb5cdf47f389bc28b8c0b62ee7b5fdea8dccf76f4"
+        "state_sha256": "1fea114a4c842830c2caf232b6ff2eeb619c33aa721e8b0cc4b4f3657dec0cf0"
       },
       {
-        "candidate_id": "gpw:2026-12-18:PKN.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:PKN.WA:LONG",
         "market": "gpw",
         "symbol": "PKN.WA",
         "name": "ORLEN",
         "sector": "energia",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -3890,7 +3861,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03385788,
+              "observed_value": 0.03201764,
               "threshold": 0.07
             },
             {
@@ -3916,26 +3887,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 121.73999786,
+          "reference_price": 123.77999878,
           "median_turnover": 166636097.050423,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03385788
+          "risk_percent": 0.03201764
         },
         "risk_plan": {
-          "reference_price": 121.73999786,
+          "reference_price": 123.77999878,
           "entry_zone": [
-            121.13129787,
-            123.56609783
+            123.16109879,
+            125.63669876
           ],
-          "stop": 117.61813959,
-          "target": 129.15934275,
+          "stop": 119.81685513,
+          "target": 130.91365735,
           "reward_risk": 1.8,
-          "risk_percent": 0.03385788,
-          "atr": 3.74714388,
+          "risk_percent": 0.03201764,
+          "atr": 3.60285786,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -3951,18 +3922,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "363478d4b29ca7e3736a9cd2688ae2594853fc21e8d2f52ac169879fb7a2a950"
+        "state_sha256": "179185a4ffc8b3fee6444740fda8b538fc1aafedfa35bfc08a9216f592c9871f"
       },
       {
-        "candidate_id": "gpw:2026-12-18:PKO.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:PKO.WA:LONG",
         "market": "gpw",
         "symbol": "PKO.WA",
         "name": "PKO BP",
         "sector": "banki",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -3989,7 +3960,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 255282588.158585,
+              "observed_value": 243845502.180466,
               "threshold": 1000000.0
             },
             {
@@ -3998,7 +3969,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03158955,
+              "observed_value": 0.02913672,
               "threshold": 0.07
             },
             {
@@ -4024,26 +3995,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 102.5,
-          "median_turnover": 255282588.158585,
+          "reference_price": 103.73999786,
+          "median_turnover": 243845502.180466,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03158955
+          "risk_percent": 0.02913672
         },
         "risk_plan": {
-          "reference_price": 102.5,
+          "reference_price": 103.73999786,
           "entry_zone": [
-            101.9875,
-            104.0375
+            103.22129787,
+            105.29609783
           ],
-          "stop": 99.2620715,
-          "target": 108.3282713,
+          "stop": 100.71735431,
+          "target": 109.18075626,
           "reward_risk": 1.8,
-          "risk_percent": 0.03158955,
-          "atr": 2.94357136,
+          "risk_percent": 0.02913672,
+          "atr": 2.74785778,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -4059,18 +4030,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "45f7c2af4d4a5b2ed800995d4eacf5089c00790ae78c3acd221fe88f4e02d07b"
+        "state_sha256": "088c700ba3f9eb7ed46881bee166500eebcdfefb79517c30bbabbc5da0de3c75"
       },
       {
-        "candidate_id": "gpw:2026-12-18:PZU.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:PZU.WA:LONG",
         "market": "gpw",
         "symbol": "PZU.WA",
         "name": "PZU",
         "sector": "ubezpieczenia",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "market_data",
           "passed": false,
@@ -4127,18 +4098,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "d771aad87ccc01a660d734d59e1340578fd313e00990d66a2f38f234563826d3"
+        "state_sha256": "a593c848ce93b9bdb555087d089524b95e51c8b8a8366ae2849ae9404e90c076"
       },
       {
-        "candidate_id": "gpw:2026-12-18:RBW.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:RBW.WA:LONG",
         "market": "gpw",
         "symbol": "RBW.WA",
         "name": "Rainbow Tours",
         "sector": "turystyka",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -4174,7 +4145,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03439031,
+              "observed_value": 0.03569115,
               "threshold": 0.07
             },
             {
@@ -4200,26 +4171,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 128.3999939,
+          "reference_price": 123.5,
           "median_turnover": 3086797.125992,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03439031
+          "risk_percent": 0.03569115
         },
         "risk_plan": {
-          "reference_price": 128.3999939,
+          "reference_price": 123.5,
           "entry_zone": [
-            127.75799393,
-            130.3259938
+            122.8825,
+            125.3525
           ],
-          "stop": 123.98427865,
-          "target": 136.34828134,
+          "stop": 119.09214298,
+          "target": 131.43414264,
           "reward_risk": 1.8,
-          "risk_percent": 0.03439031,
-          "atr": 4.01428659,
+          "risk_percent": 0.03569115,
+          "atr": 4.00714275,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -4235,18 +4206,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "50587c2b239e8938853b6593cc600da57a6d4cf3c1433663373ad351a5e7ece1"
+        "state_sha256": "7baa8dd27a47ca786a71bb6c8173600e3ef6362a0bc2c389542dedffc0b3ece0"
       },
       {
-        "candidate_id": "gpw:2026-12-18:SPL.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:SPL.WA:LONG",
         "market": "gpw",
         "symbol": "SPL.WA",
         "name": "Santander Bank Polska",
         "sector": "banki",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "market_data",
           "passed": false,
@@ -4303,18 +4274,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "fa95c93e182489a43383f846da580574fc23e77ddd8c2a5a888e40fc8b728d77"
+        "state_sha256": "28e0fcb4fd133deb13245868bd2fe96bfa8c7dd194f97865116147aab137fa11"
       },
       {
-        "candidate_id": "gpw:2026-12-18:TEN.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:TEN.WA:LONG",
         "market": "gpw",
         "symbol": "TEN.WA",
         "name": "Ten Square Games",
         "sector": "gry",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -4350,7 +4321,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.02610017,
+              "observed_value": 0.02558449,
               "threshold": 0.07
             },
             {
@@ -4376,26 +4347,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 87.0,
+          "reference_price": 88.59999847,
           "median_turnover": 1531678.351265,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.02610017
+          "risk_percent": 0.02558449
         },
         "risk_plan": {
-          "reference_price": 87.0,
+          "reference_price": 88.59999847,
           "entry_zone": [
-            86.565,
-            88.305
+            88.15699848,
+            89.92899845
           ],
-          "stop": 84.72928499,
-          "target": 91.08728701,
+          "stop": 86.33321288,
+          "target": 92.68021254,
           "reward_risk": 1.8,
-          "risk_percent": 0.02610017,
-          "atr": 2.06428637,
+          "risk_percent": 0.02558449,
+          "atr": 2.06071418,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -4411,18 +4382,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "1c127ddd111572b94bd250ba695de043ad3d474279012109017b358328471675"
+        "state_sha256": "9ba246a9bb37e57655499e8f180ea01c0b023e29c6155e1dc8aaac9857c27068"
       },
       {
-        "candidate_id": "gpw:2026-12-18:TPE.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:TPE.WA:LONG",
         "market": "gpw",
         "symbol": "TPE.WA",
         "name": "Tauron Polska Energia",
         "sector": "energia",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -4458,7 +4429,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.03785879,
+              "observed_value": 0.03858802,
               "threshold": 0.07
             },
             {
@@ -4484,26 +4455,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 8.69999981,
+          "reference_price": 8.7840004,
           "median_turnover": 25407978.82705,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.03785879
+          "risk_percent": 0.03858802
         },
         "risk_plan": {
-          "reference_price": 8.69999981,
+          "reference_price": 8.7840004,
           "entry_zone": [
-            8.65649981,
-            8.83049981
+            8.74008039,
+            8.9157604
           ],
-          "stop": 8.37062835,
-          "target": 9.29286844,
+          "stop": 8.44504324,
+          "target": 9.39412327,
           "reward_risk": 1.8,
-          "risk_percent": 0.03785879,
-          "atr": 0.2994286,
+          "risk_percent": 0.03858802,
+          "atr": 0.30814287,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -4519,18 +4490,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "db59b5102cafed544113bbf3004f98f70fbe5e3e5e3165d0d166a42400fa0e6c"
+        "state_sha256": "53101a3b6dfc772c49fc1ff81e68266673e6fb5a926a231de8ba79b28d73a1c0"
       },
       {
-        "candidate_id": "gpw:2026-12-18:TXT.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:TXT.WA:LONG",
         "market": "gpw",
         "symbol": "TXT.WA",
         "name": "Text",
         "sector": "technologia",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -4557,7 +4528,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 1967854.915197,
+              "observed_value": 1957038.065527,
               "threshold": 1000000.0
             },
             {
@@ -4566,7 +4537,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.02486859,
+              "observed_value": 0.02217419,
               "threshold": 0.07
             },
             {
@@ -4592,26 +4563,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 42.40000153,
-          "median_turnover": 1967854.915197,
+          "reference_price": 43.29999924,
+          "median_turnover": 1957038.065527,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.02486859
+          "risk_percent": 0.02217419
         },
         "risk_plan": {
-          "reference_price": 42.40000153,
+          "reference_price": 43.29999924,
           "entry_zone": [
-            42.18800152,
-            43.03600155
+            43.08349924,
+            43.94949923
           ],
-          "stop": 41.3455734,
-          "target": 44.29797216,
+          "stop": 42.33985688,
+          "target": 45.02825547,
           "reward_risk": 1.8,
-          "risk_percent": 0.02486859,
-          "atr": 0.95857103,
+          "risk_percent": 0.02217419,
+          "atr": 0.87285669,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -4627,25 +4598,25 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "c952a97eca366f918a0280098c21b97b111dca16803348c2f637adc1a363c4d1"
+        "state_sha256": "43114957f1d2ff366d0bacebcc31818ea836c65df830a1e1d8ba4d629c18709e"
       },
       {
-        "candidate_id": "gpw:2026-12-18:WPL.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:WPL.WA:LONG",
         "market": "gpw",
         "symbol": "WPL.WA",
         "name": "Wirtualna Polska",
         "sector": "media",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "liquidity",
           "passed": false,
           "hard": true,
           "stage": "quant_screen",
           "reason": "median_turnover_threshold",
-          "observed_value": 386978.405548,
+          "observed_value": 459556.346304,
           "threshold": 1000000.0
         },
         "decision_path": {
@@ -4665,7 +4636,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 386978.405548,
+              "observed_value": 459556.346304,
               "threshold": 1000000.0
             },
             {
@@ -4674,7 +4645,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.0275703,
+              "observed_value": 0.02988466,
               "threshold": 0.07
             }
           ],
@@ -4691,26 +4662,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 50.29999924,
-          "median_turnover": 386978.405548,
+          "reference_price": 51.40000153,
+          "median_turnover": 459556.346304,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.0275703
+          "risk_percent": 0.02988466
         },
         "risk_plan": {
-          "reference_price": 50.29999924,
+          "reference_price": 51.40000153,
           "entry_zone": [
-            50.04849924,
-            51.05449923
+            51.14300152,
+            52.17100155
           ],
-          "stop": 48.9132134,
-          "target": 52.79621374,
+          "stop": 49.86392986,
+          "target": 54.16493053,
           "reward_risk": 1.8,
-          "risk_percent": 0.0275703,
-          "atr": 1.26071439,
+          "risk_percent": 0.02988466,
+          "atr": 1.39642879,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -4726,18 +4697,18 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "de1d70a23114fd2de9a76274a4a9011544b969ed46247d20e8cf3ba607e6fb94"
+        "state_sha256": "7b69c3e1311e4bd8c9afaffb78990379990db8c105dd5ca7cd63b37dc57105bc"
       },
       {
-        "candidate_id": "gpw:2026-12-18:XTB.WA:LONG",
+        "candidate_id": "gpw:2026-12-22:XTB.WA:LONG",
         "market": "gpw",
         "symbol": "XTB.WA",
         "name": "XTB",
         "sector": "finanse",
         "action": "LONG",
         "selected": false,
-        "decision_at": "2026-12-18T14:54:34+01:00",
-        "expected_session": "2026-12-17",
+        "decision_at": "2026-12-22T16:01:03+01:00",
+        "expected_session": "2026-12-21",
         "first_blocking_gate": {
           "name": "quant_candidate",
           "passed": false,
@@ -4764,7 +4735,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "median_turnover_threshold",
-              "observed_value": 71035818.733559,
+              "observed_value": 65869778.206661,
               "threshold": 1000000.0
             },
             {
@@ -4773,7 +4744,7 @@
               "hard": true,
               "stage": "quant_screen",
               "reason": "maximum_risk_percent",
-              "observed_value": 0.04758532,
+              "observed_value": 0.04450291,
               "threshold": 0.07
             },
             {
@@ -4799,26 +4770,26 @@
           "returns": {}
         },
         "market_state": {
-          "last_session": "2026-12-17",
-          "expected_session": "2026-12-17",
+          "last_session": "2026-12-21",
+          "expected_session": "2026-12-21",
           "historical_lag_sessions": 0,
           "historical_data_status": "fresh",
-          "reference_price": 114.36000061,
-          "median_turnover": 71035818.733559,
+          "reference_price": 115.36000061,
+          "median_turnover": 65869778.206661,
           "turnover_threshold": 1000000.0,
-          "risk_percent": 0.04758532
+          "risk_percent": 0.04450291
         },
         "risk_plan": {
-          "reference_price": 114.36000061,
+          "reference_price": 115.36000061,
           "entry_zone": [
-            113.78820061,
-            116.07540062
+            114.78320061,
+            117.09040062
           ],
-          "stop": 108.9181433,
-          "target": 124.15534377,
+          "stop": 110.22614435,
+          "target": 124.60094187,
           "reward_risk": 1.8,
-          "risk_percent": 0.04758532,
-          "atr": 4.94714301,
+          "risk_percent": 0.04450291,
+          "atr": 4.66714205,
           "plan_source": "diagnostic_pre_gate_same_point_in_time_rules",
           "activation_rule": "diagnostic_reference_plan_only; future settler must respect frozen entry-zone activation"
         },
@@ -4834,7 +4805,7 @@
           "historical_backfill": false,
           "news_or_llm_rerun": false
         },
-        "state_sha256": "cd76c1baba024b79d23a645b45afcd12af34f8b63efc53f1a77fd5ee96bc0966"
+        "state_sha256": "536be9e63c25f74be8501c06c522e6de37034118ff65ccb4e0f8b8f69a08680c"
       }
     ],
     "contract": {
@@ -4846,12 +4817,6 @@
       "future_outcome_requires_preexisting_freeze": true,
       "historical_freshness_policy_aligned": true
     },
-    "freeze_sha256": "2e3a0d8968419a794824fe68a47c5be6279aa8f3cd6901c5e7b7b6fdceedaf8b"
-  },
-  "history_index": {
-    "url": "/data/investments/gpw_daily_pick_history_index.json",
-    "selected_trades": 50,
-    "resolved_trades": 49,
-    "updated_at": "2026-12-22T15:50:35+01:00"
+    "freeze_sha256": "5f0a36537208d0dbe09e8605f38e9f0cdebd35b30e052667770a8a7e7a2c5e9a"
   }
 }
