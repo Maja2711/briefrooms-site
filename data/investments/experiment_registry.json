@@ -50,7 +50,7 @@
       },
       "family": "Geopolitics",
       "id": "gse-v2-learning-lab",
-      "last_updated": "2026-12-23T10:17:49.785149Z",
+      "last_updated": "2026-12-23T23:06:42.635222Z",
       "max_drawdown": null,
       "minimum_sample": 60,
       "name": "GSE v2 Learning Lab",
@@ -83,7 +83,7 @@
       },
       "family": "Weekly Investments",
       "id": "strategy-research-lab",
-      "last_updated": "2026-12-23T08:20:13+01:00",
+      "last_updated": "2026-12-23T16:01:17+01:00",
       "max_drawdown": null,
       "minimum_sample": 30,
       "name": "Autonomous Strategy Research Lab",
@@ -99,7 +99,7 @@
       },
       "production_impact": false,
       "purpose": "Autonomiczne generowanie i filtrowanie kandydatów strategii bez prawa do produkcyjnej aktywacji.",
-      "sample_count": 308,
+      "sample_count": 309,
       "sample_unit": "research_cycles",
       "source": "data/investments/research_lab_report.json",
       "stage": "SHADOW",
@@ -125,7 +125,7 @@
       },
       "family": "WES",
       "id": "wes-incremental-alpha",
-      "last_updated": "2026-12-22T15:48:57+00:00",
+      "last_updated": "2026-12-23T15:07:24+00:00",
       "max_drawdown": null,
       "minimum_sample": 12,
       "name": "WES Incremental Learning",
@@ -195,21 +195,21 @@
         "arms": {
           "A": {
             "directional_accuracy_1h": 0.45714285714285713,
-            "mean_signed_return_bps_1h": -0.0402408163265306,
+            "mean_signed_return_bps_1h": -0.4357122448979591,
             "resolved_1h": 35
           },
           "B": {
             "directional_accuracy_1h": 0.5476190476190477,
-            "mean_signed_return_bps_1h": 2.968344897959184,
+            "mean_signed_return_bps_1h": 2.572873469387755,
             "resolved_1h": 42
           },
           "C": {
             "directional_accuracy_1h": 0.5,
-            "mean_signed_return_bps_1h": 0.6666428571428572,
+            "mean_signed_return_bps_1h": 0.2711714285714286,
             "resolved_1h": 30
           }
         },
-        "captures": 266,
+        "captures": 267,
         "learning_loop": {
           "arms": {
             "A": {
@@ -231,9 +231,9 @@
             },
             "B": {
               "dominant_error": "FOLLOW_THROUGH_FAILURE",
-              "episode_count": 139,
-              "error_recurrence_rate": 0.4625,
-              "hit_rate": 0.42446,
+              "episode_count": 140,
+              "error_recurrence_rate": 0.469136,
+              "hit_rate": 0.421429,
               "lesson_candidate": {
                 "confidence": null,
                 "eligible": false,
@@ -242,9 +242,9 @@
                 "policy_change_proposed": false,
                 "proposed_action": null
               },
-              "mean_r": 0.038995,
+              "mean_r": 0.034203,
               "policy_stability": 1.0,
-              "recent_vs_prior_mean_r_delta": -0.083638
+              "recent_vs_prior_mean_r_delta": 0.016045
             },
             "C": {
               "dominant_error": "FOLLOW_THROUGH_FAILURE",
@@ -330,7 +330,7 @@
           ],
           "cross_arm_writeback": false,
           "decision_influence": false,
-          "episode_count": 365,
+          "episode_count": 366,
           "historical_backfill": false,
           "mode": "PROSPECTIVE_SHARED_LEARNING_LOOP",
           "prospective_only": true,
@@ -340,7 +340,7 @@
       },
       "family": "EURUSD",
       "id": "eurusd-abc-live-shadow",
-      "last_updated": "2026-12-23T12:17:46.419387Z",
+      "last_updated": "2026-12-23T19:19:01.860731Z",
       "max_drawdown": null,
       "minimum_sample": 40,
       "name": "EURUSD A/B/C Live Shadow",
@@ -373,9 +373,9 @@
       "category": "trading",
       "delta_vs_benchmark": null,
       "details": {
-        "brier": 0.248568,
+        "brier": 0.248625,
         "calibration_block_resolved": null,
-        "captures": 301,
+        "captures": 304,
         "challenger": "X-AUTO-07",
         "champion": "X-AUTO-06",
         "discovery_layer": null,
@@ -411,15 +411,15 @@
           ],
           "pivot": "classic_daily_floor_P_R1_R2_R3_S1_S2_S3"
         },
-        "hit_rate": 0.557522,
-        "mean_signed_return_bps": 1.9042,
-        "resolved": 300,
+        "hit_rate": 0.556522,
+        "mean_signed_return_bps": 1.8153,
+        "resolved": 302,
         "rollback": null,
-        "signal_n": 113
+        "signal_n": 115
       },
       "family": "EURUSD",
       "id": "eurusd-x-adaptive-shadow",
-      "last_updated": "2026-12-23T12:25:52.160258Z",
+      "last_updated": "2026-12-23T20:49:45.227113Z",
       "max_drawdown": null,
       "minimum_sample": 30,
       "name": "EURUSD X Adaptive Shadow",
@@ -432,21 +432,21 @@
         "interpretation": "Niższy Brier jest lepszy; liczony na prospektywnie rozstrzygniętych prognozach Championa dla horyzontu 4h.",
         "label": "Brier Championa (4h)",
         "unit": "score",
-        "value": 0.248568
+        "value": 0.248625
       },
       "production_impact": false,
       "purpose": "Szybko kalibrowany EUR/USD shadow challenger ze stałym core technicznym, BRs Belief Core, wersjonowanymi eksperymentalnymi dodatkami i automatycznym rollbackiem do ostatniego Championa.",
-      "sample_count": 195,
+      "sample_count": 197,
       "sample_unit": "resolved_champion_4h_outcomes",
       "source": "data/investments/eurusd_x_public_pl.json",
       "stage": "SHADOW",
-      "started_at": "2026-12-23T12:25:52.160258Z",
+      "started_at": "2026-12-23T20:49:45.227113Z",
       "status": "RUNNING",
       "system_class": "LAB",
       "version": "eurusd-x-v1.0.0"
     }
   ],
-  "generated_at": "2026-12-23T12:25:52.160258Z",
+  "generated_at": "2026-12-23T23:06:42.635222Z",
   "schema_version": "briefrooms-experiment-registry-v1",
   "status_policy": {
     "allowed": [
