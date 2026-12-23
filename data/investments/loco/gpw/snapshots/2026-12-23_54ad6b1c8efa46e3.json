@@ -1,0 +1,1782 @@
+{
+  "schema_version": "gpw-loco-prospective-snapshot-v1",
+  "market": "gpw",
+  "decision_date": "2026-12-23",
+  "producer_decision_at": "2026-12-23T15:55:04+01:00",
+  "captured_at": "2026-12-23T14:55:04Z",
+  "capture_delay_seconds": 0.0,
+  "max_capture_delay_seconds": 1800,
+  "selection_mode": "MANDATORY_DAILY_FINAL",
+  "producer_selected_symbol": "ALE.WA",
+  "producer_selected_score": 69.25,
+  "producer_plan": {
+    "action": "LONG",
+    "symbol": "ALE.WA",
+    "entry_zone": [
+      75.01,
+      75.69
+    ],
+    "stop": 73.1,
+    "target": 78.99,
+    "reward_risk": 1.75,
+    "reference_price": 75.24,
+    "risk_percent": 0.0285
+  },
+  "base_weights": {
+    "catalyst": 25.0,
+    "relative_momentum": 20.0,
+    "volume_liquidity": 15.0,
+    "market_context": 15.0,
+    "risk_reward": 15.0,
+    "historical_expectancy": 10.0
+  },
+  "opening_weight": 0.25,
+  "evaluated_candidate_count": 8,
+  "candidate_errors": {},
+  "ranking_sha256": "37728dddce869a7284a9395db88964e6ee6c5d772f7e0e89c115c1f96545f182",
+  "producer_state_sha256": "4f3e0b95f245cafaf2ce01ae2309dfd08c0a8b5415e9bb6ad78cae302ded99b0",
+  "candidates": [
+    {
+      "symbol": "ALE.WA",
+      "name": "Allegro",
+      "sector": "handel internetowy",
+      "quant_rank": 4,
+      "quant_pre_score": 72.44,
+      "base_scores": {
+        "catalyst": 50.0,
+        "relative_momentum": 58.21,
+        "volume_liquidity": 100.0,
+        "market_context": 59.42,
+        "risk_reward": 90.86,
+        "historical_expectancy": 51.43
+      },
+      "legacy_composite_score": 66.83,
+      "opening_confirmation_score": 88.41,
+      "opening_confirmation": {
+        "engine": "gpw-opening-confirmation-v1",
+        "score": 88.41,
+        "gap": 0.0,
+        "open_return": 0.03281,
+        "intraday_position": 0.98084,
+        "distance_from_high": -0.00066,
+        "components": {
+          "open_return": 64.39,
+          "intraday_position": 98.08,
+          "distance_from_high": 98.34,
+          "gap_quality": 100.0
+        },
+        "component_weights": {
+          "open_return": 0.3,
+          "intraday_position": 0.3,
+          "distance_from_high": 0.2,
+          "gap_quality": 0.2
+        },
+        "observed_at": "2026-12-23T15:40:07+01:00"
+      },
+      "opening_adjusted_score": 72.23,
+      "expected_value_score": 57.34,
+      "expected_value_model": {
+        "engine": "gpw-empirical-ev-v1",
+        "status": "ready",
+        "horizon_sessions": 2,
+        "rr_grid": [
+          1.5,
+          1.75,
+          2.0,
+          2.25,
+          2.5
+        ],
+        "same_bar_policy": "stop_first_conservative",
+        "entry_proxy": "next_session_open",
+        "cost_assumption_percent": 0.38,
+        "role": "empirical_target_and_bounded_reranking_overlay",
+        "analogue_count": 32,
+        "selected_reward_risk": 1.75,
+        "expected_gross_r": 0.3833,
+        "expected_net_r": 0.2569,
+        "conservative_ev_r": 0.2097,
+        "standard_error_r": 0.1349,
+        "effective_sample_size": 31.13,
+        "tp_before_sl_probability": 0.0678,
+        "sl_before_tp_probability": 0.1363,
+        "time_exit_probability": 0.7959,
+        "score": 57.34,
+        "confidence": 1.0,
+        "grid": [
+          {
+            "reward_risk": 1.5,
+            "expected_gross_r": 0.3688,
+            "expected_net_r": 0.2424,
+            "conservative_ev_r": 0.1967,
+            "standard_error_r": 0.1305,
+            "effective_sample_size": 31.13,
+            "tp_before_sl_probability": 0.0967,
+            "sl_before_tp_probability": 0.1363,
+            "time_exit_probability": 0.767
+          },
+          {
+            "reward_risk": 1.75,
+            "expected_gross_r": 0.3833,
+            "expected_net_r": 0.2569,
+            "conservative_ev_r": 0.2097,
+            "standard_error_r": 0.1349,
+            "effective_sample_size": 31.13,
+            "tp_before_sl_probability": 0.0678,
+            "sl_before_tp_probability": 0.1363,
+            "time_exit_probability": 0.7959
+          },
+          {
+            "reward_risk": 2.0,
+            "expected_gross_r": 0.3698,
+            "expected_net_r": 0.2434,
+            "conservative_ev_r": 0.1972,
+            "standard_error_r": 0.132,
+            "effective_sample_size": 31.13,
+            "tp_before_sl_probability": 0.0272,
+            "sl_before_tp_probability": 0.1363,
+            "time_exit_probability": 0.8365
+          },
+          {
+            "reward_risk": 2.25,
+            "expected_gross_r": 0.3663,
+            "expected_net_r": 0.24,
+            "conservative_ev_r": 0.1942,
+            "standard_error_r": 0.1307,
+            "effective_sample_size": 31.13,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.1363,
+            "time_exit_probability": 0.8637
+          },
+          {
+            "reward_risk": 2.5,
+            "expected_gross_r": 0.3663,
+            "expected_net_r": 0.24,
+            "conservative_ev_r": 0.1942,
+            "standard_error_r": 0.1307,
+            "effective_sample_size": 31.13,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.1363,
+            "time_exit_probability": 0.8637
+          }
+        ],
+        "analogue_distance_median": 0.4395
+      },
+      "expected_value_weight": 0.2,
+      "final_score": 69.25,
+      "pre_ev_reward_risk": 1.8,
+      "full_reward_risk": 1.75,
+      "risk_percent": 0.0285,
+      "historical_feature_session": "2026-12-22",
+      "historical_feature_lag_sessions": 0,
+      "execution_data_gate": {
+        "engine": "gpw-data-gates-v1",
+        "status": "accepted",
+        "session": "2026-12-23",
+        "observed_at": "2026-12-23T15:40:07+01:00",
+        "age_minutes": 14.96,
+        "crosscheck_status": "single_source",
+        "provider": "Yahoo"
+      },
+      "market_snapshot": {
+        "provider": "Yahoo",
+        "symbol": "ALE.WA",
+        "date": "2026-12-23",
+        "observed_at": "2026-12-23T15:40:07+01:00",
+        "open": 72.85,
+        "high": 75.29,
+        "low": 72.68,
+        "last": 75.24,
+        "volume": 8732394,
+        "crosscheck": {
+          "available_providers": [
+            "Yahoo"
+          ],
+          "errors": [
+            "Stooq:PublicationError"
+          ],
+          "status": "single_source"
+        },
+        "data_gate": {
+          "engine": "gpw-data-gates-v1",
+          "status": "accepted",
+          "session": "2026-12-23",
+          "observed_at": "2026-12-23T15:40:07+01:00",
+          "age_minutes": 14.96,
+          "crosscheck_status": "single_source",
+          "provider": "Yahoo"
+        },
+        "market_snapshot_id": "mkt-ff5c9372da3e181373f2bc07",
+        "market_snapshot_hash": "ff5c9372da3e181373f2bc07cfeab2d5e1fad9a340142c46a83e91a33abc0fd4",
+        "canonical_market_snapshot": {
+          "snapshot_id": "mkt-ff5c9372da3e181373f2bc07",
+          "snapshot_hash": "ff5c9372da3e181373f2bc07cfeab2d5e1fad9a340142c46a83e91a33abc0fd4",
+          "instrument_id": "equity.pl.ale",
+          "provider": "yahoo",
+          "provider_symbol": "ALE.WA",
+          "source_ref": "https://finance.yahoo.com/quote/ALE.WA",
+          "observed_at": "2026-12-23T14:40:07.000000Z",
+          "received_at": "2026-12-23T14:55:04.664766Z",
+          "created_at": "2026-12-23T14:55:04.664766Z",
+          "market_status": "OPEN",
+          "quote_kind": "INTRADAY_OHLC_LAST",
+          "bid": null,
+          "ask": null,
+          "last": 75.24,
+          "open": 72.85,
+          "high": 75.29,
+          "low": 72.68,
+          "close": null,
+          "volume": 8732394.0,
+          "source_schema": "legacy-opening-snapshot",
+          "contract_version": "briefrooms-market-snapshot-v1"
+        },
+        "canonical_data_quality": {
+          "status": "OK",
+          "decision_status": "ALLOWED",
+          "policy_id": "gpw-daily-execution-market-snapshot-v1",
+          "assessed_at": "2026-12-23T14:55:04.664766Z",
+          "age_seconds": 897.664766,
+          "stale": false,
+          "missing_fields": [],
+          "reasons": [],
+          "timestamp_lineage_valid": true,
+          "contract_version": "briefrooms-market-data-quality-v1"
+        }
+      }
+    },
+    {
+      "symbol": "EUR.WA",
+      "name": "Eurocash",
+      "sector": "handel",
+      "quant_rank": 5,
+      "quant_pre_score": 70.83,
+      "base_scores": {
+        "catalyst": 50.0,
+        "relative_momentum": 89.0,
+        "volume_liquidity": 59.64,
+        "market_context": 57.71,
+        "risk_reward": 82.37,
+        "historical_expectancy": 53.62
+      },
+      "legacy_composite_score": 65.62,
+      "opening_confirmation_score": 98.88,
+      "opening_confirmation": {
+        "engine": "gpw-opening-confirmation-v1",
+        "score": 98.88,
+        "gap": 0.01139,
+        "open_return": 0.01313,
+        "intraday_position": 1.0,
+        "distance_from_high": 0.0,
+        "components": {
+          "open_return": 96.27,
+          "intraday_position": 100.0,
+          "distance_from_high": 100.0,
+          "gap_quality": 100.0
+        },
+        "component_weights": {
+          "open_return": 0.3,
+          "intraday_position": 0.3,
+          "distance_from_high": 0.2,
+          "gap_quality": 0.2
+        },
+        "observed_at": "2026-12-23T15:40:34+01:00"
+      },
+      "opening_adjusted_score": 73.94,
+      "expected_value_score": 47.67,
+      "expected_value_model": {
+        "engine": "gpw-empirical-ev-v1",
+        "status": "ready",
+        "horizon_sessions": 2,
+        "rr_grid": [
+          1.5,
+          1.75,
+          2.0,
+          2.25,
+          2.5
+        ],
+        "same_bar_policy": "stop_first_conservative",
+        "entry_proxy": "next_session_open",
+        "cost_assumption_percent": 0.38,
+        "role": "empirical_target_and_bounded_reranking_overlay",
+        "analogue_count": 32,
+        "selected_reward_risk": 2.0,
+        "expected_gross_r": 0.1002,
+        "expected_net_r": -0.004,
+        "conservative_ev_r": -0.0665,
+        "standard_error_r": 0.1785,
+        "effective_sample_size": 27.17,
+        "tp_before_sl_probability": 0.1392,
+        "sl_before_tp_probability": 0.1182,
+        "time_exit_probability": 0.7426,
+        "score": 47.67,
+        "confidence": 0.9704,
+        "grid": [
+          {
+            "reward_risk": 1.5,
+            "expected_gross_r": 0.041,
+            "expected_net_r": -0.0632,
+            "conservative_ev_r": -0.1176,
+            "standard_error_r": 0.1553,
+            "effective_sample_size": 27.17,
+            "tp_before_sl_probability": 0.1576,
+            "sl_before_tp_probability": 0.1182,
+            "time_exit_probability": 0.7242
+          },
+          {
+            "reward_risk": 1.75,
+            "expected_gross_r": 0.0804,
+            "expected_net_r": -0.0238,
+            "conservative_ev_r": -0.0831,
+            "standard_error_r": 0.1693,
+            "effective_sample_size": 27.17,
+            "tp_before_sl_probability": 0.1576,
+            "sl_before_tp_probability": 0.1182,
+            "time_exit_probability": 0.7242
+          },
+          {
+            "reward_risk": 2.0,
+            "expected_gross_r": 0.1002,
+            "expected_net_r": -0.004,
+            "conservative_ev_r": -0.0665,
+            "standard_error_r": 0.1785,
+            "effective_sample_size": 27.17,
+            "tp_before_sl_probability": 0.1392,
+            "sl_before_tp_probability": 0.1182,
+            "time_exit_probability": 0.7426
+          },
+          {
+            "reward_risk": 2.25,
+            "expected_gross_r": 0.0557,
+            "expected_net_r": -0.0485,
+            "conservative_ev_r": -0.1072,
+            "standard_error_r": 0.1677,
+            "effective_sample_size": 27.17,
+            "tp_before_sl_probability": 0.062,
+            "sl_before_tp_probability": 0.1182,
+            "time_exit_probability": 0.8199
+          },
+          {
+            "reward_risk": 2.5,
+            "expected_gross_r": 0.0273,
+            "expected_net_r": -0.0768,
+            "conservative_ev_r": -0.1312,
+            "standard_error_r": 0.1552,
+            "effective_sample_size": 27.17,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.1182,
+            "time_exit_probability": 0.8818
+          }
+        ],
+        "analogue_distance_median": 0.9507
+      },
+      "expected_value_weight": 0.19408,
+      "final_score": 68.84,
+      "pre_ev_reward_risk": 1.8,
+      "full_reward_risk": 2.0,
+      "risk_percent": 0.036,
+      "historical_feature_session": "2026-12-22",
+      "historical_feature_lag_sessions": 0,
+      "execution_data_gate": {
+        "engine": "gpw-data-gates-v1",
+        "status": "accepted",
+        "session": "2026-12-23",
+        "observed_at": "2026-12-23T15:40:34+01:00",
+        "age_minutes": 14.51,
+        "crosscheck_status": "single_source",
+        "provider": "Yahoo"
+      },
+      "market_snapshot": {
+        "provider": "Yahoo",
+        "symbol": "EUR.WA",
+        "date": "2026-12-23",
+        "observed_at": "2026-12-23T15:40:34+01:00",
+        "open": 5.33,
+        "high": 5.4,
+        "low": 5.19,
+        "last": 5.4,
+        "volume": 2318126,
+        "crosscheck": {
+          "available_providers": [
+            "Yahoo"
+          ],
+          "errors": [
+            "Stooq:PublicationError"
+          ],
+          "status": "single_source"
+        },
+        "data_gate": {
+          "engine": "gpw-data-gates-v1",
+          "status": "accepted",
+          "session": "2026-12-23",
+          "observed_at": "2026-12-23T15:40:34+01:00",
+          "age_minutes": 14.51,
+          "crosscheck_status": "single_source",
+          "provider": "Yahoo"
+        },
+        "market_snapshot_id": "mkt-384f235593a2f02ea9f2a7e5",
+        "market_snapshot_hash": "384f235593a2f02ea9f2a7e55dbb82f9787582171f6eca8ee332ca0d9aed05fc",
+        "canonical_market_snapshot": {
+          "snapshot_id": "mkt-384f235593a2f02ea9f2a7e5",
+          "snapshot_hash": "384f235593a2f02ea9f2a7e55dbb82f9787582171f6eca8ee332ca0d9aed05fc",
+          "instrument_id": "equity.pl.eur",
+          "provider": "yahoo",
+          "provider_symbol": "EUR.WA",
+          "source_ref": "https://finance.yahoo.com/quote/EUR.WA",
+          "observed_at": "2026-12-23T14:40:34.000000Z",
+          "received_at": "2026-12-23T14:55:04.664766Z",
+          "created_at": "2026-12-23T14:55:04.664766Z",
+          "market_status": "OPEN",
+          "quote_kind": "INTRADAY_OHLC_LAST",
+          "bid": null,
+          "ask": null,
+          "last": 5.4,
+          "open": 5.33,
+          "high": 5.4,
+          "low": 5.19,
+          "close": null,
+          "volume": 2318126.0,
+          "source_schema": "legacy-opening-snapshot",
+          "contract_version": "briefrooms-market-snapshot-v1"
+        },
+        "canonical_data_quality": {
+          "status": "OK",
+          "decision_status": "ALLOWED",
+          "policy_id": "gpw-daily-execution-market-snapshot-v1",
+          "assessed_at": "2026-12-23T14:55:04.664766Z",
+          "age_seconds": 870.664766,
+          "stale": false,
+          "missing_fields": [],
+          "reasons": [],
+          "timestamp_lineage_valid": true,
+          "contract_version": "briefrooms-market-data-quality-v1"
+        }
+      }
+    },
+    {
+      "symbol": "ACP.WA",
+      "name": "Asseco Poland",
+      "sector": "technologia",
+      "quant_rank": 7,
+      "quant_pre_score": 70.21,
+      "base_scores": {
+        "catalyst": 50.0,
+        "relative_momentum": 76.0,
+        "volume_liquidity": 81.38,
+        "market_context": 60.53,
+        "risk_reward": 74.49,
+        "historical_expectancy": 50.0
+      },
+      "legacy_composite_score": 65.16,
+      "opening_confirmation_score": 99.6,
+      "opening_confirmation": {
+        "engine": "gpw-opening-confirmation-v1",
+        "score": 99.6,
+        "gap": 0.00428,
+        "open_return": 0.01434,
+        "intraday_position": 1.0,
+        "distance_from_high": 0.0,
+        "components": {
+          "open_return": 98.68,
+          "intraday_position": 100.0,
+          "distance_from_high": 100.0,
+          "gap_quality": 100.0
+        },
+        "component_weights": {
+          "open_return": 0.3,
+          "intraday_position": 0.3,
+          "distance_from_high": 0.2,
+          "gap_quality": 0.2
+        },
+        "observed_at": "2026-12-23T15:40:56+01:00"
+      },
+      "opening_adjusted_score": 73.77,
+      "expected_value_score": 42.66,
+      "expected_value_model": {
+        "engine": "gpw-empirical-ev-v1",
+        "status": "ready",
+        "horizon_sessions": 2,
+        "rr_grid": [
+          1.5,
+          1.75,
+          2.0,
+          2.25,
+          2.5
+        ],
+        "same_bar_policy": "stop_first_conservative",
+        "entry_proxy": "next_session_open",
+        "cost_assumption_percent": 0.38,
+        "role": "empirical_target_and_bounded_reranking_overlay",
+        "analogue_count": 32,
+        "selected_reward_risk": 2.0,
+        "expected_gross_r": -0.0461,
+        "expected_net_r": -0.1508,
+        "conservative_ev_r": -0.2098,
+        "standard_error_r": 0.1687,
+        "effective_sample_size": 30.82,
+        "tp_before_sl_probability": 0.0288,
+        "sl_before_tp_probability": 0.3599,
+        "time_exit_probability": 0.6114,
+        "score": 42.66,
+        "confidence": 1.0,
+        "grid": [
+          {
+            "reward_risk": 1.5,
+            "expected_gross_r": -0.0621,
+            "expected_net_r": -0.1667,
+            "conservative_ev_r": -0.2238,
+            "standard_error_r": 0.1631,
+            "effective_sample_size": 30.82,
+            "tp_before_sl_probability": 0.06,
+            "sl_before_tp_probability": 0.3599,
+            "time_exit_probability": 0.5801
+          },
+          {
+            "reward_risk": 1.75,
+            "expected_gross_r": -0.0533,
+            "expected_net_r": -0.158,
+            "conservative_ev_r": -0.2161,
+            "standard_error_r": 0.166,
+            "effective_sample_size": 30.82,
+            "tp_before_sl_probability": 0.0288,
+            "sl_before_tp_probability": 0.3599,
+            "time_exit_probability": 0.6114
+          },
+          {
+            "reward_risk": 2.0,
+            "expected_gross_r": -0.0461,
+            "expected_net_r": -0.1508,
+            "conservative_ev_r": -0.2098,
+            "standard_error_r": 0.1687,
+            "effective_sample_size": 30.82,
+            "tp_before_sl_probability": 0.0288,
+            "sl_before_tp_probability": 0.3599,
+            "time_exit_probability": 0.6114
+          },
+          {
+            "reward_risk": 2.25,
+            "expected_gross_r": -0.0477,
+            "expected_net_r": -0.1524,
+            "conservative_ev_r": -0.2112,
+            "standard_error_r": 0.1681,
+            "effective_sample_size": 30.82,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.3599,
+            "time_exit_probability": 0.6401
+          },
+          {
+            "reward_risk": 2.5,
+            "expected_gross_r": -0.0477,
+            "expected_net_r": -0.1524,
+            "conservative_ev_r": -0.2112,
+            "standard_error_r": 0.1681,
+            "effective_sample_size": 30.82,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.3599,
+            "time_exit_probability": 0.6401
+          }
+        ],
+        "analogue_distance_median": 0.8798
+      },
+      "expected_value_weight": 0.2,
+      "final_score": 67.55,
+      "pre_ev_reward_risk": 1.8,
+      "full_reward_risk": 2.0,
+      "risk_percent": 0.0429,
+      "historical_feature_session": "2026-12-22",
+      "historical_feature_lag_sessions": 0,
+      "execution_data_gate": {
+        "engine": "gpw-data-gates-v1",
+        "status": "accepted",
+        "session": "2026-12-23",
+        "observed_at": "2026-12-23T15:40:56+01:00",
+        "age_minutes": 14.14,
+        "crosscheck_status": "single_source",
+        "provider": "Yahoo"
+      },
+      "market_snapshot": {
+        "provider": "Yahoo",
+        "symbol": "ACP.WA",
+        "date": "2026-12-23",
+        "observed_at": "2026-12-23T15:40:56+01:00",
+        "open": 258.0,
+        "high": 261.7,
+        "low": 257.5,
+        "last": 261.7,
+        "volume": 174599,
+        "crosscheck": {
+          "available_providers": [
+            "Yahoo"
+          ],
+          "errors": [
+            "Stooq:PublicationError"
+          ],
+          "status": "single_source"
+        },
+        "data_gate": {
+          "engine": "gpw-data-gates-v1",
+          "status": "accepted",
+          "session": "2026-12-23",
+          "observed_at": "2026-12-23T15:40:56+01:00",
+          "age_minutes": 14.14,
+          "crosscheck_status": "single_source",
+          "provider": "Yahoo"
+        },
+        "market_snapshot_id": "mkt-79c23901424bb8736d4bf5fa",
+        "market_snapshot_hash": "79c23901424bb8736d4bf5fa4c9dee2f88198aa4a72908352f325c25ad339648",
+        "canonical_market_snapshot": {
+          "snapshot_id": "mkt-79c23901424bb8736d4bf5fa",
+          "snapshot_hash": "79c23901424bb8736d4bf5fa4c9dee2f88198aa4a72908352f325c25ad339648",
+          "instrument_id": "equity.pl.acp",
+          "provider": "yahoo",
+          "provider_symbol": "ACP.WA",
+          "source_ref": "https://finance.yahoo.com/quote/ACP.WA",
+          "observed_at": "2026-12-23T14:40:56.000000Z",
+          "received_at": "2026-12-23T14:55:04.664766Z",
+          "created_at": "2026-12-23T14:55:04.664766Z",
+          "market_status": "OPEN",
+          "quote_kind": "INTRADAY_OHLC_LAST",
+          "bid": null,
+          "ask": null,
+          "last": 261.7,
+          "open": 258.0,
+          "high": 261.7,
+          "low": 257.5,
+          "close": null,
+          "volume": 174599.0,
+          "source_schema": "legacy-opening-snapshot",
+          "contract_version": "briefrooms-market-snapshot-v1"
+        },
+        "canonical_data_quality": {
+          "status": "OK",
+          "decision_status": "ALLOWED",
+          "policy_id": "gpw-daily-execution-market-snapshot-v1",
+          "assessed_at": "2026-12-23T14:55:04.664766Z",
+          "age_seconds": 848.664766,
+          "stale": false,
+          "missing_fields": [],
+          "reasons": [],
+          "timestamp_lineage_valid": true,
+          "contract_version": "briefrooms-market-data-quality-v1"
+        }
+      }
+    },
+    {
+      "symbol": "PKN.WA",
+      "name": "ORLEN",
+      "sector": "energia",
+      "quant_rank": 1,
+      "quant_pre_score": 77.09,
+      "base_scores": {
+        "catalyst": 50.0,
+        "relative_momentum": 80.29,
+        "volume_liquidity": 100.0,
+        "market_context": 59.04,
+        "risk_reward": 86.0,
+        "historical_expectancy": 50.0
+      },
+      "legacy_composite_score": 70.31,
+      "opening_confirmation_score": 77.69,
+      "opening_confirmation": {
+        "engine": "gpw-opening-confirmation-v1",
+        "score": 77.69,
+        "gap": 0.00402,
+        "open_return": -0.00256,
+        "intraday_position": 0.68478,
+        "distance_from_high": -0.00463,
+        "components": {
+          "open_return": 64.88,
+          "intraday_position": 68.48,
+          "distance_from_high": 88.42,
+          "gap_quality": 100.0
+        },
+        "component_weights": {
+          "open_return": 0.3,
+          "intraday_position": 0.3,
+          "distance_from_high": 0.2,
+          "gap_quality": 0.2
+        },
+        "observed_at": "2026-12-23T15:40:05+01:00"
+      },
+      "opening_adjusted_score": 72.16,
+      "expected_value_score": 37.08,
+      "expected_value_model": {
+        "engine": "gpw-empirical-ev-v1",
+        "status": "ready",
+        "horizon_sessions": 2,
+        "rr_grid": [
+          1.5,
+          1.75,
+          2.0,
+          2.25,
+          2.5
+        ],
+        "same_bar_policy": "stop_first_conservative",
+        "entry_proxy": "next_session_open",
+        "cost_assumption_percent": 0.38,
+        "role": "empirical_target_and_bounded_reranking_overlay",
+        "analogue_count": 32,
+        "selected_reward_risk": 2.0,
+        "expected_gross_r": -0.1906,
+        "expected_net_r": -0.3257,
+        "conservative_ev_r": -0.3691,
+        "standard_error_r": 0.1239,
+        "effective_sample_size": 29.66,
+        "tp_before_sl_probability": 0.0,
+        "sl_before_tp_probability": 0.317,
+        "time_exit_probability": 0.683,
+        "score": 37.08,
+        "confidence": 1.0,
+        "grid": [
+          {
+            "reward_risk": 1.5,
+            "expected_gross_r": -0.2018,
+            "expected_net_r": -0.337,
+            "conservative_ev_r": -0.3782,
+            "standard_error_r": 0.1179,
+            "effective_sample_size": 29.66,
+            "tp_before_sl_probability": 0.025,
+            "sl_before_tp_probability": 0.317,
+            "time_exit_probability": 0.658
+          },
+          {
+            "reward_risk": 1.75,
+            "expected_gross_r": -0.1955,
+            "expected_net_r": -0.3307,
+            "conservative_ev_r": -0.3731,
+            "standard_error_r": 0.1211,
+            "effective_sample_size": 29.66,
+            "tp_before_sl_probability": 0.025,
+            "sl_before_tp_probability": 0.317,
+            "time_exit_probability": 0.658
+          },
+          {
+            "reward_risk": 2.0,
+            "expected_gross_r": -0.1906,
+            "expected_net_r": -0.3257,
+            "conservative_ev_r": -0.3691,
+            "standard_error_r": 0.1239,
+            "effective_sample_size": 29.66,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.317,
+            "time_exit_probability": 0.683
+          },
+          {
+            "reward_risk": 2.25,
+            "expected_gross_r": -0.1906,
+            "expected_net_r": -0.3257,
+            "conservative_ev_r": -0.3691,
+            "standard_error_r": 0.1239,
+            "effective_sample_size": 29.66,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.317,
+            "time_exit_probability": 0.683
+          },
+          {
+            "reward_risk": 2.5,
+            "expected_gross_r": -0.1906,
+            "expected_net_r": -0.3257,
+            "conservative_ev_r": -0.3691,
+            "standard_error_r": 0.1239,
+            "effective_sample_size": 29.66,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.317,
+            "time_exit_probability": 0.683
+          }
+        ],
+        "analogue_distance_median": 0.8206
+      },
+      "expected_value_weight": 0.2,
+      "final_score": 65.14,
+      "pre_ev_reward_risk": 1.8,
+      "full_reward_risk": 2.0,
+      "risk_percent": 0.0328,
+      "historical_feature_session": "2026-12-22",
+      "historical_feature_lag_sessions": 0,
+      "execution_data_gate": {
+        "engine": "gpw-data-gates-v1",
+        "status": "accepted",
+        "session": "2026-12-23",
+        "observed_at": "2026-12-23T15:40:05+01:00",
+        "age_minutes": 14.99,
+        "crosscheck_status": "single_source",
+        "provider": "Yahoo"
+      },
+      "market_snapshot": {
+        "provider": "Yahoo",
+        "symbol": "PKN.WA",
+        "date": "2026-12-23",
+        "observed_at": "2026-12-23T15:40:05+01:00",
+        "open": 125.0,
+        "high": 125.26,
+        "low": 123.42,
+        "last": 124.68,
+        "volume": 1525020,
+        "crosscheck": {
+          "available_providers": [
+            "Yahoo"
+          ],
+          "errors": [
+            "Stooq:PublicationError"
+          ],
+          "status": "single_source"
+        },
+        "data_gate": {
+          "engine": "gpw-data-gates-v1",
+          "status": "accepted",
+          "session": "2026-12-23",
+          "observed_at": "2026-12-23T15:40:05+01:00",
+          "age_minutes": 14.99,
+          "crosscheck_status": "single_source",
+          "provider": "Yahoo"
+        },
+        "market_snapshot_id": "mkt-52bd9d7a833e97ca66e1a132",
+        "market_snapshot_hash": "52bd9d7a833e97ca66e1a132d7eeeff8fb99b103e80f8409545f2b65397bd665",
+        "canonical_market_snapshot": {
+          "snapshot_id": "mkt-52bd9d7a833e97ca66e1a132",
+          "snapshot_hash": "52bd9d7a833e97ca66e1a132d7eeeff8fb99b103e80f8409545f2b65397bd665",
+          "instrument_id": "equity.pl.pkn",
+          "provider": "yahoo",
+          "provider_symbol": "PKN.WA",
+          "source_ref": "https://finance.yahoo.com/quote/PKN.WA",
+          "observed_at": "2026-12-23T14:40:05.000000Z",
+          "received_at": "2026-12-23T14:55:04.664766Z",
+          "created_at": "2026-12-23T14:55:04.664766Z",
+          "market_status": "OPEN",
+          "quote_kind": "INTRADAY_OHLC_LAST",
+          "bid": null,
+          "ask": null,
+          "last": 124.68,
+          "open": 125.0,
+          "high": 125.26,
+          "low": 123.42,
+          "close": null,
+          "volume": 1525020.0,
+          "source_schema": "legacy-opening-snapshot",
+          "contract_version": "briefrooms-market-snapshot-v1"
+        },
+        "canonical_data_quality": {
+          "status": "OK",
+          "decision_status": "ALLOWED",
+          "policy_id": "gpw-daily-execution-market-snapshot-v1",
+          "assessed_at": "2026-12-23T14:55:04.664766Z",
+          "age_seconds": 899.664766,
+          "stale": false,
+          "missing_fields": [],
+          "reasons": [],
+          "timestamp_lineage_valid": true,
+          "contract_version": "briefrooms-market-data-quality-v1"
+        }
+      }
+    },
+    {
+      "symbol": "LWB.WA",
+      "name": "Bogdanka",
+      "sector": "surowce",
+      "quant_rank": 2,
+      "quant_pre_score": 75.55,
+      "base_scores": {
+        "catalyst": 50.0,
+        "relative_momentum": 99.14,
+        "volume_liquidity": 66.21,
+        "market_context": 66.68,
+        "risk_reward": 79.35,
+        "historical_expectancy": 50.0
+      },
+      "legacy_composite_score": 69.16,
+      "opening_confirmation_score": 53.87,
+      "opening_confirmation": {
+        "engine": "gpw-opening-confirmation-v1",
+        "score": 53.87,
+        "gap": 0.0,
+        "open_return": -0.00669,
+        "intraday_position": 0.33333,
+        "distance_from_high": -0.02623,
+        "components": {
+          "open_return": 56.62,
+          "intraday_position": 33.33,
+          "distance_from_high": 34.43,
+          "gap_quality": 100.0
+        },
+        "component_weights": {
+          "open_return": 0.3,
+          "intraday_position": 0.3,
+          "distance_from_high": 0.2,
+          "gap_quality": 0.2
+        },
+        "observed_at": "2026-12-23T15:38:22+01:00"
+      },
+      "opening_adjusted_score": 65.34,
+      "expected_value_score": 48.34,
+      "expected_value_model": {
+        "engine": "gpw-empirical-ev-v1",
+        "status": "ready",
+        "horizon_sessions": 2,
+        "rr_grid": [
+          1.5,
+          1.75,
+          2.0,
+          2.25,
+          2.5
+        ],
+        "same_bar_policy": "stop_first_conservative",
+        "entry_proxy": "next_session_open",
+        "cost_assumption_percent": 0.38,
+        "role": "empirical_target_and_bounded_reranking_overlay",
+        "analogue_count": 32,
+        "selected_reward_risk": 2.0,
+        "expected_gross_r": 0.0953,
+        "expected_net_r": 0.0103,
+        "conservative_ev_r": -0.0475,
+        "standard_error_r": 0.1651,
+        "effective_sample_size": 29.02,
+        "tp_before_sl_probability": 0.1092,
+        "sl_before_tp_probability": 0.2167,
+        "time_exit_probability": 0.6742,
+        "score": 48.34,
+        "confidence": 1.0,
+        "grid": [
+          {
+            "reward_risk": 1.5,
+            "expected_gross_r": 0.0552,
+            "expected_net_r": -0.0298,
+            "conservative_ev_r": -0.0819,
+            "standard_error_r": 0.1489,
+            "effective_sample_size": 29.02,
+            "tp_before_sl_probability": 0.1364,
+            "sl_before_tp_probability": 0.2167,
+            "time_exit_probability": 0.647
+          },
+          {
+            "reward_risk": 1.75,
+            "expected_gross_r": 0.068,
+            "expected_net_r": -0.017,
+            "conservative_ev_r": -0.0711,
+            "standard_error_r": 0.1547,
+            "effective_sample_size": 29.02,
+            "tp_before_sl_probability": 0.1092,
+            "sl_before_tp_probability": 0.2167,
+            "time_exit_probability": 0.6742
+          },
+          {
+            "reward_risk": 2.0,
+            "expected_gross_r": 0.0953,
+            "expected_net_r": 0.0103,
+            "conservative_ev_r": -0.0475,
+            "standard_error_r": 0.1651,
+            "effective_sample_size": 29.02,
+            "tp_before_sl_probability": 0.1092,
+            "sl_before_tp_probability": 0.2167,
+            "time_exit_probability": 0.6742
+          },
+          {
+            "reward_risk": 2.25,
+            "expected_gross_r": 0.0796,
+            "expected_net_r": -0.0054,
+            "conservative_ev_r": -0.063,
+            "standard_error_r": 0.1647,
+            "effective_sample_size": 29.02,
+            "tp_before_sl_probability": 0.0483,
+            "sl_before_tp_probability": 0.2167,
+            "time_exit_probability": 0.735
+          },
+          {
+            "reward_risk": 2.5,
+            "expected_gross_r": 0.0917,
+            "expected_net_r": 0.0067,
+            "conservative_ev_r": -0.0529,
+            "standard_error_r": 0.1704,
+            "effective_sample_size": 29.02,
+            "tp_before_sl_probability": 0.0483,
+            "sl_before_tp_probability": 0.2167,
+            "time_exit_probability": 0.735
+          }
+        ],
+        "analogue_distance_median": 1.965
+      },
+      "expected_value_weight": 0.2,
+      "final_score": 61.94,
+      "pre_ev_reward_risk": 1.8,
+      "full_reward_risk": 2.0,
+      "risk_percent": 0.0386,
+      "historical_feature_session": "2026-12-22",
+      "historical_feature_lag_sessions": 0,
+      "execution_data_gate": {
+        "engine": "gpw-data-gates-v1",
+        "status": "accepted",
+        "session": "2026-12-23",
+        "observed_at": "2026-12-23T15:38:22+01:00",
+        "age_minutes": 16.71,
+        "crosscheck_status": "single_source",
+        "provider": "Yahoo"
+      },
+      "market_snapshot": {
+        "provider": "Yahoo",
+        "symbol": "LWB.WA",
+        "date": "2026-12-23",
+        "observed_at": "2026-12-23T15:38:22+01:00",
+        "open": 29.9,
+        "high": 30.5,
+        "low": 29.3,
+        "last": 29.7,
+        "volume": 225012,
+        "crosscheck": {
+          "available_providers": [
+            "Yahoo"
+          ],
+          "errors": [
+            "Stooq:PublicationError"
+          ],
+          "status": "single_source"
+        },
+        "data_gate": {
+          "engine": "gpw-data-gates-v1",
+          "status": "accepted",
+          "session": "2026-12-23",
+          "observed_at": "2026-12-23T15:38:22+01:00",
+          "age_minutes": 16.71,
+          "crosscheck_status": "single_source",
+          "provider": "Yahoo"
+        },
+        "market_snapshot_id": "mkt-cc63fbb5fc1533eb14830ded",
+        "market_snapshot_hash": "cc63fbb5fc1533eb14830ded226f42b7fa3c22f00f640cc19760271a2a6b7835",
+        "canonical_market_snapshot": {
+          "snapshot_id": "mkt-cc63fbb5fc1533eb14830ded",
+          "snapshot_hash": "cc63fbb5fc1533eb14830ded226f42b7fa3c22f00f640cc19760271a2a6b7835",
+          "instrument_id": "equity.pl.lwb",
+          "provider": "yahoo",
+          "provider_symbol": "LWB.WA",
+          "source_ref": "https://finance.yahoo.com/quote/LWB.WA",
+          "observed_at": "2026-12-23T14:38:22.000000Z",
+          "received_at": "2026-12-23T14:55:04.664766Z",
+          "created_at": "2026-12-23T14:55:04.664766Z",
+          "market_status": "OPEN",
+          "quote_kind": "INTRADAY_OHLC_LAST",
+          "bid": null,
+          "ask": null,
+          "last": 29.7,
+          "open": 29.9,
+          "high": 30.5,
+          "low": 29.3,
+          "close": null,
+          "volume": 225012.0,
+          "source_schema": "legacy-opening-snapshot",
+          "contract_version": "briefrooms-market-snapshot-v1"
+        },
+        "canonical_data_quality": {
+          "status": "OK",
+          "decision_status": "ALLOWED",
+          "policy_id": "gpw-daily-execution-market-snapshot-v1",
+          "assessed_at": "2026-12-23T14:55:04.664766Z",
+          "age_seconds": 1002.664766,
+          "stale": false,
+          "missing_fields": [],
+          "reasons": [],
+          "timestamp_lineage_valid": true,
+          "contract_version": "briefrooms-market-data-quality-v1"
+        }
+      }
+    },
+    {
+      "symbol": "JSW.WA",
+      "name": "JSW",
+      "sector": "surowce",
+      "quant_rank": 3,
+      "quant_pre_score": 73.94,
+      "base_scores": {
+        "catalyst": 50.0,
+        "relative_momentum": 89.21,
+        "volume_liquidity": 72.68,
+        "market_context": 66.68,
+        "risk_reward": 78.05,
+        "historical_expectancy": 50.0
+      },
+      "legacy_composite_score": 67.95,
+      "opening_confirmation_score": 52.81,
+      "opening_confirmation": {
+        "engine": "gpw-opening-confirmation-v1",
+        "score": 52.81,
+        "gap": -0.00572,
+        "open_return": -0.01295,
+        "intraday_position": 0.27273,
+        "distance_from_high": -0.0172,
+        "components": {
+          "open_return": 44.09,
+          "intraday_position": 27.27,
+          "distance_from_high": 57.0,
+          "gap_quality": 100.0
+        },
+        "component_weights": {
+          "open_return": 0.3,
+          "intraday_position": 0.3,
+          "distance_from_high": 0.2,
+          "gap_quality": 0.2
+        },
+        "observed_at": "2026-12-23T15:39:28+01:00"
+      },
+      "opening_adjusted_score": 64.17,
+      "expected_value_score": 49.42,
+      "expected_value_model": {
+        "engine": "gpw-empirical-ev-v1",
+        "status": "ready",
+        "horizon_sessions": 2,
+        "rr_grid": [
+          1.5,
+          1.75,
+          2.0,
+          2.25,
+          2.5
+        ],
+        "same_bar_policy": "stop_first_conservative",
+        "entry_proxy": "next_session_open",
+        "cost_assumption_percent": 0.38,
+        "role": "empirical_target_and_bounded_reranking_overlay",
+        "analogue_count": 32,
+        "selected_reward_risk": 2.25,
+        "expected_gross_r": 0.1341,
+        "expected_net_r": 0.0525,
+        "conservative_ev_r": -0.0165,
+        "standard_error_r": 0.1973,
+        "effective_sample_size": 27.28,
+        "tp_before_sl_probability": 0.1181,
+        "sl_before_tp_probability": 0.3021,
+        "time_exit_probability": 0.5798,
+        "score": 49.42,
+        "confidence": 0.9743,
+        "grid": [
+          {
+            "reward_risk": 1.5,
+            "expected_gross_r": 0.0449,
+            "expected_net_r": -0.0367,
+            "conservative_ev_r": -0.0946,
+            "standard_error_r": 0.1654,
+            "effective_sample_size": 27.28,
+            "tp_before_sl_probability": 0.1419,
+            "sl_before_tp_probability": 0.3021,
+            "time_exit_probability": 0.556
+          },
+          {
+            "reward_risk": 1.75,
+            "expected_gross_r": 0.0751,
+            "expected_net_r": -0.0065,
+            "conservative_ev_r": -0.0679,
+            "standard_error_r": 0.1754,
+            "effective_sample_size": 27.28,
+            "tp_before_sl_probability": 0.1181,
+            "sl_before_tp_probability": 0.3021,
+            "time_exit_probability": 0.5798
+          },
+          {
+            "reward_risk": 2.0,
+            "expected_gross_r": 0.1046,
+            "expected_net_r": 0.023,
+            "conservative_ev_r": -0.0421,
+            "standard_error_r": 0.1861,
+            "effective_sample_size": 27.28,
+            "tp_before_sl_probability": 0.1181,
+            "sl_before_tp_probability": 0.3021,
+            "time_exit_probability": 0.5798
+          },
+          {
+            "reward_risk": 2.25,
+            "expected_gross_r": 0.1341,
+            "expected_net_r": 0.0525,
+            "conservative_ev_r": -0.0165,
+            "standard_error_r": 0.1973,
+            "effective_sample_size": 27.28,
+            "tp_before_sl_probability": 0.1181,
+            "sl_before_tp_probability": 0.3021,
+            "time_exit_probability": 0.5798
+          },
+          {
+            "reward_risk": 2.5,
+            "expected_gross_r": 0.1256,
+            "expected_net_r": 0.044,
+            "conservative_ev_r": -0.0244,
+            "standard_error_r": 0.1955,
+            "effective_sample_size": 27.28,
+            "tp_before_sl_probability": 0.0666,
+            "sl_before_tp_probability": 0.3021,
+            "time_exit_probability": 0.6313
+          }
+        ],
+        "analogue_distance_median": 1.4755
+      },
+      "expected_value_weight": 0.19486,
+      "final_score": 61.3,
+      "pre_ev_reward_risk": 1.8,
+      "full_reward_risk": 2.25,
+      "risk_percent": 0.0398,
+      "historical_feature_session": "2026-12-22",
+      "historical_feature_lag_sessions": 0,
+      "execution_data_gate": {
+        "engine": "gpw-data-gates-v1",
+        "status": "accepted",
+        "session": "2026-12-23",
+        "observed_at": "2026-12-23T15:39:28+01:00",
+        "age_minutes": 15.61,
+        "crosscheck_status": "single_source",
+        "provider": "Yahoo"
+      },
+      "market_snapshot": {
+        "provider": "Yahoo",
+        "symbol": "JSW.WA",
+        "date": "2026-12-23",
+        "observed_at": "2026-12-23T15:39:28+01:00",
+        "open": 27.79,
+        "high": 27.91,
+        "low": 27.25,
+        "last": 27.43,
+        "volume": 1604962,
+        "crosscheck": {
+          "available_providers": [
+            "Yahoo"
+          ],
+          "errors": [
+            "Stooq:PublicationError"
+          ],
+          "status": "single_source"
+        },
+        "data_gate": {
+          "engine": "gpw-data-gates-v1",
+          "status": "accepted",
+          "session": "2026-12-23",
+          "observed_at": "2026-12-23T15:39:28+01:00",
+          "age_minutes": 15.61,
+          "crosscheck_status": "single_source",
+          "provider": "Yahoo"
+        },
+        "market_snapshot_id": "mkt-0505401d66325fe481e9b0ae",
+        "market_snapshot_hash": "0505401d66325fe481e9b0ae5fec20ab031ce93ca8617901c462fa2542a1ef0f",
+        "canonical_market_snapshot": {
+          "snapshot_id": "mkt-0505401d66325fe481e9b0ae",
+          "snapshot_hash": "0505401d66325fe481e9b0ae5fec20ab031ce93ca8617901c462fa2542a1ef0f",
+          "instrument_id": "equity.pl.jsw",
+          "provider": "yahoo",
+          "provider_symbol": "JSW.WA",
+          "source_ref": "https://finance.yahoo.com/quote/JSW.WA",
+          "observed_at": "2026-12-23T14:39:28.000000Z",
+          "received_at": "2026-12-23T14:55:04.664766Z",
+          "created_at": "2026-12-23T14:55:04.664766Z",
+          "market_status": "OPEN",
+          "quote_kind": "INTRADAY_OHLC_LAST",
+          "bid": null,
+          "ask": null,
+          "last": 27.43,
+          "open": 27.79,
+          "high": 27.91,
+          "low": 27.25,
+          "close": null,
+          "volume": 1604962.0,
+          "source_schema": "legacy-opening-snapshot",
+          "contract_version": "briefrooms-market-snapshot-v1"
+        },
+        "canonical_data_quality": {
+          "status": "OK",
+          "decision_status": "ALLOWED",
+          "policy_id": "gpw-daily-execution-market-snapshot-v1",
+          "assessed_at": "2026-12-23T14:55:04.664766Z",
+          "age_seconds": 936.664766,
+          "stale": false,
+          "missing_fields": [],
+          "reasons": [],
+          "timestamp_lineage_valid": true,
+          "contract_version": "briefrooms-market-data-quality-v1"
+        }
+      }
+    },
+    {
+      "symbol": "KGH.WA",
+      "name": "KGHM",
+      "sector": "surowce",
+      "quant_rank": 8,
+      "quant_pre_score": 70.04,
+      "base_scores": {
+        "catalyst": 50.0,
+        "relative_momentum": 52.29,
+        "volume_liquidity": 100.0,
+        "market_context": 66.68,
+        "risk_reward": 80.46,
+        "historical_expectancy": 50.0
+      },
+      "legacy_composite_score": 65.03,
+      "opening_confirmation_score": 65.01,
+      "opening_confirmation": {
+        "engine": "gpw-opening-confirmation-v1",
+        "score": 65.01,
+        "gap": 0.00253,
+        "open_return": -0.00464,
+        "intraday_position": 0.37681,
+        "distance_from_high": -0.00902,
+        "components": {
+          "open_return": 60.73,
+          "intraday_position": 37.68,
+          "distance_from_high": 77.45,
+          "gap_quality": 100.0
+        },
+        "component_weights": {
+          "open_return": 0.3,
+          "intraday_position": 0.3,
+          "distance_from_high": 0.2,
+          "gap_quality": 0.2
+        },
+        "observed_at": "2026-12-23T15:41:01+01:00"
+      },
+      "opening_adjusted_score": 65.03,
+      "expected_value_score": 35.3,
+      "expected_value_model": {
+        "engine": "gpw-empirical-ev-v1",
+        "status": "ready",
+        "horizon_sessions": 2,
+        "rr_grid": [
+          1.5,
+          1.75,
+          2.0,
+          2.25,
+          2.5
+        ],
+        "same_bar_policy": "stop_first_conservative",
+        "entry_proxy": "next_session_open",
+        "cost_assumption_percent": 0.38,
+        "role": "empirical_target_and_bounded_reranking_overlay",
+        "analogue_count": 32,
+        "selected_reward_risk": 1.5,
+        "expected_gross_r": -0.2735,
+        "expected_net_r": -0.3704,
+        "conservative_ev_r": -0.4199,
+        "standard_error_r": 0.1414,
+        "effective_sample_size": 30.21,
+        "tp_before_sl_probability": 0.0722,
+        "sl_before_tp_probability": 0.3476,
+        "time_exit_probability": 0.5802,
+        "score": 35.3,
+        "confidence": 1.0,
+        "grid": [
+          {
+            "reward_risk": 1.5,
+            "expected_gross_r": -0.2735,
+            "expected_net_r": -0.3704,
+            "conservative_ev_r": -0.4199,
+            "standard_error_r": 0.1414,
+            "effective_sample_size": 30.21,
+            "tp_before_sl_probability": 0.0722,
+            "sl_before_tp_probability": 0.3476,
+            "time_exit_probability": 0.5802
+          },
+          {
+            "reward_risk": 1.75,
+            "expected_gross_r": -0.2895,
+            "expected_net_r": -0.3864,
+            "conservative_ev_r": -0.4336,
+            "standard_error_r": 0.1351,
+            "effective_sample_size": 30.21,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.3476,
+            "time_exit_probability": 0.6524
+          },
+          {
+            "reward_risk": 2.0,
+            "expected_gross_r": -0.2895,
+            "expected_net_r": -0.3864,
+            "conservative_ev_r": -0.4336,
+            "standard_error_r": 0.1351,
+            "effective_sample_size": 30.21,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.3476,
+            "time_exit_probability": 0.6524
+          },
+          {
+            "reward_risk": 2.25,
+            "expected_gross_r": -0.2895,
+            "expected_net_r": -0.3864,
+            "conservative_ev_r": -0.4336,
+            "standard_error_r": 0.1351,
+            "effective_sample_size": 30.21,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.3476,
+            "time_exit_probability": 0.6524
+          },
+          {
+            "reward_risk": 2.5,
+            "expected_gross_r": -0.2895,
+            "expected_net_r": -0.3864,
+            "conservative_ev_r": -0.4336,
+            "standard_error_r": 0.1351,
+            "effective_sample_size": 30.21,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.3476,
+            "time_exit_probability": 0.6524
+          }
+        ],
+        "analogue_distance_median": 0.7331
+      },
+      "expected_value_weight": 0.2,
+      "final_score": 59.08,
+      "pre_ev_reward_risk": 1.8,
+      "full_reward_risk": 1.5,
+      "risk_percent": 0.0377,
+      "historical_feature_session": "2026-12-22",
+      "historical_feature_lag_sessions": 0,
+      "execution_data_gate": {
+        "engine": "gpw-data-gates-v1",
+        "status": "accepted",
+        "session": "2026-12-23",
+        "observed_at": "2026-12-23T15:41:01+01:00",
+        "age_minutes": 14.06,
+        "crosscheck_status": "single_source",
+        "provider": "Yahoo"
+      },
+      "market_snapshot": {
+        "provider": "Yahoo",
+        "symbol": "KGH.WA",
+        "date": "2026-12-23",
+        "observed_at": "2026-12-23T15:41:01+01:00",
+        "open": 237.3,
+        "high": 238.35,
+        "low": 234.9,
+        "last": 236.2,
+        "volume": 456158,
+        "crosscheck": {
+          "available_providers": [
+            "Yahoo"
+          ],
+          "errors": [
+            "Stooq:PublicationError"
+          ],
+          "status": "single_source"
+        },
+        "data_gate": {
+          "engine": "gpw-data-gates-v1",
+          "status": "accepted",
+          "session": "2026-12-23",
+          "observed_at": "2026-12-23T15:41:01+01:00",
+          "age_minutes": 14.06,
+          "crosscheck_status": "single_source",
+          "provider": "Yahoo"
+        },
+        "market_snapshot_id": "mkt-631da9192338a2237f1dac4d",
+        "market_snapshot_hash": "631da9192338a2237f1dac4dc17326a8e8a9bcc357e1322838598ac8d985eff9",
+        "canonical_market_snapshot": {
+          "snapshot_id": "mkt-631da9192338a2237f1dac4d",
+          "snapshot_hash": "631da9192338a2237f1dac4dc17326a8e8a9bcc357e1322838598ac8d985eff9",
+          "instrument_id": "equity.pl.kgh",
+          "provider": "yahoo",
+          "provider_symbol": "KGH.WA",
+          "source_ref": "https://finance.yahoo.com/quote/KGH.WA",
+          "observed_at": "2026-12-23T14:41:01.000000Z",
+          "received_at": "2026-12-23T14:55:04.664766Z",
+          "created_at": "2026-12-23T14:55:04.664766Z",
+          "market_status": "OPEN",
+          "quote_kind": "INTRADAY_OHLC_LAST",
+          "bid": null,
+          "ask": null,
+          "last": 236.2,
+          "open": 237.3,
+          "high": 238.35,
+          "low": 234.9,
+          "close": null,
+          "volume": 456158.0,
+          "source_schema": "legacy-opening-snapshot",
+          "contract_version": "briefrooms-market-snapshot-v1"
+        },
+        "canonical_data_quality": {
+          "status": "OK",
+          "decision_status": "ALLOWED",
+          "policy_id": "gpw-daily-execution-market-snapshot-v1",
+          "assessed_at": "2026-12-23T14:55:04.664766Z",
+          "age_seconds": 843.664766,
+          "stale": false,
+          "missing_fields": [],
+          "reasons": [],
+          "timestamp_lineage_valid": true,
+          "contract_version": "briefrooms-market-data-quality-v1"
+        }
+      }
+    },
+    {
+      "symbol": "DOM.WA",
+      "name": "Dom Development",
+      "sector": "deweloperzy",
+      "quant_rank": 6,
+      "quant_pre_score": 70.46,
+      "base_scores": {
+        "catalyst": 50.0,
+        "relative_momentum": 77.21,
+        "volume_liquidity": 61.72,
+        "market_context": 63.13,
+        "risk_reward": 91.17,
+        "historical_expectancy": 50.0
+      },
+      "legacy_composite_score": 65.35,
+      "opening_confirmation_score": 38.23,
+      "opening_confirmation": {
+        "engine": "gpw-opening-confirmation-v1",
+        "score": 38.23,
+        "gap": 0.0,
+        "open_return": -0.01901,
+        "intraday_position": 0.0,
+        "distance_from_high": -0.02273,
+        "components": {
+          "open_return": 31.98,
+          "intraday_position": 0.0,
+          "distance_from_high": 43.18,
+          "gap_quality": 100.0
+        },
+        "component_weights": {
+          "open_return": 0.3,
+          "intraday_position": 0.3,
+          "distance_from_high": 0.2,
+          "gap_quality": 0.2
+        },
+        "observed_at": "2026-12-23T15:38:16+01:00"
+      },
+      "opening_adjusted_score": 58.57,
+      "expected_value_score": 42.67,
+      "expected_value_model": {
+        "engine": "gpw-empirical-ev-v1",
+        "status": "ready",
+        "horizon_sessions": 2,
+        "rr_grid": [
+          1.5,
+          1.75,
+          2.0,
+          2.25,
+          2.5
+        ],
+        "same_bar_policy": "stop_first_conservative",
+        "entry_proxy": "next_session_open",
+        "cost_assumption_percent": 0.38,
+        "role": "empirical_target_and_bounded_reranking_overlay",
+        "analogue_count": 32,
+        "selected_reward_risk": 1.75,
+        "expected_gross_r": -0.0228,
+        "expected_net_r": -0.1567,
+        "conservative_ev_r": -0.2095,
+        "standard_error_r": 0.1508,
+        "effective_sample_size": 30.02,
+        "tp_before_sl_probability": 0.0675,
+        "sl_before_tp_probability": 0.2596,
+        "time_exit_probability": 0.6729,
+        "score": 42.67,
+        "confidence": 1.0,
+        "grid": [
+          {
+            "reward_risk": 1.5,
+            "expected_gross_r": -0.0384,
+            "expected_net_r": -0.1723,
+            "conservative_ev_r": -0.2229,
+            "standard_error_r": 0.1446,
+            "effective_sample_size": 30.02,
+            "tp_before_sl_probability": 0.1305,
+            "sl_before_tp_probability": 0.2596,
+            "time_exit_probability": 0.6099
+          },
+          {
+            "reward_risk": 1.75,
+            "expected_gross_r": -0.0228,
+            "expected_net_r": -0.1567,
+            "conservative_ev_r": -0.2095,
+            "standard_error_r": 0.1508,
+            "effective_sample_size": 30.02,
+            "tp_before_sl_probability": 0.0675,
+            "sl_before_tp_probability": 0.2596,
+            "time_exit_probability": 0.6729
+          },
+          {
+            "reward_risk": 2.0,
+            "expected_gross_r": -0.0226,
+            "expected_net_r": -0.1566,
+            "conservative_ev_r": -0.2096,
+            "standard_error_r": 0.1516,
+            "effective_sample_size": 30.02,
+            "tp_before_sl_probability": 0.0414,
+            "sl_before_tp_probability": 0.2596,
+            "time_exit_probability": 0.699
+          },
+          {
+            "reward_risk": 2.25,
+            "expected_gross_r": -0.0313,
+            "expected_net_r": -0.1653,
+            "conservative_ev_r": -0.217,
+            "standard_error_r": 0.1479,
+            "effective_sample_size": 30.02,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.2596,
+            "time_exit_probability": 0.7404
+          },
+          {
+            "reward_risk": 2.5,
+            "expected_gross_r": -0.0313,
+            "expected_net_r": -0.1653,
+            "conservative_ev_r": -0.217,
+            "standard_error_r": 0.1479,
+            "effective_sample_size": 30.02,
+            "tp_before_sl_probability": 0.0,
+            "sl_before_tp_probability": 0.2596,
+            "time_exit_probability": 0.7404
+          }
+        ],
+        "analogue_distance_median": 0.7443
+      },
+      "expected_value_weight": 0.2,
+      "final_score": 55.39,
+      "pre_ev_reward_risk": 1.8,
+      "full_reward_risk": 1.75,
+      "risk_percent": 0.0282,
+      "historical_feature_session": "2026-12-22",
+      "historical_feature_lag_sessions": 0,
+      "execution_data_gate": {
+        "engine": "gpw-data-gates-v1",
+        "status": "accepted",
+        "session": "2026-12-23",
+        "observed_at": "2026-12-23T15:38:16+01:00",
+        "age_minutes": 16.81,
+        "crosscheck_status": "single_source",
+        "provider": "Yahoo"
+      },
+      "market_snapshot": {
+        "provider": "Yahoo",
+        "symbol": "DOM.WA",
+        "date": "2026-12-23",
+        "observed_at": "2026-12-23T15:38:16+01:00",
+        "open": 263.0,
+        "high": 264.0,
+        "low": 258.0,
+        "last": 258.0,
+        "volume": 16953,
+        "crosscheck": {
+          "available_providers": [
+            "Yahoo"
+          ],
+          "errors": [
+            "Stooq:PublicationError"
+          ],
+          "status": "single_source"
+        },
+        "data_gate": {
+          "engine": "gpw-data-gates-v1",
+          "status": "accepted",
+          "session": "2026-12-23",
+          "observed_at": "2026-12-23T15:38:16+01:00",
+          "age_minutes": 16.81,
+          "crosscheck_status": "single_source",
+          "provider": "Yahoo"
+        },
+        "market_snapshot_id": "mkt-f008e0279d02b689a4eb09e6",
+        "market_snapshot_hash": "f008e0279d02b689a4eb09e6607266b4775a655bc46c1b190b6daa4ce030c550",
+        "canonical_market_snapshot": {
+          "snapshot_id": "mkt-f008e0279d02b689a4eb09e6",
+          "snapshot_hash": "f008e0279d02b689a4eb09e6607266b4775a655bc46c1b190b6daa4ce030c550",
+          "instrument_id": "equity.pl.dom",
+          "provider": "yahoo",
+          "provider_symbol": "DOM.WA",
+          "source_ref": "https://finance.yahoo.com/quote/DOM.WA",
+          "observed_at": "2026-12-23T14:38:16.000000Z",
+          "received_at": "2026-12-23T14:55:04.664766Z",
+          "created_at": "2026-12-23T14:55:04.664766Z",
+          "market_status": "OPEN",
+          "quote_kind": "INTRADAY_OHLC_LAST",
+          "bid": null,
+          "ask": null,
+          "last": 258.0,
+          "open": 263.0,
+          "high": 264.0,
+          "low": 258.0,
+          "close": null,
+          "volume": 16953.0,
+          "source_schema": "legacy-opening-snapshot",
+          "contract_version": "briefrooms-market-snapshot-v1"
+        },
+        "canonical_data_quality": {
+          "status": "OK",
+          "decision_status": "ALLOWED",
+          "policy_id": "gpw-daily-execution-market-snapshot-v1",
+          "assessed_at": "2026-12-23T14:55:04.664766Z",
+          "age_seconds": 1008.664766,
+          "stale": false,
+          "missing_fields": [],
+          "reasons": [],
+          "timestamp_lineage_valid": true,
+          "contract_version": "briefrooms-market-data-quality-v1"
+        }
+      }
+    }
+  ],
+  "supported_components": [
+    "catalyst",
+    "relative_momentum",
+    "volume_liquidity",
+    "market_context",
+    "risk_reward",
+    "historical_expectancy",
+    "opening_confirmation",
+    "expected_value"
+  ],
+  "unsupported_components": {
+    "historical_freshness": "candidate can be stopped before a complete downstream decision state exists",
+    "market_coverage": "market-level hard gate changes whether the decision is allowed at all",
+    "minimum_liquidity": "liquidity-rejected candidates are not prospectively evaluated through opening and EV",
+    "finite_atr_and_price": "invalid geometry has no valid counterfactual trade plan",
+    "execution_freshness": "failed execution quotes do not have a valid frozen execution state",
+    "bounded_published_risk": "risk-rejected candidates are not prospectively evaluated through the complete final selector",
+    "expected_value_history_quality": "EV-unready candidates are not part of the production evaluated set",
+    "independent_review": "mandatory final selector v1 does not use the legacy Gemini reviewer as a ranking component"
+  },
+  "governance": {
+    "prospective_only": true,
+    "historical_backfill": false,
+    "observational_only": true,
+    "decision_influence": false,
+    "ranking_writeback": false,
+    "gate_writeback": false,
+    "production_trade_writeback": false,
+    "automatic_learning_writeback": false,
+    "automatic_promotion": false,
+    "automatic_component_removal": false
+  },
+  "status": "VALIDATED_EQUIVALENT",
+  "validation": {
+    "full_replay_equivalent": true,
+    "symbol_match": true,
+    "score_match": true,
+    "opening_adjusted_match": true,
+    "opening_component_match": true,
+    "expected_value_match": true,
+    "plan_match": true,
+    "full_replay": {
+      "status": "OK",
+      "component": null,
+      "selected_symbol": "ALE.WA",
+      "selected_quant_rank": 4,
+      "legacy_composite_score": 66.83,
+      "opening_adjusted_score": 72.23,
+      "final_score": 69.25,
+      "plan": {
+        "action": "LONG",
+        "symbol": "ALE.WA",
+        "entry_zone": [
+          75.01,
+          75.69
+        ],
+        "stop": 73.1,
+        "target": 78.99,
+        "reward_risk": 1.75,
+        "reference_price": 75.24,
+        "risk_percent": 0.0285,
+        "plan_source": "prospective_loco_replay"
+      },
+      "ranked_symbols": [
+        "ALE.WA",
+        "EUR.WA",
+        "ACP.WA",
+        "PKN.WA",
+        "LWB.WA",
+        "JSW.WA",
+        "KGH.WA",
+        "DOM.WA"
+      ]
+    }
+  },
+  "snapshot_id": "gpw-loco-54ad6b1c8efa46e30129",
+  "persisted_at": "2026-12-23T21:00:31.222419Z",
+  "snapshot_sha256": "f474a920be745c445bd7bb72d35b408b383e0430de57294b2da9f9cc8bc6062c"
+}
