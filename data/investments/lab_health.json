@@ -3,19 +3,24 @@
     "frontend_load_success_is_not_health": true,
     "healthy_means": "all canonical Lab sources valid and fresh, closed-loop invariants satisfied, and latest source workflows successful"
   },
-  "generated_at": "2026-12-24T09:48:34.908210Z",
+  "generated_at": "2026-12-24T16:31:22.892116Z",
   "production_authority": false,
   "read_only": true,
-  "reasons": [],
+  "reasons": [
+    "experiment_registry:stale_source",
+    "experience_store:stale_source"
+  ],
   "schema_version": "briefrooms-lab-health-v1",
   "sources": {
     "experience_store": {
-      "age_hours": 0.961,
+      "age_hours": 7.675,
       "generated_at": "2026-12-24T08:50:54.335944Z",
       "max_age_hours": 6,
       "path": "data/investments/experience_store_public.json",
-      "reasons": [],
-      "state": "HEALTHY",
+      "reasons": [
+        "stale_source"
+      ],
+      "state": "DEGRADED",
       "workflow": "experience-store-public.yml",
       "workflow_status": {
         "conclusion": "success",
@@ -26,12 +31,14 @@
       }
     },
     "experiment_registry": {
-      "age_hours": 6.334,
+      "age_hours": 13.047,
       "generated_at": "2026-12-24T03:28:33.571468Z",
       "max_age_hours": 12,
       "path": "data/investments/experiment_registry.json",
-      "reasons": [],
-      "state": "HEALTHY",
+      "reasons": [
+        "stale_source"
+      ],
+      "state": "DEGRADED",
       "workflow": "experiment-registry.yml",
       "workflow_status": {
         "conclusion": "success",
@@ -42,7 +49,7 @@
       }
     },
     "research_lab": {
-      "age_hours": 18.788,
+      "age_hours": 25.502,
       "generated_at": "2026-12-23T16:01:17+01:00",
       "max_age_hours": 192,
       "path": "data/investments/research_lab_report.json",
@@ -58,5 +65,5 @@
       }
     }
   },
-  "status": "HEALTHY"
+  "status": "DEGRADED"
 }
