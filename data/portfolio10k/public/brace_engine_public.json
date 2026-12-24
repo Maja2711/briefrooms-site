@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-24T20:01:15+00:00",
+  "generated_at": "2026-12-24T20:21:24+00:00",
   "methodology_version": "3.1.0",
   "data_freshness": "unsafe",
   "source_metadata": {
@@ -10,9 +10,9 @@
     "paper_only": true,
     "real_broker_connected": false
   },
-  "controller_status": "PROBATIONARY_CONTROL",
+  "controller_status": "FALLBACK_BASELINE",
   "display_status": "BRACE_PROBATIONARY_PAPER_CONTROL",
-  "portfolio_data_path": "/data/portfolio10k/paper_portfolio.json",
+  "portfolio_data_path": "/data/investments/portfolio_10k.json",
   "analysis_summary": {
     "portfolio_score": 45.5957,
     "portfolio_confidence": 0.785714,
@@ -29,7 +29,7 @@
     "status": "CURRENT",
     "overdue": false,
     "analysis_generated_at": "2026-12-24T02:55:50+00:00",
-    "analysis_age_hours": 11.473,
+    "analysis_age_hours": 17.426,
     "latest_required_slot": "2026-12-23T22:30:00+00:00"
   },
   "position_recommendations": [
@@ -193,21 +193,21 @@
     }
   ],
   "champion": {
-    "methodology_id": "brace-portfolio-engine",
-    "version": "3.1.0",
-    "status": "PROBATIONARY_CONTROL"
+    "methodology_id": "portfolio-10k-baseline",
+    "version": "1.0.0",
+    "status": "ACTIVE_BASELINE"
   },
   "baseline": {
     "methodology_id": "portfolio-10k-baseline",
     "version": "1.0.0",
-    "status": "FALLBACK_BASELINE",
+    "status": "ACTIVE_BASELINE",
     "immutable": true,
     "source_path": "data/portfolio10k/baseline_portfolio.json"
   },
   "challenger": {
     "methodology_id": "brace-portfolio-engine",
     "version": "3.1.0",
-    "status": "PROBATIONARY_CONTROL"
+    "status": "FALLBACK_BASELINE"
   },
   "promotion_progress": {
     "passed": 0,
@@ -250,16 +250,8 @@
   "last_incremental_learning": "2026-12-24T02:55:50+00:00",
   "last_research_run": "2026-12-20T14:55:59+00:00",
   "next_scheduled_analysis": "2026-12-25T02:55:50+00:00",
-  "fallback_reason": null,
+  "fallback_reason": "No status change; promotion gates remain incomplete.",
   "promotion_history": [
-    {
-      "promotion_id": "promotion-bbeae3ed871f0308",
-      "previous_status": "PROBATIONARY_CONTROL",
-      "new_status": "FALLBACK_BASELINE",
-      "evaluated_at": "2026-08-24T07:40:40+00:00",
-      "all_conditions_passed": true,
-      "reason": "Automatic fallback: STALE_DATA"
-    },
     {
       "promotion_id": "promotion-c5181d630eb3e50b",
       "previous_status": "PROBATIONARY_CONTROL",
@@ -347,6 +339,14 @@
       "evaluated_at": "2026-12-24T14:24:12+00:00",
       "all_conditions_passed": true,
       "reason": "Automatic fallback: STALE_DATA"
+    },
+    {
+      "promotion_id": "promotion-feb0b40e03206d26",
+      "previous_status": "PROBATIONARY_CONTROL",
+      "new_status": "FALLBACK_BASELINE",
+      "evaluated_at": "2026-12-24T20:21:24+00:00",
+      "all_conditions_passed": true,
+      "reason": "Automatic fallback: STALE_DATA"
     }
   ],
   "candidates": [
@@ -429,7 +429,7 @@
   },
   "disclaimer_pl": "To autonomiczny eksperyment analityczny i portfel modelowy. Nie jest to rachunek maklerski ani rekomendacja inwestycyjna.",
   "disclaimer_en": "This is an autonomous analytical experiment and a model portfolio. It is not a brokerage account or investment advice.",
-  "content_sha256": "656d2b5e32770daf0accd5835f728d3f0cd083f921c9c6906e7119450b83c78d",
+  "content_sha256": "3c292a5a3afec32c827c821f0e94083c47d1ca2228637bc93c184afc0f69cdde",
   "control_authorization": {
     "schema_version": "brace-control-authorization-v1",
     "enabled": true,
