@@ -51,19 +51,19 @@
       "domain": "/pl/inwestycje/decision-lab.html",
       "domain_label": "BriefRooms LAB",
       "id": "belief-core",
-      "last_conclusion": "skipped",
-      "last_run_at": "2026-12-24T14:28:02Z",
-      "last_run_id": 51604684818,
+      "last_conclusion": "success",
+      "last_run_at": "2026-12-24T14:50:48Z",
+      "last_run_id": 51607769033,
       "name": "Belief Core Live Shadow",
       "observation_label": "forecasty",
       "observations": 40,
       "pipeline": null,
       "provenance": {
-        "artifact_id": "shadow:belief-core:run:51604684818",
+        "artifact_id": "shadow:belief-core:run:51607769033",
         "artifact_type": "shadow_observation",
         "authority": "shadow",
         "belief_ids": [],
-        "created_at": "2026-12-24T14:28:02Z",
+        "created_at": "2026-12-24T14:50:48Z",
         "decision_id": null,
         "domain_provenance": {
           "native_write_time": true,
@@ -75,7 +75,7 @@
         "evidence_ids": [],
         "forecast_id": null,
         "parent_artifact_ids": [],
-        "payload_hash": "881b04a1a92c1caf4810896bba4e15c589cccad8a99e47d6a0de7289538393cc",
+        "payload_hash": "bf0b4fc8141a8a0c277124ddade5b1d2e52a74984a9843204ecbaa27972aee0c",
         "prospective": true,
         "schema_version": "briefrooms-provenance-contract-v1",
         "source_ids": [
@@ -182,27 +182,27 @@
     {
       "challenger": "v1",
       "champion": "Stock Trading v2",
-      "data_at": "2026-12-24T01:26:10+00:00",
+      "data_at": "2026-12-24T14:51:52+00:00",
       "domain": "/pl/inwestycje/stock-trading.html",
       "domain_label": "Stock Trading",
       "id": "stock-v1",
       "last_conclusion": "success",
-      "last_run_at": "2026-12-24T01:26:15Z",
-      "last_run_id": 51481523633,
+      "last_run_at": "2026-12-24T14:51:59Z",
+      "last_run_id": 51607811984,
       "name": "Stock Trading v1 Shadow Challenger",
       "observation_label": "pozycje",
       "observations": 27,
       "pipeline": null,
       "provenance": {
-        "artifact_id": "shadow:stock-v1:run:51481523633",
+        "artifact_id": "shadow:stock-v1:run:51607811984",
         "artifact_type": "shadow_observation",
         "authority": "shadow",
         "belief_ids": [],
-        "created_at": "2026-12-24T01:26:15Z",
+        "created_at": "2026-12-24T14:51:59Z",
         "decision_id": null,
         "domain_provenance": {
           "native_write_time": true,
-          "observatory_status": "IDLE",
+          "observatory_status": "RUNNING",
           "production_authority": false
         },
         "engine_id": "shadow:stock-v1",
@@ -210,7 +210,7 @@
         "evidence_ids": [],
         "forecast_id": null,
         "parent_artifact_ids": [],
-        "payload_hash": "79b19033b6409ff8006984e3236a31879056916bcd05bc5176015c51138ceb8f",
+        "payload_hash": "cf9aea74f0b773e554539b6385c31e2cabf35237a485554d85c9ab200026c724",
         "prospective": true,
         "schema_version": "briefrooms-provenance-contract-v1",
         "source_ids": [
@@ -220,8 +220,8 @@
         "verification_id": null
       },
       "source": "data/investments/stock_trading_v1_shadow_portfolio.json",
-      "status": "IDLE",
-      "status_reason": "ostatni poprawny run ma 13.1h",
+      "status": "RUNNING",
+      "status_reason": "ostatni workflow poprawny",
       "workflow": "stock-trading-v1-shadow.yml"
     },
     {
@@ -365,9 +365,9 @@
       "domain": "/pl/inwestycje/pozycje-tygodniowe.html",
       "domain_label": "Weekly Trading",
       "id": "wes",
-      "last_conclusion": "failure",
-      "last_run_at": "2026-12-24T14:28:06Z",
-      "last_run_id": 51603775491,
+      "last_conclusion": "",
+      "last_run_at": "2026-12-24T14:53:29Z",
+      "last_run_id": 51608726425,
       "name": "WES Incremental Shadow Learning",
       "observation_label": "resolved pairs",
       "observations": 0,
@@ -395,15 +395,15 @@
         "verified_baseline_entries": 0
       },
       "provenance": {
-        "artifact_id": "shadow:wes:run:51603775491",
+        "artifact_id": "shadow:wes:run:51608726425",
         "artifact_type": "shadow_observation",
         "authority": "shadow",
         "belief_ids": [],
-        "created_at": "2026-12-24T14:28:06Z",
+        "created_at": "2026-12-24T14:53:29Z",
         "decision_id": null,
         "domain_provenance": {
           "native_write_time": true,
-          "observatory_status": "ERROR",
+          "observatory_status": "STALE",
           "production_authority": false
         },
         "engine_id": "shadow:wes",
@@ -411,7 +411,7 @@
         "evidence_ids": [],
         "forecast_id": null,
         "parent_artifact_ids": [],
-        "payload_hash": "616b754bd41d971caf4ddd396e1822301e2cd87f0db3179cd79dc5e2fefafd0a",
+        "payload_hash": "55779f310e409f106636207b67ab1d7231e73c75e6f8397ad79698f9dd4e0752",
         "prospective": true,
         "schema_version": "briefrooms-provenance-contract-v1",
         "source_ids": [
@@ -421,8 +421,8 @@
         "verification_id": null
       },
       "source": "data/investments/wes_incremental_alpha_report.json",
-      "status": "ERROR",
-      "status_reason": "ostatni workflow zakończył się: failure",
+      "status": "STALE",
+      "status_reason": "raport WES nie był aktualizowany od ponad 3 godzin lub nie ma daty generacji",
       "workflow": "investments-wes.yml"
     },
     {
@@ -448,7 +448,7 @@
         "decision_id": null,
         "domain_provenance": {
           "native_write_time": true,
-          "observatory_status": "NO DATA",
+          "observatory_status": "IDLE",
           "production_authority": false
         },
         "engine_id": "shadow:fse",
@@ -456,7 +456,7 @@
         "evidence_ids": [],
         "forecast_id": null,
         "parent_artifact_ids": [],
-        "payload_hash": "abebe8f78b60a38f334969f6fdea4a69469d5a13ee98c607f0a6eb85a510cff9",
+        "payload_hash": "fb4911b9064e94c5a93a080f0f14bc4816cce64e03bcb2a2843a1211257bf3da",
         "prospective": true,
         "schema_version": "briefrooms-provenance-contract-v1",
         "source_ids": [
@@ -466,8 +466,8 @@
         "verification_id": null
       },
       "source": "data/investments/fse_public.json",
-      "status": "NO DATA",
-      "status_reason": "workflow działa, ale nie ma jeszcze obserwacji",
+      "status": "IDLE",
+      "status_reason": "ostatni poprawny run ma 3.2h",
       "workflow": "fse-fractal-structure-engine.yml"
     },
     {
@@ -546,7 +546,7 @@
         "evidence_ids": [],
         "forecast_id": null,
         "parent_artifact_ids": [],
-        "payload_hash": "ba477fafbf4ade6a5b3d07cdeb659f2aaa1bf01ee20e1b84f5a09f11299c6d95",
+        "payload_hash": "b9764a0b5c74998b07a9649f3beb64d8e97159064688a7343d7e5da83832dfaf",
         "prospective": true,
         "schema_version": "briefrooms-provenance-contract-v1",
         "source_ids": [
@@ -557,7 +557,7 @@
       },
       "source": "data/investments/fse_discovery_public.json",
       "status": "IDLE",
-      "status_reason": "ostatni poprawny run ma 6.4h",
+      "status_reason": "ostatni poprawny run ma 6.8h",
       "workflow": "fse-autonomous-structure-discovery.yml"
     },
     {
@@ -606,17 +606,17 @@
       "workflow": "hypothesis-shadow-engine-v2.yml"
     }
   ],
-  "generated_at": "2026-12-24T14:32:13.428979Z",
+  "generated_at": "2026-12-24T14:57:31.783839Z",
   "production_authority": false,
   "read_only": true,
   "schema_version": "briefrooms-shadow-engines-public-v1",
   "summary": {
     "COLLECTING": 0,
-    "ERROR": 1,
+    "ERROR": 0,
     "IDLE": 2,
-    "NO DATA": 1,
-    "RUNNING": 8,
-    "STALE": 0,
+    "NO DATA": 0,
+    "RUNNING": 9,
+    "STALE": 1,
     "total": 12
   }
 }
