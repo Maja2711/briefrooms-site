@@ -210,7 +210,7 @@
         "evidence_ids": [],
         "forecast_id": null,
         "parent_artifact_ids": [],
-        "payload_hash": "8e3454e9cb6c4251f8c85b62ba6cba68ed4a7bbb9f845e4460284c9451f3c358",
+        "payload_hash": "2e24235956bc2e870429b37b0fb2513bd95525187b2b4ce705de7ab4c96f3b16",
         "prospective": true,
         "schema_version": "briefrooms-provenance-contract-v1",
         "source_ids": [
@@ -221,7 +221,7 @@
       },
       "source": "data/investments/stock_trading_v1_shadow_portfolio.json",
       "status": "IDLE",
-      "status_reason": "ostatni poprawny run ma 3.7h",
+      "status_reason": "ostatni poprawny run ma 3.9h",
       "workflow": "stock-trading-v1-shadow.yml"
     },
     {
@@ -365,9 +365,9 @@
       "domain": "/pl/inwestycje/pozycje-tygodniowe.html",
       "domain_label": "Weekly Trading",
       "id": "wes",
-      "last_conclusion": "failure",
-      "last_run_at": "2026-12-25T00:12:20Z",
-      "last_run_id": 51690868147,
+      "last_conclusion": "skipped",
+      "last_run_at": "2026-12-25T00:28:42Z",
+      "last_run_id": 51694113711,
       "name": "WES Incremental Shadow Learning",
       "observation_label": "resolved pairs",
       "observations": 0,
@@ -395,15 +395,15 @@
         "verified_baseline_entries": 0
       },
       "provenance": {
-        "artifact_id": "shadow:wes:run:51690868147",
+        "artifact_id": "shadow:wes:run:51694113711",
         "artifact_type": "shadow_observation",
         "authority": "shadow",
         "belief_ids": [],
-        "created_at": "2026-12-25T00:12:20Z",
+        "created_at": "2026-12-25T00:28:42Z",
         "decision_id": null,
         "domain_provenance": {
           "native_write_time": true,
-          "observatory_status": "ERROR",
+          "observatory_status": "STALE",
           "production_authority": false
         },
         "engine_id": "shadow:wes",
@@ -411,7 +411,7 @@
         "evidence_ids": [],
         "forecast_id": null,
         "parent_artifact_ids": [],
-        "payload_hash": "f367eca5778b85187ab39797de591948c376baf526d4a34839f8ad780403f168",
+        "payload_hash": "84e1f75837a4eb4c8b78a199779cfdd7c608bea1dd34aade614643ebc0e395d7",
         "prospective": true,
         "schema_version": "briefrooms-provenance-contract-v1",
         "source_ids": [
@@ -421,8 +421,8 @@
         "verification_id": null
       },
       "source": "data/investments/wes_incremental_alpha_report.json",
-      "status": "ERROR",
-      "status_reason": "ostatni workflow zakończył się: failure",
+      "status": "STALE",
+      "status_reason": "raport WES nie był aktualizowany od ponad 3 godzin lub nie ma daty generacji",
       "workflow": "investments-wes.yml"
     },
     {
@@ -567,19 +567,19 @@
       "domain": "/pl/inwestycje/decision-lab.html",
       "domain_label": "BriefRooms LAB",
       "id": "hypothesis-shadow",
-      "last_conclusion": "success",
-      "last_run_at": "2026-12-25T00:15:13Z",
-      "last_run_id": 51691298419,
+      "last_conclusion": "skipped",
+      "last_run_at": "2026-12-25T00:28:44Z",
+      "last_run_id": 51694119162,
       "name": "Hypothesis Shadow Engine 2.0",
       "observation_label": "forward evidence",
       "observations": 1183,
       "pipeline": null,
       "provenance": {
-        "artifact_id": "shadow:hypothesis-shadow:run:51691298419",
+        "artifact_id": "shadow:hypothesis-shadow:run:51694119162",
         "artifact_type": "shadow_observation",
         "authority": "shadow",
         "belief_ids": [],
-        "created_at": "2026-12-25T00:15:13Z",
+        "created_at": "2026-12-25T00:28:44Z",
         "decision_id": null,
         "domain_provenance": {
           "native_write_time": true,
@@ -591,7 +591,7 @@
         "evidence_ids": [],
         "forecast_id": null,
         "parent_artifact_ids": [],
-        "payload_hash": "e57afd9914b482eff80c19999488f1e675b90b874720d16181bf2cfc895f4baf",
+        "payload_hash": "d28fe15eb1a1cac812938d35cfd1b4d40dcb38141da0644ed8603f0db2390879",
         "prospective": true,
         "schema_version": "briefrooms-provenance-contract-v1",
         "source_ids": [
@@ -606,17 +606,17 @@
       "workflow": "hypothesis-shadow-engine-v2.yml"
     }
   ],
-  "generated_at": "2026-12-25T00:21:52.073359Z",
+  "generated_at": "2026-12-25T00:35:06.830709Z",
   "production_authority": false,
   "read_only": true,
   "schema_version": "briefrooms-shadow-engines-public-v1",
   "summary": {
     "COLLECTING": 0,
-    "ERROR": 1,
+    "ERROR": 0,
     "IDLE": 1,
     "NO DATA": 1,
     "RUNNING": 9,
-    "STALE": 0,
+    "STALE": 1,
     "total": 12
   }
 }
