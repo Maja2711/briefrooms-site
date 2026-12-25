@@ -1,12 +1,12 @@
 {
   "layer_version": "5.9.1-experimental",
-  "checked_at": "2026-12-25T23:04:12+01:00",
+  "checked_at": "2026-12-25T23:05:22+01:00",
   "actions": [
     {
       "instrument_id": "eurusd",
       "action": "block_new_entry",
       "reason": "central_bank_event_risk",
-      "decision_id": "f8ebf4a466e9c33a607e9a615430bc9159df6404e245137193ad7c83d9892d63"
+      "decision_id": "7e183ce19fb13fd8785a5b8dd813ecb86dac200478264e90da149ffd93cdfc12"
     },
     {
       "instrument_id": "sp500_futures",
@@ -17,16 +17,60 @@
     },
     {
       "instrument_id": "btcusd",
-      "action": "no_trade",
-      "reason_codes": [
-        "wes_authorized_strategy_mismatch"
-      ]
+      "action": "wait_for_entry_target",
+      "direction": "short",
+      "target_price": 50966.48880358,
+      "reference_price": 50030.94140625,
+      "order_type": "sell_limit",
+      "expires_at": "2026-12-26T00:05:16+01:00",
+      "overextension_score": 0.28434,
+      "market_entry_diagnostics": {
+        "version": "WES-1.3.1",
+        "scoring_model": "weekly_participation_paper_market_preference",
+        "direction": "short",
+        "daily_score": -1.0,
+        "weekly_score": -59.0,
+        "selected_utility": 4.3091,
+        "confirmations": 1,
+        "ret5_pct": 7.8106,
+        "ret20_pct": 16.3014,
+        "overextension_score": 0.28434,
+        "daily_aligned": false,
+        "weekly_aligned": true,
+        "daily_opposed": false,
+        "weekly_opposed": false,
+        "momentum_aligned": false,
+        "momentum_opposed": true,
+        "primary_score_components": {
+          "weekly": 1.0,
+          "utility": 0.3078,
+          "confirmations": 0.25,
+          "momentum": 0.0
+        },
+        "primary_market_score": 0.5644,
+        "overextension_penalty": 0.0569,
+        "score_before_daily_modifier": 0.5076,
+        "daily_confirmation_modifier": 0.0,
+        "daily_confirmation_state": "neutral_or_unavailable",
+        "daily_modifier_bounds": {
+          "aligned_bonus_max": 0.08,
+          "opposed_penalty_max": 0.1,
+          "strong_opposition_veto_abs_score": 55.0
+        },
+        "market_score": 0.5076,
+        "minimum_market_score": 0.6,
+        "eligible": false,
+        "reasons": [
+          "momentum_opposes_market_entry"
+        ],
+        "participation_policy": "WEEKLY_PAPER_PARTICIPATION_V1"
+      }
     }
   ],
   "status": "completed",
   "eurusd_central_bank_event_risk": {
     "event_id": null,
-    "evaluated_at": "2026-12-25T22:04:12.896265Z",
+    "evaluated_at": "2026-12-25T22:05:22.164924Z",
     "scope": "EURUSD_WEEKLY",
     "position_id": null,
     "action": "BLOCK_NEW_ENTRY",
@@ -438,10 +482,10 @@
       "latest_headline": "Isabel Schnabel: Interview with Frankfurter Allgemeine Zeitung",
       "latest_official_document": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp261217~97b834c192.en.html",
       "speaker_verified": false,
-      "source_age_seconds": 6700.896265,
+      "source_age_seconds": 6770.164924,
       "wire_health": "STALE",
       "producer_wire_health": "PARTIAL",
-      "latest_decision_headline_age_seconds": 140652.896265,
+      "latest_decision_headline_age_seconds": 140722.164924,
       "position_profit_pips": null,
       "current_net_R": null,
       "profit_at_risk_pips": null,
@@ -452,7 +496,7 @@
       "mfe_R": null,
       "remaining_upside_R": null,
       "reward_to_downside": null,
-      "quote_age_seconds": 62.896265,
+      "quote_age_seconds": 12.164924,
       "current_executable_exit_price": null,
       "paper_proxy_price": 1.0704345703125,
       "paper_proxy_uncertain": true,
@@ -505,19 +549,19 @@
       "data_as_of": "2026-12-25T20:12:32Z",
       "first_seen_at": "2026-12-24T07:50:07Z",
       "producer_sha": "a5700d955f0ce08067ce8e148fb18d76b43b2e97",
-      "consumer_sha": "8fb069aa05d68ee669c3b6ded874111ae12a2376",
+      "consumer_sha": "21b6b2e5ac1380ce6934ab1d12e4bacb4a80ab78",
       "snapshot_sha256": "1b5b138dde7b27f1b0574c921971ea5e1be0a697c528c8c1443d3a387a8ae2f5",
       "executed_at": null,
       "execution_price_source": null,
       "execution_authorized": false,
       "latency_breakdown": {
         "source_to_seen_seconds": 3007.0,
-        "snapshot_to_consumer_seconds": 6700.896265,
+        "snapshot_to_consumer_seconds": 6770.164924,
         "decision_to_execution_seconds": null
       },
       "risk_model_sample_sha256": null,
       "consumer_code_sha256": "8534f322c8cd8f5defd1c1ca3fa8dec93f485be401eecaac3c369cc23a9098c1",
-      "immutable_id": "f8ebf4a466e9c33a607e9a615430bc9159df6404e245137193ad7c83d9892d63"
+      "immutable_id": "7e183ce19fb13fd8785a5b8dd813ecb86dac200478264e90da149ffd93cdfc12"
     },
     "decision_mode": "SHADOW",
     "decision": "BLOCK_NEW_ENTRY",
@@ -527,7 +571,7 @@
       "NO_EXECUTABLE_QUOTE",
       "EXECUTION_COSTS_UNKNOWN"
     ],
-    "immutable_id": "f8ebf4a466e9c33a607e9a615430bc9159df6404e245137193ad7c83d9892d63",
+    "immutable_id": "7e183ce19fb13fd8785a5b8dd813ecb86dac200478264e90da149ffd93cdfc12",
     "executed_at": null,
     "execution_price_source": null,
     "execution_authority": false,
@@ -541,12 +585,12 @@
       "exit_price": 1.0706638097763062
     },
     "entry_guard_enabled": true,
-    "consumer_sha": "8fb069aa05d68ee669c3b6ded874111ae12a2376",
+    "consumer_sha": "21b6b2e5ac1380ce6934ab1d12e4bacb4a80ab78",
     "consumer_code_sha256": "f6f2e41ea17d983296cbad4072601d0875443b3eb739e1c98b3e2a384ffad20f",
     "price_watchdog": {
       "instrument_id": "eurusd",
-      "price_observed_at": "2026-12-25T23:03:10+01:00",
-      "price_age_seconds": 62.896265,
+      "price_observed_at": "2026-12-25T23:05:10+01:00",
+      "price_age_seconds": 12.164924,
       "fresh_for_display_mark": true,
       "fresh_for_execution": false,
       "last_known_price": 1.0704345703125,
