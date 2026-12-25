@@ -196,7 +196,7 @@
         "prospective_only": true,
         "no_retroactive_execution": true
       },
-      "next_entry_status": "waiting_for_market_entry",
+      "next_entry_status": "blocked_by_central_bank_event_risk",
       "latest_macro_context": {
         "as_of": "2026-12-24T00:00:00",
         "data_quality": "passed",
@@ -3077,7 +3077,13 @@
       "wes_early_reentry_eligible": true,
       "wes_early_reentry_source_exit_at": "2026-12-21T12:05:00+01:00",
       "wes_early_reentry_source_exit_reason": "wes_eurusd_h1_ma30_structure_exit",
-      "wes_early_reentry_source_risk_status": "closed_by_wes_eurusd_h1_structure"
+      "wes_early_reentry_source_risk_status": "closed_by_wes_eurusd_h1_structure",
+      "entry_block_reason_codes": [
+        "RISK_MODEL_UNCALIBRATED",
+        "RSS_STALE",
+        "NO_EXECUTABLE_QUOTE",
+        "EXECUTION_COSTS_UNKNOWN"
+      ]
     },
     {
       "instrument_id": "sp500_futures",
@@ -6423,6 +6429,6 @@
     "execution_parity_report": "data/investments/weekly_execution_parity_v5.json",
     "immutable_decision_ledger": "data/investments/wes_decision_ledger.json",
     "immutable_decision_ledger_schema": "briefrooms-wes-decision-ledger-v1",
-    "last_checked_at": "2026-12-25T21:11:35+01:00"
+    "last_checked_at": "2026-12-25T21:16:32+01:00"
   }
 }
