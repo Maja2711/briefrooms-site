@@ -134,24 +134,22 @@
       },
       "wes_status": "directional_entry_pending_execution",
       "wes_entry_authorization": {
-        "authorized_at": "2026-12-25T16:13:54+01:00",
-        "expires_at": "2026-12-25T17:13:54+01:00",
-        "authorization_type": "early_close_reentry",
-        "holding_policy": "early_close_reentry_7_calendar_days",
+        "authorized_at": "2026-12-25T17:44:21+01:00",
+        "expires_at": "2026-12-25T18:44:21+01:00",
+        "authorization_type": "live_reauthorization_after_missed_execution_window",
+        "holding_policy": "wes_continuous_7_calendar_days",
         "directional_admission_passed": true,
         "candidate": {
           "direction": "short",
           "strategy_id": "weekly_trend",
           "raw_score": 92.0,
-          "utility": 15.0293,
-          "signal_delta_from_initial": 92.0,
+          "utility": 15.0942,
           "confirmations": 3,
           "confirmation_sources": [
             "daily",
             "macro",
             "weekly"
           ],
-          "entry_class": "early_close_reentry",
           "execution_authority": "champion_execution",
           "directional_admission": {
             "version": "WEEKLY_PAPER_PARTICIPATION_V1",
@@ -183,63 +181,22 @@
               "2026-12-25"
             ],
             "research_context": null
-          },
-          "delta_gate": {
-            "delta": 92.0,
-            "required_delta": 0.0,
-            "passed": true,
-            "absolute_strength_bypass": {
-              "version": "WES-1.3.1",
-              "eligible": false,
-              "raw": 92.0,
-              "required_raw": 0.0,
-              "raw_multiplier": 1.3,
-              "utility": 15.0293,
-              "required_utility": 19.5381,
-              "utility_multiplier": 1.3,
-              "confirmations": 3,
-              "required_confirmations": 0,
-              "confirmation_sources": [
-                "daily",
-                "macro",
-                "weekly"
-              ],
-              "require_daily_weekly_confirmation": true,
-              "reasons": [
-                "utility_below_scaled_absolute_strength"
-              ]
-            },
-            "persistent_plan_reaffirmed": false,
-            "decision_id": null,
-            "decision_payload_hash": null
-          },
-          "h1_bollinger_snapback": {
-            "available": false,
-            "confirmed": false,
-            "pattern": "UNAVAILABLE",
-            "reason": "stale_closed_h1",
-            "period": 30,
-            "deviations": 2.5,
-            "direction_authority": false,
-            "execution_authority": false,
-            "age_minutes": 433.9
-          },
-          "h1_band_entry_conflict": false
+          }
         },
         "required": {
           "allowed": true,
           "raw": 0.0,
-          "utility": 15.0293,
+          "utility": 15.0942,
           "confirmations": 0,
-          "delta": 0.0,
           "profile": "WEEKLY_PAPER_PARTICIPATION_V1",
-          "holding_horizon_days": 7,
-          "learning_threshold_adjustment": 0.0
+          "delta": 0.0
         },
-        "source_exit_at": "2026-12-21T12:05:00+01:00",
-        "source_exit_reason": "wes_eurusd_h1_ma30_structure_exit"
+        "source_exit_at": null,
+        "source_exit_reason": null,
+        "prospective_only": true,
+        "no_retroactive_execution": true
       },
-      "next_entry_status": "blocked_by_central_bank_event_risk",
+      "next_entry_status": "waiting_for_market_entry",
       "latest_macro_context": {
         "as_of": "2026-12-24T00:00:00",
         "data_quality": "passed",
@@ -313,20 +270,20 @@
             "deviations": 2.5,
             "direction_authority": false,
             "execution_authority": false,
-            "age_minutes": 401.61
+            "age_minutes": 524.44
           },
           "reasons": [
             "d1_below_all_ma",
             "h1_above_all_ma_timing"
           ],
-          "evaluated_at": "2026-12-25T15:41:36+01:00",
+          "evaluated_at": "2026-12-25T17:44:26+01:00",
           "governance": "bounded_context_only_no_veto_no_standalone_trade_trigger"
         },
         "rule": "Context is recorded immediately; an open weekly position is changed only by the governed review rules."
       },
       "pending_entry_decision": {
-        "decided_at": "2026-12-25T15:16:30+01:00",
-        "entry_not_before": "2026-12-25T15:16:30+01:00",
+        "decided_at": "2026-12-25T17:44:21+01:00",
+        "entry_not_before": "2026-12-25T17:44:21+01:00",
         "decision": {
           "direction": "short",
           "raw_score": -92.0,
@@ -649,7 +606,7 @@
               }
             },
             "as_of": "2026-12-24T00:00:00",
-            "evaluated_at": "2026-12-25T15:16:30+01:00",
+            "evaluated_at": "2026-12-25T17:44:21+01:00",
             "interpretation": "positive_supports_eurusd_long_negative_supports_eurusd_short",
             "rule": "Oil and US10Y are context inputs, not standalone trade triggers.",
             "ma_structure": {
@@ -712,13 +669,13 @@
                 "deviations": 2.5,
                 "direction_authority": false,
                 "execution_authority": false,
-                "age_minutes": 376.51
+                "age_minutes": 524.36
               },
               "reasons": [
                 "d1_below_all_ma",
                 "h1_above_all_ma_timing"
               ],
-              "evaluated_at": "2026-12-25T15:16:30+01:00",
+              "evaluated_at": "2026-12-25T17:44:21+01:00",
               "governance": "bounded_context_only_no_veto_no_standalone_trade_trigger"
             },
             "belief_core": {
@@ -750,7 +707,7 @@
               "events": [],
               "source": "macro_fast_lane"
             },
-            "spx_continuous_evaluated_at": "2026-12-25T15:16:30.336051+01:00",
+            "spx_continuous_evaluated_at": "2026-12-25T17:44:21.580552+01:00",
             "spx_research_context": null
           },
           "contextual_learning": {
@@ -850,7 +807,7 @@
               }
             }
           },
-          "decided_at": "2026-12-25T15:16:30+01:00",
+          "decided_at": "2026-12-25T17:44:21+01:00",
           "validation_gate": "enabled_for_paper_trading"
         },
         "fresh_signal": {
@@ -954,7 +911,7 @@
             }
           },
           "as_of": "2026-12-24T00:00:00",
-          "evaluated_at": "2026-12-25T15:16:30+01:00",
+          "evaluated_at": "2026-12-25T17:44:21+01:00",
           "interpretation": "positive_supports_eurusd_long_negative_supports_eurusd_short",
           "rule": "Oil and US10Y are context inputs, not standalone trade triggers.",
           "ma_structure": {
@@ -1017,13 +974,13 @@
               "deviations": 2.5,
               "direction_authority": false,
               "execution_authority": false,
-              "age_minutes": 376.51
+              "age_minutes": 524.36
             },
             "reasons": [
               "d1_below_all_ma",
               "h1_above_all_ma_timing"
             ],
-            "evaluated_at": "2026-12-25T15:16:30+01:00",
+            "evaluated_at": "2026-12-25T17:44:21+01:00",
             "governance": "bounded_context_only_no_veto_no_standalone_trade_trigger"
           },
           "belief_core": {
@@ -1055,12 +1012,12 @@
             "events": [],
             "source": "macro_fast_lane"
           },
-          "spx_continuous_evaluated_at": "2026-12-25T15:16:30.336051+01:00",
+          "spx_continuous_evaluated_at": "2026-12-25T17:44:21.580552+01:00",
           "spx_research_context": null
         },
         "entry_price_plan": {
           "version": "WES-1.3.1",
-          "frozen_at": "2026-12-25T15:16:30+01:00",
+          "frozen_at": "2026-12-25T17:44:21+01:00",
           "instrument_id": "eurusd",
           "direction": "short",
           "execution_mode": "market_now",
@@ -1068,8 +1025,8 @@
           "target_price": 1.07380293,
           "reference_price": 1.0715816,
           "reference_source": "fresh_signal.signals.last_close",
-          "entry_not_before": "2026-12-25T15:16:30+01:00",
-          "expires_at": "2026-12-25T16:16:30+01:00",
+          "entry_not_before": "2026-12-25T17:44:21+01:00",
+          "expires_at": "2026-12-25T18:44:21+01:00",
           "execution_bar_interval_minutes": 5,
           "fill_rule": "Verified paper MARKET: fresh post-authorization quote or qualified completed 5m paper proxy; original LIMIT is audit-only.",
           "inputs": {
@@ -1131,25 +1088,25 @@
           "market_entry_reason": "weekly_paper_participation"
         },
         "authorization_basis": {
-          "authorized_at": "2026-12-25T15:16:30+01:00",
+          "authorized_at": "2026-12-25T17:44:21+01:00",
           "strategy_id": "weekly_trend",
           "direction": "short",
           "directional_admission_passed": true
         },
         "rule": "execute_market_now_on_first_fresh_completed_5m_bar_after_decision",
-        "decision_id": "wes-dec-20525fbfa575cd71727914e961c0",
-        "payload_hash": "0ffa1f59825f4e2b8b528c3aabba030f3d40836b4ddb0d9be3e9d1a5b5f96d17",
+        "decision_id": "wes-dec-acbda527259aa6cb334b877b0694",
+        "payload_hash": "b39b0c476e90cc4342f7b972ae3c8816adcac9dadc547b57cfcde351f10faec4",
         "decision_kind": "ENTRY_FREEZE",
         "predecessor_decision_id": null,
-        "ledger_record_hash": "0262b92a6acee78a146c7aeeaaada8f9597cfa9c3a5960be672bcc5ea0185f6a",
+        "ledger_record_hash": "f54334263438e2344b085078f0b41185f7e7387857fa56c75457a77957a3a32d",
         "ledger_schema_version": "briefrooms-wes-decision-ledger-v1",
         "provenance": {
           "schema_version": "briefrooms-provenance-contract-v1",
-          "artifact_id": "wes-dec-20525fbfa575cd71727914e961c0",
+          "artifact_id": "wes-dec-acbda527259aa6cb334b877b0694",
           "artifact_type": "wes_frozen_decision",
           "engine_id": "wes",
           "engine_version": "briefrooms-wes-frozen-decision-v1",
-          "created_at": "2026-12-25T15:16:30+01:00",
+          "created_at": "2026-12-25T17:44:21+01:00",
           "parent_artifact_ids": [],
           "source_ids": [
             "ENTRY_FREEZE",
@@ -1157,23 +1114,23 @@
           ],
           "evidence_ids": [],
           "belief_ids": [],
-          "decision_id": "wes-dec-20525fbfa575cd71727914e961c0",
+          "decision_id": "wes-dec-acbda527259aa6cb334b877b0694",
           "forecast_id": null,
           "verification_id": null,
-          "payload_hash": "b99e125ea5d9725d6f549da32ac77ae3657eced9471782076573348ccb273471",
+          "payload_hash": "96370bbff448ba1848a2d623c6c6b2f7ed163ae31d6439fd0473815a16304eb0",
           "authority": "decision",
           "prospective": true,
           "domain_provenance": {
             "week_id": "2026-W52",
             "instrument_id": "eurusd",
             "decision_kind": "ENTRY_FREEZE",
-            "ledger_payload_hash": "0ffa1f59825f4e2b8b528c3aabba030f3d40836b4ddb0d9be3e9d1a5b5f96d17",
+            "ledger_payload_hash": "b39b0c476e90cc4342f7b972ae3c8816adcac9dadc547b57cfcde351f10faec4",
             "native_write_time": true
           }
         }
       },
-      "current_decision_id": "wes-dec-20525fbfa575cd71727914e961c0",
-      "current_decision_payload_hash": "0ffa1f59825f4e2b8b528c3aabba030f3d40836b4ddb0d9be3e9d1a5b5f96d17",
+      "current_decision_id": "wes-dec-acbda527259aa6cb334b877b0694",
+      "current_decision_payload_hash": "b39b0c476e90cc4342f7b972ae3c8816adcac9dadc547b57cfcde351f10faec4",
       "decision_ledger_schema_version": "briefrooms-wes-decision-ledger-v1",
       "forecast_direction": "short",
       "forecast_score": -68,
@@ -3120,13 +3077,7 @@
       "wes_early_reentry_eligible": true,
       "wes_early_reentry_source_exit_at": "2026-12-21T12:05:00+01:00",
       "wes_early_reentry_source_exit_reason": "wes_eurusd_h1_ma30_structure_exit",
-      "wes_early_reentry_source_risk_status": "closed_by_wes_eurusd_h1_structure",
-      "entry_block_reason_codes": [
-        "RISK_MODEL_UNCALIBRATED",
-        "RSS_STALE",
-        "NO_EXECUTABLE_QUOTE",
-        "EXECUTION_COSTS_UNKNOWN"
-      ]
+      "wes_early_reentry_source_risk_status": "closed_by_wes_eurusd_h1_structure"
     },
     {
       "instrument_id": "sp500_futures",
@@ -6472,6 +6423,6 @@
     "execution_parity_report": "data/investments/weekly_execution_parity_v5.json",
     "immutable_decision_ledger": "data/investments/wes_decision_ledger.json",
     "immutable_decision_ledger_schema": "briefrooms-wes-decision-ledger-v1",
-    "last_checked_at": "2026-12-25T17:41:47+01:00"
+    "last_checked_at": "2026-12-25T17:44:26+01:00"
   }
 }
