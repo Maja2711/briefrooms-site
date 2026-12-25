@@ -216,67 +216,87 @@
           "enabled": true,
           "instrument_id": "eurusd",
           "data_quality": "passed",
-          "score": -1.0,
+          "score": -0.5,
           "score_cap": 4.0,
           "direction": "short",
           "components": {
             "W1": {
               "bar_at": "2026-12-25T00:00:00+01:00",
-              "close": 1.070664,
-              "ma30": 1.130054,
-              "ma60": 1.1492,
-              "ma100": 1.142584,
-              "ma200": 1.111592,
+              "close": 1.070893,
+              "ma30": 1.130062,
+              "ma60": 1.149204,
+              "ma100": 1.142586,
+              "ma200": 1.111593,
               "slow_trend": 1,
               "price_vs_all": -1,
               "nearest_ma": "ma200",
-              "nearest_ma_distance_atr": 3.0969,
+              "nearest_ma_distance_atr": 3.0797,
               "support_hold_long": false,
               "resistance_hold_short": false
             },
             "D1": {
               "bar_at": "2026-12-25T01:00:00+01:00",
-              "close": 1.070664,
-              "ma30": 1.084828,
-              "ma60": 1.102088,
-              "ma100": 1.12297,
-              "ma200": 1.139979,
+              "close": 1.070893,
+              "ma30": 1.084835,
+              "ma60": 1.102092,
+              "ma100": 1.122973,
+              "ma200": 1.13998,
               "slow_trend": -1,
               "price_vs_all": -1,
               "nearest_ma": "ma30",
-              "nearest_ma_distance_atr": 2.1095,
+              "nearest_ma_distance_atr": 2.0765,
               "support_hold_long": false,
               "resistance_hold_short": false
             },
             "H1": {
-              "bar_at": "2026-12-25T04:00:00+01:00",
-              "close": 1.070664,
-              "ma30": 1.069619,
-              "ma60": 1.069297,
-              "ma100": 1.069488,
-              "ma200": 1.070769,
+              "bar_at": "2026-12-25T05:00:00+01:00",
+              "close": 1.070893,
+              "ma30": 1.069714,
+              "ma60": 1.069305,
+              "ma100": 1.069526,
+              "ma200": 1.07075,
               "slow_trend": -1,
-              "price_vs_all": 0,
+              "price_vs_all": 1,
               "nearest_ma": "ma200",
-              "nearest_ma_distance_atr": 0.1365,
+              "nearest_ma_distance_atr": 0.1944,
               "support_hold_long": false,
               "resistance_hold_short": false
             }
           },
           "h1_bollinger_snapback": {
-            "available": false,
+            "available": true,
             "confirmed": false,
-            "pattern": "UNAVAILABLE",
-            "reason": "gapped_recovery_h1",
+            "pattern": "NONE",
+            "reason": "no_verified_fast_outer_band_reentry",
             "period": 30,
             "deviations": 2.5,
+            "source": "WES_EURUSD_YAHOO_COMPLETED_H1",
+            "last_closed_h1": "2026-12-25T04:00:00+00:00",
+            "age_minutes": 36.57,
+            "closed_h1": 1407,
+            "last_h1_close": 1.07066381,
+            "lower": 1.0667378,
+            "upper": 1.07250042,
+            "middle": 1.06961911,
+            "width_pips": 57.626,
             "direction_authority": false,
-            "execution_authority": false
+            "execution_authority": false,
+            "bollinger_dynamics": {
+              "available": false,
+              "policy": "BOLLINGER_DYNAMICS_H1_V1",
+              "regime": "UNAVAILABLE",
+              "direction_authority": false,
+              "execution_authority": false,
+              "period": 30,
+              "deviations": 2.5,
+              "reason": "gapped_recent_h1"
+            }
           },
           "reasons": [
-            "d1_below_all_ma"
+            "d1_below_all_ma",
+            "h1_above_all_ma_timing"
           ],
-          "evaluated_at": "2026-12-25T04:51:54+01:00",
+          "evaluated_at": "2026-12-25T05:36:34+01:00",
           "governance": "bounded_context_only_no_veto_no_standalone_trade_trigger"
         },
         "rule": "Context is recorded immediately; an open weekly position is changed only by the governed review rules."
@@ -6527,6 +6547,6 @@
     "execution_parity_report": "data/investments/weekly_execution_parity_v5.json",
     "immutable_decision_ledger": "data/investments/wes_decision_ledger.json",
     "immutable_decision_ledger_schema": "briefrooms-wes-decision-ledger-v1",
-    "last_checked_at": "2026-12-25T04:51:54+01:00"
+    "last_checked_at": "2026-12-25T05:36:34+01:00"
   }
 }
