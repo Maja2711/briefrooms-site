@@ -38,8 +38,8 @@ class NewsCycleSlaTests(unittest.TestCase):
         def fake_open(request, timeout=15):
             url = request.full_url
             if 'status.json' in url: return Response(json.dumps({'marker': 'expected'}).encode())
-            if 'pl.json' in url: return Response(json.dumps({'marker': 'wrong'}).encode())
-            if 'en.json' in url: return Response(json.dumps({'marker': 'expected'}).encode())
+            if 'pl.json' in url: return Response(json.dumps({'marker': 'wrong', 'home': [{}], 'home_reserve': []}).encode())
+            if 'en.json' in url: return Response(json.dumps({'marker': 'expected', 'home': [{}], 'home_reserve': []}).encode())
             return Response(b'<meta name="briefrooms-live-news-marker" content="expected">')
         with patch('scripts.validate_news_cycle_sla.urlopen', side_effect=fake_open):
             self.assertIn('production_feed_marker_mismatch:pl', verify_production())
@@ -101,6 +101,20 @@ class NewsCycleSlaTests(unittest.TestCase):
         self.assertIn("production_home_empty:pl", reasons)
         self.assertIn("production_home_marker_mismatch:pl", reasons)
         self.assertIn("production_not_at_last_successful_attempt", reasons)
+
+    def test_partial_or_malformed_home_is_not_verified(self):
+        class Response:
+            def __init__(self, data): self.data = data
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return self.data
+        for invalid in ({}, {"home": None, "home_reserve": []}, {"home": [], "home_reserve": "bad"}):
+            def fake_open(request, timeout=15):
+                if ".json" in request.full_url:
+                    return Response(json.dumps({"marker": "expected", **invalid}).encode())
+                return Response(b'<meta name="briefrooms-live-news-marker" content="expected">')
+            with patch("scripts.validate_news_cycle_sla.urlopen", side_effect=fake_open):
+                self.assertIn("production_home_invalid:pl", verify_production())
 
 
 if __name__ == "__main__":

@@ -34,10 +34,10 @@ class RecoveryTests(unittest.TestCase):
     def test_python_compiles(self):
         ast.parse(embedded_code())
 
-    def execute(self, age, *, status="healthy", active=False, cooldown=False, mismatch=False, failed=False, production_mismatch=False, repeated=False, pr=False, missing=False):
+    def execute(self, age, *, status="healthy", active=False, cooldown=False, mismatch=False, failed=False, production_mismatch=False, repeated=False, pr=False, missing=False, empty_home=False, live_empty=False):
         timestamp = (datetime.now(timezone.utc) - timedelta(minutes=age)).isoformat()
         marker = "test-1"
-        data = {"marker": marker, "generated_at": timestamp, "status": status}
+        data = {"marker": marker, "generated_at": timestamp, "status": status, "home": [{}], "home_reserve": []}
         calls = []
         def fake_open(request, timeout):
             url = request.full_url
@@ -59,8 +59,11 @@ class RecoveryTests(unittest.TestCase):
                 self.assertIsNone(request.get_header("Authorization"))
                 if url.endswith(".html") or ".html?" in url:
                     return FakeResponse("<html>briefrooms-live-news-marker "+("old" if production_mismatch else marker)+"</html>")
-                return FakeResponse({"marker": "old" if production_mismatch else marker})
+                return FakeResponse({"marker": "old" if production_mismatch else marker,
+                                     "home": [] if live_empty else [{}], "home_reserve": []})
             payload = dict(data)
+            if empty_home and url.endswith("/en.json"):
+                payload.update(home=[], home_reserve=[])
             if missing and url.endswith("/en.json"):
                 return FakeResponse({})
             if mismatch and url.endswith("/en.json"):
@@ -98,6 +101,10 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(len(self.execute(121, failed=True, repeated=True)), 1)
     def test_missing_repository_data_triggers_recovery(self):
         self.assertEqual(len(self.execute(10, missing=True)), 1)
+    def test_empty_home_without_reserve_gets_bounded_retry(self):
+        self.assertEqual(len(self.execute(10, empty_home=True)), 1)
+        self.assertEqual(len(self.execute(10, live_empty=True)), 1)
+        self.assertEqual(self.execute(10, empty_home=True, cooldown=True), [])
 
 
 if __name__ == "__main__":

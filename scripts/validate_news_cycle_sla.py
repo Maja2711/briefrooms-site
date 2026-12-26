@@ -96,8 +96,8 @@ def verify_production(base_url: str = "https://briefrooms.com", expected_run_id:
             with urlopen(req, timeout=15) as response:
                 return response.read()
         status = json.loads(get("data/news/status.json"))
-        marker = status.get("marker")
-        if not marker:
+        marker = status.get("marker") if isinstance(status, dict) else None
+        if not isinstance(marker, str) or not marker:
             return ["production_marker_missing"]
         reasons = []
         if expected_run_id is not None and not marker.startswith(f"live-news-{expected_run_id}-"):
@@ -106,11 +106,16 @@ def verify_production(base_url: str = "https://briefrooms.com", expected_run_id:
             reasons.append("production_not_at_last_successful_attempt")
         for lang, page in (("pl", "pl/aktualnosci.html"), ("en", "en/news.html")):
             feed = json.loads(get(f"data/news/{lang}.json"))
+            if not isinstance(feed, dict):
+                reasons.append(f"production_feed_invalid:{lang}")
+                continue
             if feed.get("marker") != marker:
                 reasons.append(f"production_feed_marker_mismatch:{lang}")
             # Legitimate editorial underfill remains allowed. A genuinely empty
             # homepage is observable, never repaired by extending story age.
-            if feed.get("home") == [] and feed.get("home_reserve") == []:
+            if not isinstance(feed.get("home"), list) or not isinstance(feed.get("home_reserve"), list):
+                reasons.append(f"production_home_invalid:{lang}")
+            elif feed.get("home") == [] and feed.get("home_reserve") == []:
                 reasons.append(f"production_home_empty:{lang}")
             html = get(page).decode("utf-8", "replace")
             if f'name="briefrooms-live-news-marker" content="{marker}"' not in html:

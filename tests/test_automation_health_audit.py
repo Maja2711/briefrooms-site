@@ -83,6 +83,11 @@ class AutomationHealthAuditTests(unittest.TestCase):
             NOW, NOW - timedelta(minutes=10), None)
         self.assertEqual("failed", result["status"])
         self.assertEqual("1", result["run_id"])
+        component = health.component_status("publish-news.yml",
+            [run(1, NOW - timedelta(minutes=10), conclusion="failure"),
+             run(2, NOW, event="pull_request")], None, None)
+        self.assertEqual("failed", component["status"])
+        self.assertEqual("1", component["run_id"])
 
     def test_irrelevant_skipped_issue_run_does_not_hide_success(self) -> None:
         success_at = NOW - timedelta(hours=1)
