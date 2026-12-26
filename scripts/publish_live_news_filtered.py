@@ -57,7 +57,10 @@ def _translate_pl_ai_text(text: str, max_length: int) -> str:
     if not value or not _looks_english(value):
         return value
     translated = _get_pl_ai_translator()(value, max_length=max_length, truncation=True)
-    return str(translated[0].get("translation_text") or value).strip()
+    result = str(translated[0].get("translation_text") or "").strip()
+    if not result:
+        raise ValueError("Empty PL translation")
+    return result
 
 
 def _localize_pl_ai_story(story: dict[str, Any]) -> dict[str, Any]:
@@ -701,6 +704,8 @@ def select_sections(
         deferred_discipline: list[dict[str, Any]] = []
         deferred_source: list[dict[str, Any]] = []
         forced_topic_carried = 0
+        localized_items: dict[str, dict[str, Any]] = {}
+        localization_failed: set[str] = set()
 
         def try_add(
             story: dict[str, Any],
@@ -775,6 +780,18 @@ def select_sections(
                 if _is_live_sport(story):
                     if entities and entities & live_entities_seen:
                         return "live_duplicate"
+
+            if pl_mode and section_id == "ai-technologia-krypto":
+                if identity in localization_failed:
+                    return "localization_failed"
+                try:
+                    localized_items[identity] = _localize_pl_ai_story(story)
+                except Exception as exc:
+                    # Translation is optional enrichment, never a global publisher dependency.
+                    # Do not publish untranslated or partially translated text as Polish.
+                    localization_failed.add(identity)
+                    print(f"NEWS_LOCALIZATION_FAILED section={section_id} error={type(exc).__name__}")
+                    return "localization_failed"
 
             local_seen.add(identity)
             global_seen.add(identity)
@@ -908,7 +925,7 @@ def select_sections(
 
         selected_items = items
         if pl_mode and section_id == "ai-technologia-krypto":
-            selected_items = [_localize_pl_ai_story(story) for story in selected_items]
+            selected_items = [localized_items[base.normalized_identity(story)] for story in selected_items]
         selected[section_id] = selected_items
         global_selected.extend(selected_items)
         minimum = base.MIN_SECTION
@@ -928,6 +945,8 @@ def select_sections(
             "preferred_source_cap": preferred_source_cap,
             "hard_source_cap": MAX_SOURCE_SHARE,
         }
+        if pl_mode and section_id == "ai-technologia-krypto":
+            section_health["localization_error_count"] = len(localization_failed)
         if sport_mode:
             section_health["tracked_athletes"] = athlete_counts
             section_health["discipline_mix"] = discipline_counts

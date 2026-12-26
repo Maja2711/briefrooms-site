@@ -5,6 +5,12 @@ name: Publish PL and EN News
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/publish_live_news_filtered.py"
+      - "scripts/publish_source_expansion_v3.py"
+      - "tests/test_publish_live_news.py"
+      - ".github/workflows/publish-news.yml"
   schedule:
     - cron: "17 * * * *"
     # Extra publication immediately after Warsaw midnight (CEST/CET).
@@ -60,12 +66,45 @@ permissions:
   contents: write
 
 concurrency:
-  group: news-publication
+  group: ${{ github.event_name == 'pull_request' && format('news-localization-pr-{0}', github.event.pull_request.number) || 'news-publication' }}
   # Keep the active atomic publication running; queue the next trigger.
   cancel-in-progress: false
 
 jobs:
+  validate-localization:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ARGOS_CHUNK_TYPE: MINISBD
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies and verify real EN to PL translation
+        run: |
+          python -m pip install feedparser requests langdetect argostranslate==1.11.0
+          python - <<'PY'
+          from argostranslate import package, translate
+          package.update_package_index()
+          model = next(p for p in package.get_available_packages() if p.from_code == "en" and p.to_code == "pl")
+          package.install_from_path(model.download())
+          source = "The new artificial intelligence model will help doctors."
+          result = translate.translate(source, "en", "pl")
+          assert result.strip() and result.strip() != source, "EN to PL smoke test failed"
+          PY
+      - name: Regression tests
+        run: python -m unittest -v tests.test_publish_live_news tests.test_source_expansion_v3 tests.test_validate_live_news_health
+
   publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    env:
+      ARGOS_CHUNK_TYPE: MINISBD
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -83,10 +122,12 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install feedparser requests argostranslate langdetect
+          python -m pip install feedparser requests langdetect
 
       - name: Install offline EN to PL translation model
+        continue-on-error: true
         run: |
+          python -m pip install argostranslate==1.11.0
           python - <<'PY'
           from argostranslate import package
           package.update_package_index()
@@ -97,7 +138,11 @@ jobs:
           if not candidates:
               raise SystemExit("Argos EN->PL package is unavailable")
           package.install_from_path(candidates[0].download())
-          print("Argos EN->PL model installed")
+          from argostranslate import translate
+          source = "The new artificial intelligence model will help doctors."
+          result = translate.translate(source, "en", "pl")
+          assert result.strip() and result.strip() != source, "EN to PL smoke test failed"
+          print("Argos EN->PL MiniSBD translation verified")
           PY
 
       - name: Validate canonical news pipeline

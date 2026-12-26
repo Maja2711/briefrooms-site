@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pickle
 import unittest
 from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
@@ -373,6 +374,37 @@ class LiveNewsPublisherTests(unittest.TestCase):
         self.assertTrue(localized["title"].startswith("Polski:"))
         self.assertTrue(localized["summary"].startswith("Polski:"))
         self.assertEqual(localized["pl_localization"], "local-argos-en-pl-title-summary-v1")
+
+    def test_pl_ai_translation_failure_does_not_consume_slots(self) -> None:
+        now = datetime(2026, 12, 26, 12, 0, tzinfo=timezone.utc)
+        desk = "ai-technologia-krypto"
+        def story(title, summary, name):
+            return {"title": title, "summary": summary, "source": name,
+                    "link": f"https://example.com/{name}",
+                    "image": f"https://example.com/{name}.jpg",
+                    "published_at": now.isoformat(), "published_at_basis": "source"}
+        broken = story("The new AI model will detect malware", "The model will detect malware.", "broken")
+        native = story("Bitcoin rośnie po decyzji banku", "Polski raport o rynku kryptowalut.", "native")
+        with patch.object(filtered_news, "_looks_english", side_effect=lambda text: text.startswith("The")), \
+             patch.object(filtered_news, "_get_pl_ai_translator", side_effect=pickle.UnpicklingError("checkpoint")):
+            selected, health = filtered_news.select_sections(
+                [("polityka", "Polityka", []), (desk, "AI", [])],
+                {desk: [broken, native]}, {"sections": {}}, now)
+        self.assertEqual(selected[desk], [native])
+        self.assertEqual(health[desk]["localization_error_count"], 1)
+        self.assertEqual(health[desk]["source_mix"], {"native": 1})
+        self.assertEqual(health[desk]["fresh_count"], 1)
+
+    def test_pl_ai_summary_failure_is_atomic(self) -> None:
+        story = {"title": "The AI model", "summary": "The model helps clinicians."}
+        translator = unittest.mock.Mock(side_effect=[
+            [{"translation_text": "Model AI"}], pickle.UnpicklingError("checkpoint")
+        ])
+        with patch.object(filtered_news, "_looks_english", return_value=True), \
+             patch.object(filtered_news, "_get_pl_ai_translator", return_value=translator):
+            with self.assertRaises(pickle.UnpicklingError):
+                filtered_news._localize_pl_ai_story(story)
+        self.assertEqual(story, {"title": "The AI model", "summary": "The model helps clinicians."})
 
     def test_parse_entry_time_uses_feed_timestamp(self) -> None:
         entry = SimpleNamespace(published_parsed=(2026, 8, 3, 6, 30, 0, 0, 0, 0))
