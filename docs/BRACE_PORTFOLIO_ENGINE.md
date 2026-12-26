@@ -2,8 +2,10 @@
 
 ## Production state
 
-The current paper-control state is `PROBATIONARY_CONTROL`. BRACE controls a
-separate model portfolio only; it has no real-broker credentials or order path.
+The authorized paper-control mode is `PROBATIONARY_CONTROL`. Effective runtime
+state is read from the methodology registry; a governed `FALLBACK_BASELINE`
+returns control to the immutable baseline. BRACE controls a separate model
+portfolio only; it has no real-broker credentials or order path.
 
 The original pre-control Portfolio 10K state is preserved separately as an
 immutable benchmark. It is not the same file as the BRACE-controlled public
@@ -39,7 +41,11 @@ from validation.
 
 Fallback preserves every BRACE decision and paper transaction. It stops new
 BRACE decisions, restores the baseline as champion and leaves BRACE available
-for a later full revalidation.
+for a later full revalidation. Architecture reconciliation accepts this safe
+state only when the immutable baseline is champion, BRACE paper control is
+inactive, paper-only owner authorization is intact, and the latest BRACE
+promotion-history transition records a supported safety trigger. This check is
+read-only; it does not reactivate BRACE or change any promotion gate.
 
 ## Runtime separation
 
