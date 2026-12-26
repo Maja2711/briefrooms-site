@@ -395,6 +395,14 @@ class LiveNewsPublisherTests(unittest.TestCase):
         self.assertEqual(health[desk]["source_mix"], {"native": 1})
         self.assertEqual(health[desk]["fresh_count"], 1)
 
+    def test_pl_ai_rejects_unchanged_english(self) -> None:
+        text = "The new AI model will detect malware"
+        with patch.object(filtered_news, "_looks_english", return_value=True), \
+             patch.object(filtered_news, "_get_pl_ai_translator",
+                          return_value=lambda text, **kwargs: [{"translation_text": text}]):
+            with self.assertRaises(ValueError):
+                filtered_news._translate_pl_ai_text(text, 128)
+
     def test_pl_ai_summary_failure_is_atomic(self) -> None:
         story = {"title": "The AI model", "summary": "The model helps clinicians."}
         translator = unittest.mock.Mock(side_effect=[

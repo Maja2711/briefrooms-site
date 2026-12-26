@@ -58,8 +58,8 @@ def _translate_pl_ai_text(text: str, max_length: int) -> str:
         return value
     translated = _get_pl_ai_translator()(value, max_length=max_length, truncation=True)
     result = str(translated[0].get("translation_text") or "").strip()
-    if not result:
-        raise ValueError("Empty PL translation")
+    if not result or result.casefold() == value.casefold():
+        raise ValueError("Empty or unchanged PL translation")
     return result
 
 
