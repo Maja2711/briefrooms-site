@@ -26,6 +26,9 @@ jobs:
       - name: Validate architecture bootstrap
         run: python3 scripts/validate_architecture_bootstrap.py
 
+      - name: Test BRACE safe fallback architecture contract
+        run: python3 -m unittest tests.test_brace_controller_contract -v
+
       - name: Validate Architecture Reconciliation 1.21
         run: python3 scripts/validate_architecture_reconciliation.py --research-ref origin/stock-trading-v2
 

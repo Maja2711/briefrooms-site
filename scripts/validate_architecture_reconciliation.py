@@ -13,6 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from validate_brace_controller_contract import validate_brace_controller
+
 ROOT = Path(__file__).resolve().parents[1]
 errors: list[str] = []
 
@@ -87,8 +89,12 @@ if stock_state.get("phase") != "FULL":
     errors.append(f"Stock Trading v2 phase is not FULL: {stock_state.get('phase')}")
 if stock_state.get("champion_engine") != "v2":
     errors.append("Stock Trading v2 Champion runtime is not v2")
-if brace_registry.get("controller_state") != "PROBATIONARY_CONTROL":
-    errors.append(f"BRACE controller state drift: {brace_registry.get('controller_state')}")
+brace_history = load_json("data/portfolio10k/promotion_history.json")
+brace_authorization = load_json("data/portfolio10k/control_authorization.json")
+brace_errors = validate_brace_controller(brace_registry, brace_history, brace_authorization)
+errors.extend(brace_errors)
+if brace_registry.get("controller_state") == "FALLBACK_BASELINE" and not brace_errors:
+    print("BRACE: governed FALLBACK_BASELINE verified; paper control remains disabled.")
 if weekly_policy.get("mandatory_monday_position") is not False:
     errors.append("WES mandatory_monday_position must remain false")
 if weekly_policy.get("continuous_position_required") is not False:

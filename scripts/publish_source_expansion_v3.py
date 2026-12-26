@@ -737,7 +737,14 @@ def build_language(lang: str, config: Any, marker: str, now: Any) -> dict[str, A
         for item in sections_health.values()
         if isinstance(item, dict)
     )
-    if not non_wire_required and no_carry:
+    localization_errors = sum(
+        int(item.get("localization_error_count") or 0)
+        for item in sections_health.values() if isinstance(item, dict)
+    )
+    health["localization_error_count"] = localization_errors
+    if localization_errors:
+        health["status"] = "degraded"
+    elif not non_wire_required and no_carry:
         health["status"] = "ok"
 
     expansion_status = "degraded" if wire_errors else "active"
