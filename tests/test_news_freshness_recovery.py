@@ -34,7 +34,7 @@ class RecoveryTests(unittest.TestCase):
     def test_python_compiles(self):
         ast.parse(embedded_code())
 
-    def execute(self, age, *, status="healthy", active=False, cooldown=False, mismatch=False, failed=False, production_mismatch=False, repeated=False, pr=False, missing=False, empty_home=False, live_empty=False):
+    def execute(self, age, *, status="healthy", active=False, cooldown=False, mismatch=False, failed=False, production_mismatch=False, repeated=False, pr=False, missing=False, empty_home=False, live_empty=False, live_invalid=False, status_mismatch=False):
         timestamp = (datetime.now(timezone.utc) - timedelta(minutes=age)).isoformat()
         marker = "test-1"
         data = {"marker": marker, "generated_at": timestamp, "status": status, "home": [{}], "home_reserve": []}
@@ -58,8 +58,10 @@ class RecoveryTests(unittest.TestCase):
             if "briefrooms.com" in url:
                 self.assertIsNone(request.get_header("Authorization"))
                 if url.endswith(".html") or ".html?" in url:
-                    return FakeResponse("<html>briefrooms-live-news-marker "+("old" if production_mismatch else marker)+"</html>")
-                return FakeResponse({"marker": "old" if production_mismatch else marker,
+                    return FakeResponse('<meta name="briefrooms-live-news-marker" content="'+("old" if production_mismatch else marker)+'">')
+                if live_invalid and "en.json" in url:
+                    return FakeResponse([])
+                return FakeResponse({"marker": "old" if production_mismatch or (status_mismatch and "status.json" in url) else marker,
                                      "home": [] if live_empty else [{}], "home_reserve": []})
             payload = dict(data)
             if empty_home and url.endswith("/en.json"):
@@ -105,6 +107,9 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(len(self.execute(10, empty_home=True)), 1)
         self.assertEqual(len(self.execute(10, live_empty=True)), 1)
         self.assertEqual(self.execute(10, empty_home=True, cooldown=True), [])
+    def test_invalid_public_feed_and_status_mismatch_trigger_recovery(self):
+        self.assertEqual(len(self.execute(10, live_invalid=True)), 1)
+        self.assertEqual(len(self.execute(10, status_mismatch=True)), 1)
 
 
 if __name__ == "__main__":

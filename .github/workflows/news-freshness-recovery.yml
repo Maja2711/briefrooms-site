@@ -74,8 +74,16 @@ jobs:
               stale = True
           if not stale:
               try:
+                  live_status = get('https://briefrooms.com/data/news/status.json?recovery_check='+str(int(datetime.now(timezone.utc).timestamp())))
+                  if not isinstance(live_status, dict) or live_status.get('marker') != marker:
+                      print('::warning::Production status mismatch')
+                      stale = True
                   for lang, page in (('pl', 'pl/aktualnosci.html'), ('en', 'en/news.html')):
                       live = get('https://briefrooms.com/data/news/'+lang+'.json?recovery_check='+str(int(datetime.now(timezone.utc).timestamp())))
+                      if not isinstance(live, dict):
+                          print('::warning::Invalid production feed')
+                          stale = True
+                          continue
                       if live.get('marker') != marker:
                           print('::warning::Production JSON mismatch')
                           stale = True
@@ -87,10 +95,18 @@ jobs:
                           req = urllib.request.Request('https://briefrooms.com/'+html_page+'?recovery_check='+str(int(datetime.now(timezone.utc).timestamp())), headers={'User-Agent':'BriefRooms-news-recovery','Cache-Control':'no-cache'})
                           with urllib.request.urlopen(req, timeout=15) as response:
                               html = response.read().decode('utf-8')
-                          if marker not in html:
+                          if f'name="briefrooms-live-news-marker" content="{marker}"' not in html:
                               print('::warning::Production HTML mismatch')
                               stale = True
-              except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+              except urllib.error.HTTPError as exc:
+                  if exc.code != 404:
+                      raise
+                  print('::warning::Production publication missing; recovery required')
+                  stale = True
+              except ValueError:
+                  print('::warning::Malformed production publication; recovery required')
+                  stale = True
+              except (urllib.error.URLError, TimeoutError) as exc:
                   print('::error::Production check unavailable: '+str(exc))
                   raise SystemExit(1)
           if not stale:
