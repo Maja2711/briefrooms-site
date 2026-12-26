@@ -241,6 +241,9 @@ def build_domain_status(
 ) -> dict[str, Any]:
     previous = previous or {}
     relevant_runs = health_relevant_runs(runs)
+    if domain.key == "news_pl_en":
+        relevant_runs = [run for run in relevant_runs if run.get("head_branch") == "main"
+                         and run.get("event") in ("schedule", "workflow_dispatch", "push")]
     current = latest_run(relevant_runs)
     success = latest_success(relevant_runs)
     threshold = effective_stale_minutes(domain, now)

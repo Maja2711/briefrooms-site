@@ -1,10 +1,19 @@
 name: News Publication SLA Watchdog
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Publish PL and EN News"]
+    types: [completed]
+    branches: [main]
   pull_request:
     paths:
       - '.github/workflows/news-publication-sla-watchdog.yml'
       - '.github/workflows/publish-news.yml'
+      - '.github/workflows/news-freshness-recovery.yml'
+      - '.github/workflows/automation-health-audit.yml'
+      - 'scripts/automation_health_audit.py'
+      - 'tests/test_automation_health_audit.py'
+      - 'tests/test_news_freshness_recovery.py'
       - 'tests/test_news_publication_reliability.py'
       - 'scripts/news_publication_incident.py'
       - 'scripts/validate_news_cycle_sla.py'
@@ -12,29 +21,37 @@ on:
       - 'tests/test_news_publication_reliability.py'
   schedule:
     - cron: "43 * * * *"
+    - cron: "13,28,58 * * * *"
 permissions:
   contents: read
-  issues: write
 jobs:
   regression:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Install regression dependencies
         run: python -m pip install feedparser requests argostranslate langdetect
       - name: Test watchdog failure paths and publisher concurrency
-        run: python -m unittest -v tests.test_news_publication_reliability tests.test_news_publication_incident tests.test_news_cycle_sla
+        run: python -m unittest -v tests.test_news_publication_reliability tests.test_news_publication_incident tests.test_news_cycle_sla tests.test_news_freshness_recovery tests.test_automation_health_audit
   check:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && contains(fromJSON('["schedule","workflow_dispatch","push"]'), github.event.workflow_run.event)))
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    concurrency:
+      group: news-publication-sla-runtime
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Install watchdog dependencies
-        run: python -m pip install feedparser requests argostranslate langdetect
+          persist-credentials: false
       - name: Verify completed publisher cycles (90-minute SLA)
         id: health
         env:
@@ -51,3 +68,9 @@ jobs:
       - name: Mark SLA breach as failed
         if: steps.health.outcome == 'failure'
         run: exit 1
+      - name: Close resolved cycle incident after verified production
+        if: steps.health.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python scripts/news_publication_incident.py --report /tmp/news-publication-sla.json --resolve

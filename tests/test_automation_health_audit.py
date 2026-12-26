@@ -21,6 +21,7 @@ def run(
 ) -> dict:
     return {
         "id": run_id,
+        "head_branch": "main",
         "status": status,
         "conclusion": conclusion,
         "event": event,
@@ -74,6 +75,14 @@ class AutomationHealthAuditTests(unittest.TestCase):
         self.assertEqual("failed", result["status"])
         self.assertEqual(health.isoformat(failure_at), result["last_attempt_at"])
         self.assertEqual(health.isoformat(success_at), result["last_success_at"])
+
+    def test_news_pr_success_does_not_mask_failed_production(self):
+        result = health.build_domain_status(
+            self.domain, [run(1, NOW - timedelta(minutes=10), conclusion="failure"),
+                          run(2, NOW, event="pull_request")],
+            NOW, NOW - timedelta(minutes=10), None)
+        self.assertEqual("failed", result["status"])
+        self.assertEqual("1", result["run_id"])
 
     def test_irrelevant_skipped_issue_run_does_not_hide_success(self) -> None:
         success_at = NOW - timedelta(hours=1)

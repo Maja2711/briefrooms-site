@@ -34,7 +34,7 @@ class RecoveryTests(unittest.TestCase):
     def test_python_compiles(self):
         ast.parse(embedded_code())
 
-    def execute(self, age, *, status="healthy", active=False, cooldown=False, mismatch=False, failed=False, production_mismatch=False):
+    def execute(self, age, *, status="healthy", active=False, cooldown=False, mismatch=False, failed=False, production_mismatch=False, repeated=False, pr=False, missing=False):
         timestamp = (datetime.now(timezone.utc) - timedelta(minutes=age)).isoformat()
         marker = "test-1"
         data = {"marker": marker, "generated_at": timestamp, "status": status}
@@ -44,17 +44,25 @@ class RecoveryTests(unittest.TestCase):
             if "/actions/workflows/" in url:
                 runs = []
                 if active:
-                    runs.append({"status": "in_progress", "event": "schedule", "created_at": timestamp})
+                    runs.append({"head_branch": "main", "status": "in_progress", "event": "schedule", "created_at": timestamp})
                 if cooldown:
-                    runs.append({"status": "completed", "event": "workflow_dispatch", "created_at": datetime.now(timezone.utc).isoformat()})
+                    runs.append({"head_branch": "main", "status": "completed", "event": "workflow_dispatch", "created_at": datetime.now(timezone.utc).isoformat()})
                 if failed:
-                    runs.append({"status": "completed", "conclusion": "failure", "event": "schedule", "created_at": timestamp})
+                    runs.append({"id": 1, "head_branch": "main", "status": "completed", "conclusion": "failure", "event": "schedule", "created_at": timestamp, "updated_at": timestamp})
+                if repeated:
+                    runs.append({"id": 2, "head_branch": "main", "status": "completed", "conclusion": "failure", "event": "schedule", "created_at": timestamp, "updated_at": timestamp})
+                if pr:
+                    runs.extend([{"head_branch": "feature", "status": "in_progress", "event": "pull_request"},
+                                 {"head_branch": "main", "status": "completed", "event": "pull_request", "conclusion": "failure"}])
                 return FakeResponse({"workflow_runs": runs})
             if "briefrooms.com" in url:
+                self.assertIsNone(request.get_header("Authorization"))
                 if url.endswith(".html") or ".html?" in url:
                     return FakeResponse("<html>briefrooms-live-news-marker "+("old" if production_mismatch else marker)+"</html>")
                 return FakeResponse({"marker": "old" if production_mismatch else marker})
             payload = dict(data)
+            if missing and url.endswith("/en.json"):
+                return FakeResponse({})
             if mismatch and url.endswith("/en.json"):
                 payload["marker"] = "different"
             return FakeResponse({"content": base64.b64encode(json.dumps(payload).encode()).decode()})
@@ -82,6 +90,14 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.execute(100, cooldown=True), [])
     def test_marker_mismatch_triggers_recovery(self):
         self.assertEqual(len(self.execute(10, mismatch=True)), 1)
+    def test_pr_runs_cannot_cause_or_block_recovery(self):
+        self.assertEqual(self.execute(20, pr=True), [])
+        self.assertEqual(len(self.execute(100, pr=True)), 1)
+    def test_repeated_failure_pauses_only_extra_dispatch(self):
+        self.assertEqual(self.execute(80, failed=True, repeated=True), [])
+        self.assertEqual(len(self.execute(121, failed=True, repeated=True)), 1)
+    def test_missing_repository_data_triggers_recovery(self):
+        self.assertEqual(len(self.execute(10, missing=True)), 1)
 
 
 if __name__ == "__main__":
