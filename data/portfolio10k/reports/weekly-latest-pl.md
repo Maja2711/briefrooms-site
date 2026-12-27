@@ -1,11 +1,11 @@
 # Tygodniowy raport BRACE Portfolio Engine
 
 - **Aktualny status:** BRACE_PROBATIONARY_PAPER_CONTROL
-- **Champion:** portfolio-10k-baseline 1.0.0
-- **Challenger:** brace-portfolio-engine 3.1.0 (FALLBACK_BASELINE)
+- **Champion:** brace-portfolio-engine 3.1.0
+- **Challenger:** brace-portfolio-engine 3.1.0 (PROBATIONARY_CONTROL)
 - **Postep awansu:** 0/0 (0.0%)
 - **Warunki pozostale do awansu:** none
-- **Stan ryzyka:** WITHIN_LIMITS / safe mode: False
+- **Stan ryzyka:** WITHIN_LIMITS / safe mode: True
 - **Cel 10% rocznie:** TARGET_NOT_CURRENTLY_JUSTIFIED
 - **Decyzje oczekujace:** 1
 
