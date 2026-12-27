@@ -1,0 +1,505 @@
+{
+  "week_id": "2026-W53",
+  "method_version": "2.0.0",
+  "model_status": "paper_trading_rule_based_not_investment_advice",
+  "forecast_created_at": "2026-12-27T01:48:38+01:00",
+  "forecast_locked_at": "2026-12-27T01:48:38+01:00",
+  "forecast_for_week_start": "2026-12-28",
+  "forecast_for_week_end": "2027-01-01",
+  "timezone": "Europe/Warsaw",
+  "market_window": {
+    "entry_target_local": "2026-12-28T08:00:00+01:00",
+    "entry_latest_local": "2026-12-28T10:00:00+01:00",
+    "exit_target_local": "2027-01-01T22:00:00+01:00"
+  },
+  "execution_assumptions": {
+    "entry": "first available 5-minute bar at or after Monday 08:00 Europe/Warsaw",
+    "scheduled_exit": "first available 5-minute bar at or after Friday 22:00 Europe/Warsaw",
+    "same_bar_sl_tp": "stop_loss_first_conservative",
+    "slippage": "not included in live paper log; validation report includes transaction-cost assumptions"
+  },
+  "instruments": [
+    {
+      "instrument_id": "eurusd",
+      "symbol": "EURUSD=X",
+      "label_pl": "EUR/USD",
+      "label_en": "EUR/USD",
+      "direction": "short",
+      "score": -58,
+      "signal_strength": 0.58,
+      "confidence": 0.58,
+      "confidence_type": "heuristic_signal_strength_not_probability",
+      "data_quality": "passed",
+      "quality_reason": "at_least_260_closes_and_complete_volatility_inputs",
+      "source_observed_date": "2026-12-25",
+      "signals": {
+        "last_close": 1.06746376,
+        "ema20": 1.0796229,
+        "ema50": 1.09629058,
+        "atr14": 0.00733722,
+        "ret5_pct": 0.0278,
+        "ret20_pct": -2.6932,
+        "vol20_annualized_pct": 6.6996,
+        "vol60_annualized_pct": 5.7319,
+        "volatility_regime_ratio": 1.1688,
+        "volatility_score_scale": 0.92,
+        "range55_position": 0.0053,
+        "components": {
+          "trend_ema": -20.0,
+          "trend_price": -10.0,
+          "momentum5": 0.29,
+          "momentum20": -19.03,
+          "breakout": -14.84,
+          "macro_bias": 0.0,
+          "event_risk_penalty": 0.0
+        },
+        "agreement": {
+          "positive_groups": 0,
+          "negative_groups": 3,
+          "required": 2
+        }
+      },
+      "risk_distance": {
+        "source": "ATR14_sqrt5_frozen_at_forecast",
+        "stop_price_distance": 0.00902359,
+        "take_price_distance": 0.01476587,
+        "stop_units": 90.2359,
+        "take_units": 147.6587,
+        "reward_to_risk": 1.6364
+      },
+      "entry_thresholds": {
+        "long": 35.0,
+        "short": -35.0
+      },
+      "entry_price": null,
+      "entry_captured_at": null,
+      "entry_source": null,
+      "entry_quality_status": "not_due",
+      "trade_status": "planned",
+      "risk_plan": null,
+      "exit_price": null,
+      "exit_captured_at": null,
+      "exit_source": null,
+      "exit_reason": null,
+      "result": null,
+      "result_value": null,
+      "result_percent": null,
+      "rationale_pl": [
+        "Model v2.0.0: short / spadek.",
+        "Score -58; progi: long 35, short -35.",
+        "Siła sygnału jest wskaźnikiem heurystycznym, a nie prawdopodobieństwem powodzenia.",
+        "Zmienność wpływa na score i poziomy ryzyka zapisane przed otwarciem."
+      ],
+      "rationale_en": [
+        "Model v2.0.0: short / bearish.",
+        "Score -58; thresholds: long 35, short -35.",
+        "Signal strength is heuristic, not a probability of success.",
+        "Volatility affects the score and risk levels frozen before entry."
+      ]
+    },
+    {
+      "instrument_id": "sp500_futures",
+      "symbol": "ES=F",
+      "label_pl": "S&P 500 futures",
+      "label_en": "S&P 500 futures",
+      "direction": "neutral",
+      "score": 26,
+      "signal_strength": 0.26,
+      "confidence": 0.26,
+      "confidence_type": "heuristic_signal_strength_not_probability",
+      "data_quality": "passed",
+      "quality_reason": "at_least_260_closes_and_complete_volatility_inputs",
+      "source_observed_date": "2026-12-24",
+      "signals": {
+        "last_close": 7494.25,
+        "ema20": 7285.30344854,
+        "ema50": 7387.70042275,
+        "atr14": 141.57142857,
+        "ret5_pct": 4.141,
+        "ret20_pct": 4.1483,
+        "vol20_annualized_pct": 22.3926,
+        "vol60_annualized_pct": 22.9446,
+        "volatility_regime_ratio": 0.9759,
+        "volatility_score_scale": 1.0,
+        "range55_position": 0.6196,
+        "components": {
+          "trend_ema": -9.64,
+          "trend_price": 10.0,
+          "momentum5": 13.13,
+          "momentum20": 8.77,
+          "breakout": 3.59,
+          "macro_bias": 0.0,
+          "event_risk_penalty": 0.0
+        },
+        "agreement": {
+          "positive_groups": 2,
+          "negative_groups": 0,
+          "required": 2
+        }
+      },
+      "risk_distance": {
+        "source": "ATR14_sqrt5_frozen_at_forecast",
+        "stop_price_distance": 170.0,
+        "take_price_distance": 260.0,
+        "stop_units": 170.0,
+        "take_units": 260.0,
+        "reward_to_risk": 1.5294
+      },
+      "entry_thresholds": {
+        "long": 35.0,
+        "short": -42.0
+      },
+      "entry_price": null,
+      "entry_captured_at": null,
+      "entry_source": null,
+      "entry_quality_status": "not_applicable_neutral",
+      "trade_status": "no_trade",
+      "risk_plan": null,
+      "exit_price": null,
+      "exit_captured_at": null,
+      "exit_source": null,
+      "exit_reason": null,
+      "result": "no_trade",
+      "result_value": 0.0,
+      "result_percent": 0.0,
+      "rationale_pl": [
+        "Model v2.0.0: neutralnie / obserwacja.",
+        "Score 26; progi: long 35, short -42.",
+        "Siła sygnału jest wskaźnikiem heurystycznym, a nie prawdopodobieństwem powodzenia.",
+        "Zmienność wpływa na score i poziomy ryzyka zapisane przed otwarciem."
+      ],
+      "rationale_en": [
+        "Model v2.0.0: neutral / observation.",
+        "Score 26; thresholds: long 35, short -42.",
+        "Signal strength is heuristic, not a probability of success.",
+        "Volatility affects the score and risk levels frozen before entry."
+      ]
+    },
+    {
+      "instrument_id": "btcusd",
+      "symbol": "BTC-USD",
+      "label_pl": "BTC/USD",
+      "label_en": "BTC/USD",
+      "direction": "neutral",
+      "score": -9,
+      "signal_strength": 0.09,
+      "confidence": 0.09,
+      "confidence_type": "heuristic_signal_strength_not_probability",
+      "data_quality": "passed",
+      "quality_reason": "at_least_260_closes_and_complete_volatility_inputs",
+      "source_observed_date": "2026-12-27",
+      "signals": {
+        "last_close": 49323.30078125,
+        "ema20": 48684.85894311,
+        "ema50": 55433.63212999,
+        "atr14": 2254.8484933,
+        "ret5_pct": 9.6455,
+        "ret20_pct": 6.2797,
+        "vol20_annualized_pct": 54.3806,
+        "vol60_annualized_pct": 59.6579,
+        "volatility_regime_ratio": 0.9115,
+        "volatility_score_scale": 1.0,
+        "range55_position": 0.1686,
+        "components": {
+          "trend_ema": -20.0,
+          "trend_price": 2.83,
+          "momentum5": 12.59,
+          "momentum20": 5.47,
+          "breakout": -9.94,
+          "macro_bias": 0.0,
+          "event_risk_penalty": 0.0
+        },
+        "agreement": {
+          "positive_groups": 1,
+          "negative_groups": 2,
+          "required": 2
+        }
+      },
+      "risk_distance": {
+        "source": "ATR14_sqrt5_frozen_at_forecast",
+        "stop_price_distance": 2773.09698049,
+        "take_price_distance": 4537.79505899,
+        "stop_units": 5.6223,
+        "take_units": 9.2001,
+        "reward_to_risk": 1.6364
+      },
+      "entry_thresholds": {
+        "long": 45.0,
+        "short": -45.0
+      },
+      "entry_price": null,
+      "entry_captured_at": null,
+      "entry_source": null,
+      "entry_quality_status": "not_applicable_neutral",
+      "trade_status": "no_trade",
+      "risk_plan": null,
+      "exit_price": null,
+      "exit_captured_at": null,
+      "exit_source": null,
+      "exit_reason": null,
+      "result": "no_trade",
+      "result_value": 0.0,
+      "result_percent": 0.0,
+      "rationale_pl": [
+        "Model v2.0.0: neutralnie / obserwacja.",
+        "Score -9; progi: long 45, short -45.",
+        "Siła sygnału jest wskaźnikiem heurystycznym, a nie prawdopodobieństwem powodzenia.",
+        "Zmienność wpływa na score i poziomy ryzyka zapisane przed otwarciem."
+      ],
+      "rationale_en": [
+        "Model v2.0.0: neutral / observation.",
+        "Score -9; thresholds: long 45, short -45.",
+        "Signal strength is heuristic, not a probability of success.",
+        "Volatility affects the score and risk levels frozen before entry."
+      ]
+    }
+  ],
+  "forecast_hash": "add9c73def3a10e8536d6b875be7ea31bf18a2ec6f1a722cf978b63a2138d555",
+  "frozen_forecast": {
+    "schema_version": "briefrooms-wes-v5-frozen-forecast-v1",
+    "week_id": "2026-W53",
+    "base_method_version": "2.0.0",
+    "forecast_created_at": "2026-12-27T01:48:38+01:00",
+    "forecast_locked_at": "2026-12-27T01:48:38+01:00",
+    "forecast_for_week_start": "2026-12-28",
+    "forecast_for_week_end": "2027-01-01",
+    "timezone": "Europe/Warsaw",
+    "market_window": {
+      "entry_target_local": "2026-12-28T08:00:00+01:00",
+      "entry_latest_local": "2026-12-28T10:00:00+01:00",
+      "exit_target_local": "2027-01-01T22:00:00+01:00"
+    },
+    "execution_assumptions": {
+      "entry": "first available 5-minute bar at or after Monday 08:00 Europe/Warsaw",
+      "scheduled_exit": "first available 5-minute bar at or after Friday 22:00 Europe/Warsaw",
+      "same_bar_sl_tp": "stop_loss_first_conservative",
+      "slippage": "not included in live paper log; validation report includes transaction-cost assumptions"
+    },
+    "legacy_forecast_hash": "add9c73def3a10e8536d6b875be7ea31bf18a2ec6f1a722cf978b63a2138d555",
+    "instruments": [
+      {
+        "instrument_id": "eurusd",
+        "symbol": "EURUSD=X",
+        "label_pl": "EUR/USD",
+        "label_en": "EUR/USD",
+        "direction": "short",
+        "score": -58,
+        "signal_strength": 0.58,
+        "confidence": 0.58,
+        "confidence_type": "heuristic_signal_strength_not_probability",
+        "data_quality": "passed",
+        "quality_reason": "at_least_260_closes_and_complete_volatility_inputs",
+        "signals": {
+          "last_close": 1.06746376,
+          "ema20": 1.0796229,
+          "ema50": 1.09629058,
+          "atr14": 0.00733722,
+          "ret5_pct": 0.0278,
+          "ret20_pct": -2.6932,
+          "vol20_annualized_pct": 6.6996,
+          "vol60_annualized_pct": 5.7319,
+          "volatility_regime_ratio": 1.1688,
+          "volatility_score_scale": 0.92,
+          "range55_position": 0.0053,
+          "components": {
+            "trend_ema": -20.0,
+            "trend_price": -10.0,
+            "momentum5": 0.29,
+            "momentum20": -19.03,
+            "breakout": -14.84,
+            "macro_bias": 0.0,
+            "event_risk_penalty": 0.0
+          },
+          "agreement": {
+            "positive_groups": 0,
+            "negative_groups": 3,
+            "required": 2
+          }
+        },
+        "risk_distance": {
+          "source": "ATR14_sqrt5_frozen_at_forecast",
+          "stop_price_distance": 0.00902359,
+          "take_price_distance": 0.01476587,
+          "stop_units": 90.2359,
+          "take_units": 147.6587,
+          "reward_to_risk": 1.6364
+        },
+        "entry_thresholds": {
+          "long": 35.0,
+          "short": -35.0
+        },
+        "rationale_pl": [
+          "Model v2.0.0: short / spadek.",
+          "Score -58; progi: long 35, short -35.",
+          "Siła sygnału jest wskaźnikiem heurystycznym, a nie prawdopodobieństwem powodzenia.",
+          "Zmienność wpływa na score i poziomy ryzyka zapisane przed otwarciem."
+        ],
+        "rationale_en": [
+          "Model v2.0.0: short / bearish.",
+          "Score -58; thresholds: long 35, short -35.",
+          "Signal strength is heuristic, not a probability of success.",
+          "Volatility affects the score and risk levels frozen before entry."
+        ]
+      },
+      {
+        "instrument_id": "sp500_futures",
+        "symbol": "ES=F",
+        "label_pl": "S&P 500 futures",
+        "label_en": "S&P 500 futures",
+        "direction": "neutral",
+        "score": 26,
+        "signal_strength": 0.26,
+        "confidence": 0.26,
+        "confidence_type": "heuristic_signal_strength_not_probability",
+        "data_quality": "passed",
+        "quality_reason": "at_least_260_closes_and_complete_volatility_inputs",
+        "signals": {
+          "last_close": 7494.25,
+          "ema20": 7285.30344854,
+          "ema50": 7387.70042275,
+          "atr14": 141.57142857,
+          "ret5_pct": 4.141,
+          "ret20_pct": 4.1483,
+          "vol20_annualized_pct": 22.3926,
+          "vol60_annualized_pct": 22.9446,
+          "volatility_regime_ratio": 0.9759,
+          "volatility_score_scale": 1.0,
+          "range55_position": 0.6196,
+          "components": {
+            "trend_ema": -9.64,
+            "trend_price": 10.0,
+            "momentum5": 13.13,
+            "momentum20": 8.77,
+            "breakout": 3.59,
+            "macro_bias": 0.0,
+            "event_risk_penalty": 0.0
+          },
+          "agreement": {
+            "positive_groups": 2,
+            "negative_groups": 0,
+            "required": 2
+          }
+        },
+        "risk_distance": {
+          "source": "ATR14_sqrt5_frozen_at_forecast",
+          "stop_price_distance": 170.0,
+          "take_price_distance": 260.0,
+          "stop_units": 170.0,
+          "take_units": 260.0,
+          "reward_to_risk": 1.5294
+        },
+        "entry_thresholds": {
+          "long": 35.0,
+          "short": -42.0
+        },
+        "rationale_pl": [
+          "Model v2.0.0: neutralnie / obserwacja.",
+          "Score 26; progi: long 35, short -42.",
+          "Siła sygnału jest wskaźnikiem heurystycznym, a nie prawdopodobieństwem powodzenia.",
+          "Zmienność wpływa na score i poziomy ryzyka zapisane przed otwarciem."
+        ],
+        "rationale_en": [
+          "Model v2.0.0: neutral / observation.",
+          "Score 26; thresholds: long 35, short -42.",
+          "Signal strength is heuristic, not a probability of success.",
+          "Volatility affects the score and risk levels frozen before entry."
+        ]
+      },
+      {
+        "instrument_id": "btcusd",
+        "symbol": "BTC-USD",
+        "label_pl": "BTC/USD",
+        "label_en": "BTC/USD",
+        "direction": "neutral",
+        "score": -9,
+        "signal_strength": 0.09,
+        "confidence": 0.09,
+        "confidence_type": "heuristic_signal_strength_not_probability",
+        "data_quality": "passed",
+        "quality_reason": "at_least_260_closes_and_complete_volatility_inputs",
+        "signals": {
+          "last_close": 49323.30078125,
+          "ema20": 48684.85894311,
+          "ema50": 55433.63212999,
+          "atr14": 2254.8484933,
+          "ret5_pct": 9.6455,
+          "ret20_pct": 6.2797,
+          "vol20_annualized_pct": 54.3806,
+          "vol60_annualized_pct": 59.6579,
+          "volatility_regime_ratio": 0.9115,
+          "volatility_score_scale": 1.0,
+          "range55_position": 0.1686,
+          "components": {
+            "trend_ema": -20.0,
+            "trend_price": 2.83,
+            "momentum5": 12.59,
+            "momentum20": 5.47,
+            "breakout": -9.94,
+            "macro_bias": 0.0,
+            "event_risk_penalty": 0.0
+          },
+          "agreement": {
+            "positive_groups": 1,
+            "negative_groups": 2,
+            "required": 2
+          }
+        },
+        "risk_distance": {
+          "source": "ATR14_sqrt5_frozen_at_forecast",
+          "stop_price_distance": 2773.09698049,
+          "take_price_distance": 4537.79505899,
+          "stop_units": 5.6223,
+          "take_units": 9.2001,
+          "reward_to_risk": 1.6364
+        },
+        "entry_thresholds": {
+          "long": 45.0,
+          "short": -45.0
+        },
+        "rationale_pl": [
+          "Model v2.0.0: neutralnie / obserwacja.",
+          "Score -9; progi: long 45, short -45.",
+          "Siła sygnału jest wskaźnikiem heurystycznym, a nie prawdopodobieństwem powodzenia.",
+          "Zmienność wpływa na score i poziomy ryzyka zapisane przed otwarciem."
+        ],
+        "rationale_en": [
+          "Model v2.0.0: neutral / observation.",
+          "Score -9; thresholds: long 45, short -45.",
+          "Signal strength is heuristic, not a probability of success.",
+          "Volatility affects the score and risk levels frozen before entry."
+        ]
+      }
+    ],
+    "provenance": {
+      "schema_version": "briefrooms-provenance-contract-v1",
+      "artifact_id": "forecast:2026-W53",
+      "artifact_type": "frozen_forecast",
+      "engine_id": "wes",
+      "engine_version": "2.0.0",
+      "created_at": "2026-12-27T01:48:38+01:00",
+      "parent_artifact_ids": [],
+      "source_ids": [],
+      "evidence_ids": [],
+      "belief_ids": [],
+      "decision_id": null,
+      "forecast_id": "forecast:2026-W53",
+      "verification_id": null,
+      "payload_hash": "24e869f5a0dc6820ae71135429170b2c728eadfb125bf8ccf312b39d4b39ce9d",
+      "authority": "forecast",
+      "prospective": true,
+      "domain_provenance": {
+        "week_id": "2026-W53",
+        "native_write_time": true,
+        "historical_backfill": false
+      }
+    }
+  },
+  "frozen_forecast_seal": {
+    "schema_version": "briefrooms-wes-v5-history-seal-v1",
+    "artifact_type": "frozen_forecast",
+    "artifact_id": "forecast:2026-W53",
+    "payload_hash": "24e869f5a0dc6820ae71135429170b2c728eadfb125bf8ccf312b39d4b39ce9d",
+    "manifest_record_hash": "80ee35071ac912b5fc7c632ca8b0398176b9fca44d599ceb62e19a498a902942",
+    "sealed_at": "2026-12-27T01:48:38+01:00"
+  }
+}
