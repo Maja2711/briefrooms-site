@@ -1,6 +1,6 @@
 # BriefRooms Canonical Architecture Map — EN
 
-**Map version:** 1.56
+**Map version:** 1.55
 
 **Snapshot date:** 2026-11-11
 

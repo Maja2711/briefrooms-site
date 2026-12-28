@@ -1,6 +1,6 @@
 # Kanoniczna mapa architektury BriefRooms — PL
 
-**Wersja mapy:** 1.56
+**Wersja mapy:** 1.55
 
 **Stan na:** 2026-11-11
 
