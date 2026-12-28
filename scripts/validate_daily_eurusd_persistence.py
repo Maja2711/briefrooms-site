@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import importlib
 import json
+import re
 import subprocess
 from pathlib import Path
 from typing import Any, Mapping
@@ -26,6 +27,7 @@ SPOT = "data/investments/eurusd_daily_spot.json"
 HISTORY = "data/investments/eurusd_daily_history.json"
 POLICY = "data/investments/eurusd_production_policy_state.json"
 DECISIONS = "data/investments/eurusd_production_decisions.json"
+DECISION_SEGMENTS = "data/investments/eurusd_production_decisions_segments"
 EVENTS = "data/notifications/trading-events.json"
 ENGINE_VERSION = "eurusd-daily-spot-v1.9.1"
 TERMINAL = {"CLOSED_SL", "CLOSED_TP", "CLOSED_TIME", "CLOSED_DYNAMIC", "CLOSED_EVENT"}
@@ -280,6 +282,34 @@ def _baseline_raw(root: Path, ref: str | None, path: str) -> bytes | None:
     return result.stdout if result.returncode == 0 else None
 
 
+def validate_ledger_storage_transition(before: Mapping[str, str], current: Mapping[str, str]) -> list[str]:
+    """The logical append-only gate also seals committed archive bytes."""
+    errors: list[str] = []
+    base_name = Path(DECISIONS).name
+    segment_dir = Path(DECISION_SEGMENTS).name
+    index_name = f"{segment_dir}/index.json"
+    if index_name not in before and index_name not in current:
+        return errors
+    # The first rollover leaves the original monolithic ledger byte-for-byte
+    # unchanged. Subsequent cycles cannot rewrite that sealed base either.
+    if base_name in before and current.get(base_name) != before[base_name]:
+        errors.append("frozen decision ledger base changed during or after rollover")
+    if index_name in before:
+        if index_name not in current:
+            errors.append("production decision ledger index removed")
+        old_segments = sorted(
+            name for name in before
+            if re.fullmatch(rf"{re.escape(segment_dir)}/[0-9]{{6}}\.json", name)
+        )
+        for name in old_segments[:-1]:
+            if current.get(name) != before[name]:
+                errors.append(f"sealed production decision segment changed or removed: {name}")
+        # The last segment may append or seal; it cannot disappear.
+        if old_segments and old_segments[-1] not in current:
+            errors.append(f"production decision active segment removed: {old_segments[-1]}")
+    return errors
+
+
 def validate_state(root: Path = ROOT, baseline_ref: str | None = None, lifecycle_only: bool = False) -> list[str]:
     errors: list[str] = []
     payload = _read(root, SPOT, errors)
@@ -320,17 +350,44 @@ def validate_state(root: Path = ROOT, baseline_ref: str | None = None, lifecycle
             errors.append(f"invalid native provenance: {exc}")
     feedback: dict[str, Any] = {}
     previous_feedback: dict[str, Any] = {}
-    for path in (POLICY, DECISIONS):
-        if exit_only:
-            if _raw(root, path) != _baseline_raw(root, baseline_ref, path):
-                errors.append(f"exit-only writer mutated production policy/decisions: {path}")
-            continue
-        current = _read(root, path, errors, optional=True)
-        before = _baseline(root, baseline_ref, path, errors)
-        feedback[path] = current
-        previous_feedback[path] = before
-        if before is not None and current is None:
-            errors.append(f"production state removed: {path}")
+    if exit_only:
+        if _raw(root, POLICY) != _baseline_raw(root, baseline_ref, POLICY):
+            errors.append(f"exit-only writer mutated production policy/decisions: {POLICY}")
+        # The exit-only lane may preserve degraded governance, including
+        # malformed or absent segments, but it may not change ANY ledger
+        # bytes. Compare the physical snapshot without parsing JSON.
+        try:
+            records = _module("daily_eurusd_decision_record")
+            if baseline_ref is not None and records.ledger_snapshot(root / DECISIONS) != records.ledger_snapshot_at_ref(
+                root, baseline_ref, DECISIONS
+            ):
+                errors.append(f"exit-only writer mutated production policy/decisions: {DECISIONS} or its segments")
+        except (ImportError, OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+            errors.append(f"cannot verify exit-only decision ledger preservation: {exc}")
+    else:
+        feedback[POLICY] = _read(root, POLICY, errors, optional=True)
+        previous_feedback[POLICY] = _baseline(root, baseline_ref, POLICY, errors)
+        if previous_feedback[POLICY] is not None and feedback[POLICY] is None:
+            errors.append(f"production state removed: {POLICY}")
+        # Validate the complete logical append-only ledger. This includes the
+        # original frozen base and every later segment, both at the worktree
+        # and exact baseline, so archive rotation cannot hide a prior record.
+        feedback[DECISIONS] = None
+        previous_feedback[DECISIONS] = None
+        try:
+            records = _module("daily_eurusd_decision_record")
+            if any(path.exists() or path.is_symlink() for path in (root / DECISIONS, root / DECISION_SEGMENTS)):
+                feedback[DECISIONS] = records.load_ledger(root / DECISIONS)
+            if baseline_ref is not None:
+                previous_feedback[DECISIONS] = records.load_ledger_at_ref(root, baseline_ref, DECISIONS)
+                errors.extend(validate_ledger_storage_transition(
+                    records.ledger_snapshot_at_ref(root, baseline_ref, DECISIONS),
+                    records.ledger_snapshot(root / DECISIONS),
+                ))
+        except (ImportError, OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+            errors.append(f"production decisions storage: {exc}")
+        if previous_feedback[DECISIONS] is not None and feedback[DECISIONS] is None:
+            errors.append(f"production state removed: {DECISIONS}")
     if exit_only:
         # Unchanged corrupt/missing governance must not disable the existing
         # position's risk exit. No ledger/policy validation or reset is allowed.

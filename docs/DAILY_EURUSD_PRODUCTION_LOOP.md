@@ -112,6 +112,18 @@ remain inside the existing provenance and NO RETROACTIVE boundaries.
 
 `data/investments/eurusd_production_decisions.json` is an append-only record of new monitor decisions. Each manifest includes native provenance and decision time, policy version/hash, runtime source hash, market/Epistemic hashes, final decision, admission result, EPE verification and initial entry/stop/target. A position and its eventual closed trade retain the identical entry manifest. A new refresh decision is a separate record and never relabels the open position's policy.
 
+### Public Git ledger storage and rollover (2026-12-28)
+
+The 8 December 2026 publication stall was traced to the original decision ledger approaching GitHub's 100 MiB per-file limit. Workflow run 50854802195 computed and validated a decision, then all six pushes were rejected with GH001. The public writer now uses `daily_eurusd_production_ledger_storage.py` solely for physical persistence.
+
+- The original `eurusd_production_decisions.json` remains a valid v1 ledger and is frozen byte-for-byte before further appends would exceed a 16 MiB working bound. The existing near-limit production blob is retained as-is; it is never rewritten or uploaded at a larger size.
+- Subsequent decisions go to `eurusd_production_decisions_segments/000001.json`, etc. Each file has v1 row structure and a 16 MiB maximum. Sealed segments are immutable; the last may append up to the bound. The index records ordered names, raw SHA-256, byte length and row count for base and segments. An invalid, missing, unexpected or modified file stops new publication.
+- Logical readers assemble the base and segments in their exact original append order before existing manifest identity, policy, actual-outcome and append-only validation. Baseline reads use the exact Git ref, and the persistence guard protects the original bytes and all previously sealed segments. Exit-only processing compares the complete physical snapshot without parsing malformed governance. The canonical Saxo comparison uses the logical public ledger; the private Saxo four-file codec remains unchanged.
+- The existing monitor's atomic Git commit and concurrency/retry/rebase airlock include the complete sidecar directory. On conflict it discards only tentative untracked segments and recomputes from remote state. Code-only pushes and PR validation do not migrate or create trades. The first successful scheduled/authorized normal cycle creates the archive index and appends a prospective decision, with no backfilled trades or outcomes.
+- The storage source participates in the existing runtime fingerprint. The governed code-cohort transition (including prospective retirement/censoring of incompatible tests, if applicable) remains active; prior manifests, policy versions, actual trades and all retained learning records stay intact. No trading rule, signal threshold, SL/TP or authority changes.
+
+A successful unit or CI run alone is insufficient to declare the incident resolved. Verify a fresh committed Daily timestamp from the normal writer, exact preserved base hash, segment/index integrity, clean subsequent appends and watchdog recovery. The public repository still holds the full historical decision content and can grow in total bytes; this addresses the per-file incident and is not an unlimited-storage claim.
+
 Source Evidence timestamps survive the Epistemic projection. A delayed refresh cannot make pre-release data appear post-release. Inside the existing post-release window, admission requires original source lineage tied to the exact official event UID/time, the macro fast adapter's POST_RELEASE phase and observed actuals. Older projections without that proof fail closed during that window.
 
 New EPE admissions carry `DAILY_EURUSD_BID_ASK_V1`. Entry uses the appropriate buffered ASK/BID; hard, dynamic, event and time exits use the opposite side under the frozen synthetic cost model. This is a conservative paper model, not broker fills, commissions or a slippage guarantee. Existing positions without this marker retain their entry-time accounting; past outcomes are not recalculated.
@@ -167,4 +179,5 @@ duration, and consecutive cycle count. The watchdog reads these facts, warns on
 a directional veto lasting six hours, and treats a prior-day ECB/Fed veto as a
 decision-liveness recovery incident rather than a false 15-minute publication
 SLA breach. It does not cancel real same-day vetoes or independently open trades.
+
 

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 import provenance_contract as provenance
+import daily_eurusd_production_ledger_storage as ledger_storage
 
 ENGINE_VERSION = "eurusd-daily-spot-v1.9.1"
 SCHEMA = "eurusd-production-decision-manifest-v1"
@@ -24,6 +25,7 @@ CODE_FILES = (
     "daily_eurusd_reentry_safety.py", "daily_eurusd_reflection.py", "daily_eurusd_reentry_learning.py",
     "daily_eurusd_lifecycle.py", "daily_eurusd_spot_v14.py", "daily_eurusd_range_exit.py", "eurusd_h1_bollinger_snapback.py",
     "daily_eurusd_production_policy.py", "daily_eurusd_decision_record.py",
+    "daily_eurusd_production_ledger_storage.py",
     "execution_price_engine.py", "epistemic_consumer_interface.py",
     "daily_eurusd_spot_v15.py", "daily_eurusd_spot_v16.py", "daily_eurusd_spot_v17.py", "daily_eurusd_spot_v18.py",
     "daily_eurusd_fast_lifecycle.py", "daily_eurusd_macro_event_risk.py",
@@ -157,11 +159,26 @@ def validate_ledger(payload: Mapping[str, Any]) -> None:
 
 
 def load_ledger(path: Path) -> dict[str, Any]:
-    if not path.exists():
+    payload = ledger_storage.load(path)
+    if payload is None:
         return empty_ledger()
-    payload = json.loads(path.read_text(encoding="utf-8"))
     validate_ledger(payload)
     return payload
+
+
+def load_ledger_at_ref(root: Path, ref: str, relative_path: str) -> dict[str, Any] | None:
+    payload = ledger_storage.load_at_ref(root, ref, relative_path)
+    if payload is not None:
+        validate_ledger(payload)
+    return payload
+
+
+def ledger_snapshot(path: Path) -> dict[str, str]:
+    return ledger_storage.snapshot(path)
+
+
+def ledger_snapshot_at_ref(root: Path, ref: str, relative_path: str) -> dict[str, str]:
+    return ledger_storage.snapshot_at_ref(root, ref, relative_path)
 
 
 def append_manifest(ledger: Mapping[str, Any], record: Mapping[str, Any]) -> dict[str, Any]:
@@ -184,12 +201,15 @@ def validate_ledger_transition(previous: Mapping[str, Any], current: Mapping[str
         raise ValueError("frozen production decisions are append-only")
 
 
-def save_ledger(path: Path, ledger: Mapping[str, Any]) -> None:
+def save_ledger(path: Path, ledger: Mapping[str, Any], *, partitioned: bool | None = None) -> None:
     validate_ledger(ledger)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(ledger, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    # Private Saxo bundles serialize exactly four fixed files. They must retain
+    # their existing monolithic representation; only canonical public TR-03
+    # uses the segmented Git persistence contract.
+    if partitioned is None:
+        partitioned = path.resolve() == (Path(__file__).resolve().parents[1] /
+            "data/investments/eurusd_production_decisions.json")
+    ledger_storage.save(path, ledger, partitioned=partitioned)
 
 
 def production_measurements(history: Mapping[str, Any]) -> dict[str, Any]:
@@ -253,3 +273,4 @@ def validate_trade_binding(trade: Mapping[str, Any]) -> float:
     if not math.isfinite(exit_price) or exit_price <= 0 or entry == stop:
         raise ValueError("invalid price/risk in trade measurement")
     return (1 if direction == "LONG" else -1) * (exit_price - entry) / abs(entry - stop)
+
