@@ -158,10 +158,35 @@ class DailyEURUSDPersistenceTests(unittest.TestCase):
         self.assertLess(retry.index("validate_daily_eurusd_persistence.py --baseline-ref HEAD"), retry.index('stage_daily_state'))
         self.assertIn("validate_daily_eurusd_persistence.py --baseline-ref HEAD^", workflow)
         self.assertLess(workflow.index("name: Ensure realtime lifecycle watcher"), workflow.index("name: Dispatch persisted Daily transition to Web Push"))
-        for path in (gate.POLICY, gate.DECISIONS):
+        for path in (gate.POLICY, gate.DECISIONS, gate.DECISION_SEGMENTS):
             self.assertIn(path, workflow)
+        self.assertIn(f"git clean -fd -- {gate.DECISION_SEGMENTS}", retry)
+        self.assertIn("tests.test_daily_eurusd_ledger_storage", workflow)
         watcher = (root / "scripts/daily_eurusd_realtime_watch.sh").read_text(encoding="utf-8")
         self.assertLess(watcher.index("validate_daily_eurusd_persistence.py --baseline-ref HEAD --lifecycle-only"), watcher.index("git commit"))
+
+    def test_rollover_seals_base_and_existing_archived_segments(self):
+        base = Path(gate.DECISIONS).name
+        segments = Path(gate.DECISION_SEGMENTS).name
+        index = f"{segments}/index.json"
+        sealed = f"{segments}/000001.json"
+        active = f"{segments}/000002.json"
+        new = f"{segments}/000003.json"
+        before = {base: "a"}
+        first = {**before, index: "b", sealed: "c"}
+        self.assertEqual([], gate.validate_ledger_storage_transition(before, first))
+        self.assertTrue(gate.validate_ledger_storage_transition(before, dict(first, **{base: "rewritten"})))
+
+        before = {**first, active: "d"}
+        appended = {**before, active: "e", index: "f", new: "g"}
+        self.assertEqual([], gate.validate_ledger_storage_transition(before, appended))
+        for path in (base, sealed):
+            with self.subTest(path=path):
+                self.assertTrue(gate.validate_ledger_storage_transition(before, dict(appended, **{path: "rewritten"})))
+        for path in (index, sealed, active):
+            with self.subTest(missing=path):
+                deleted = {name: value for name, value in appended.items() if name != path}
+                self.assertTrue(gate.validate_ledger_storage_transition(before, deleted))
 
     def _real_sample(self, root):
         from tests.test_daily_eurusd_production_record import ProductionDecisionRecordTests
@@ -221,12 +246,42 @@ class DailyEURUSDPersistenceTests(unittest.TestCase):
                     if raw is not None:
                         (root / name).write_bytes(raw)
                 baseline = {gate.SPOT: opened, gate.HISTORY: history()}
-                with mock.patch.object(gate, "_baseline", side_effect=lambda root, ref, path, errors: baseline.get(path)), mock.patch.object(gate, "_baseline_raw", side_effect=lambda root, ref, path: raw_before.get(path)):
+                records = gate._module("daily_eurusd_decision_record")
+                if not missing:
+                    # An existing hard exit must survive corrupt archive content,
+                    # provided every byte of the corrupt archive is unchanged.
+                    archive = root / gate.DECISION_SEGMENTS
+                    archive.mkdir()
+                    (archive / "index.json").write_bytes(b"{invalid index")
+                    (archive / "000001.json").write_bytes(b"{invalid segment")
+                before_snapshot = records.ledger_snapshot(root / gate.DECISIONS)
+                with (
+                    mock.patch.object(gate, "_baseline", side_effect=lambda root, ref, path, errors: baseline.get(path)),
+                    mock.patch.object(gate, "_baseline_raw", side_effect=lambda root, ref, path: raw_before.get(path)),
+                    mock.patch.object(records, "ledger_snapshot_at_ref", return_value=before_snapshot),
+                ):
                     self.assertEqual([], gate.validate_state(root, "HEAD"))
-                self.assertEqual(raw_before[gate.POLICY], gate._raw(root, gate.POLICY))
-                # The same degraded flag cannot authorize an unrelated/new trade.
-                baseline[gate.SPOT] = payload()
-                with mock.patch.object(gate, "_baseline", side_effect=lambda root, ref, path, errors: baseline.get(path)), mock.patch.object(gate, "_baseline_raw", side_effect=lambda root, ref, path: raw_before.get(path)):
+                    self.assertEqual(raw_before[gate.POLICY], gate._raw(root, gate.POLICY))
+                    if not missing:
+                        # Adds, modifications and deletions in the ledger sidecar
+                        # are prohibited for degraded and realtime-exit writers.
+                        shard = archive / "000001.json"
+                        original = shard.read_bytes()
+                        for replacement in (b"{modified", None):
+                            if replacement is None:
+                                shard.unlink()
+                            else:
+                                shard.write_bytes(replacement)
+                            errors = gate.validate_state(root, "HEAD")
+                            self.assertTrue(any("mutated production policy/decisions" in e for e in errors))
+                            shard.write_bytes(original)
+                        added = archive / "000002.json"
+                        added.write_bytes(b"{added")
+                        errors = gate.validate_state(root, "HEAD")
+                        self.assertTrue(any("mutated production policy/decisions" in e for e in errors))
+                        added.unlink()
+                    # The degraded flag cannot authorize an unrelated/new trade.
+                    baseline[gate.SPOT] = payload()
                     self.assertTrue(gate.validate_state(root, "HEAD"))
 
     def test_runtime_code_change_after_rebase_blocks_old_computation(self):
@@ -234,7 +289,13 @@ class DailyEURUSDPersistenceTests(unittest.TestCase):
             root = Path(tmp)
             opened, closed, trades, state, ledger, _, _ = self._real_sample(root)
             self._files(root, closed, trades, **{gate.POLICY: state, gate.DECISIONS: ledger})
-            with mock.patch.object(gate, "_baseline", return_value=None), mock.patch.object(gate._module("daily_eurusd_decision_record"), "runtime_code_hash", return_value="different-code"):
+            records = gate._module("daily_eurusd_decision_record")
+            with (
+                mock.patch.object(gate, "_baseline", return_value=None),
+                mock.patch.object(records, "load_ledger_at_ref", return_value=None),
+                mock.patch.object(records, "ledger_snapshot_at_ref", return_value={}),
+                mock.patch.object(records, "runtime_code_hash", return_value="different-code"),
+            ):
                 self.assertTrue(any("runtime source changed" in e for e in gate.validate_state(root, "HEAD")))
 
 

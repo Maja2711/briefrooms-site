@@ -29,6 +29,7 @@ on:
       - "tests/test_saxo_private_execution_exit.py"
       - "scripts/validate_daily_eurusd_persistence.py"
       - "tests/test_daily_eurusd_production_*.py"
+      - "tests/test_daily_eurusd_ledger_storage.py"
       - "tests/test_daily_eurusd_execution_cost_integration.py"
       - "tests/test_daily_eurusd_belief_first.py"
       - "tests/test_daily_eurusd_persistence.py"
@@ -111,6 +112,7 @@ on:
       - "tests/test_daily_eurusd_correction_research.py"
       - "tests/test_daily_eurusd_belief_first.py"
       - "tests/test_daily_eurusd_production_*.py"
+      - "tests/test_daily_eurusd_ledger_storage.py"
       - "tests/test_daily_eurusd_execution_cost_integration.py"
       - "tests/test_daily_eurusd_persistence.py"
       - "tests/test_epistemic_consumer_interface.py"
@@ -175,6 +177,7 @@ jobs:
             tests.test_daily_eurusd_adaptive_reentry \
             tests.test_daily_eurusd_recursive_improvement \
             tests.test_daily_eurusd_production_record \
+            tests.test_daily_eurusd_ledger_storage \
             tests.test_daily_eurusd_execution_cost_integration \
             tests.test_epistemic_consumer_interface \
             tests.test_no_retroactive_execution -v
@@ -202,6 +205,7 @@ jobs:
             scripts/validate_daily_eurusd_persistence.py \
             scripts/daily_eurusd_production_policy.py \
             scripts/daily_eurusd_decision_record.py \
+            scripts/daily_eurusd_production_ledger_storage.py \
             scripts/daily_eurusd_exit_intelligence_v2.py \
             scripts/daily_eurusd_correction_research.py \
             scripts/daily_eurusd_belief_decision.py \
@@ -356,6 +360,7 @@ jobs:
             tests.test_daily_eurusd_adaptive_reentry \
             tests.test_daily_eurusd_recursive_improvement \
             tests.test_daily_eurusd_production_record \
+            tests.test_daily_eurusd_ledger_storage \
             tests.test_daily_eurusd_execution_cost_integration \
             tests.test_no_retroactive_execution -v
           python -m py_compile \
@@ -382,6 +387,7 @@ jobs:
             scripts/validate_daily_eurusd_persistence.py \
             scripts/daily_eurusd_production_policy.py \
             scripts/daily_eurusd_decision_record.py \
+            scripts/daily_eurusd_production_ledger_storage.py \
             scripts/daily_eurusd_exit_intelligence_v2.py \
             scripts/daily_eurusd_correction_research.py \
             scripts/investments_wes_macro_belief.py \
@@ -445,6 +451,7 @@ jobs:
             data/investments/eurusd_daily_history.json
             data/investments/eurusd_production_policy_state.json
             data/investments/eurusd_production_decisions.json
+            data/investments/eurusd_production_decisions_segments
             data/notifications/trading-state.json
             data/notifications/trading-events.json
           )
@@ -496,6 +503,9 @@ jobs:
 
             echo "Canonical Daily state changed remotely; recomputing from latest main"
             git reset --hard origin/main
+            # A fresh compute must not inherit untracked segments left by
+            # an aborted local attempt. Scope cleanup to the ledger sidecar.
+            git clean -fd -- data/investments/eurusd_production_decisions_segments
 
             python scripts/daily_eurusd_spot_v19.py \
               --output data/investments/eurusd_daily_spot.json \

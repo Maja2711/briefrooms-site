@@ -20,10 +20,19 @@ FILES=("eurusd_daily_spot.json","eurusd_daily_history.json",
        "eurusd_production_policy_state.json","eurusd_production_decisions.json")
 
 
-def _read(directory: Path, name: str) -> dict:
+def _read(directory: Path, name: str, *, public: bool = False) -> dict:
     try:
         path=directory/name
-        data=json.loads(path.read_text(encoding="utf-8"))
+        if public and name == FILES[3]:
+            # The public decision ledger may contain immutable segments. Compare
+            # its complete logical ledger, not the physical legacy/base file.
+            # The private D1 codec still owns and reads its original JSON blob.
+            if not path.is_file():
+                raise ValueError("missing public decision ledger")
+            from daily_eurusd_decision_record import load_ledger
+            data=load_ledger(path)
+        else:
+            data=json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data,dict):
             raise ValueError("schema")
         return data
@@ -81,13 +90,13 @@ def read_only_divergence_categories(public: Path, private: Path) -> tuple[str,st
     else:
         history="MATCHED_TRADE_IDS_AND_ROWS"
     policy="MATCHED" if all(
-        _read(public,name)==_read(private,name) for name in FILES[2:]) else "DIVERGENT"
+        _read(public,name,public=True)==_read(private,name) for name in FILES[2:]) else "DIVERGENT"
     return position,history,policy
 
 
 def verify_same_ledger(public: Path, private: Path) -> str:
     """No retroactive cross-state reconciliation; require exact prior authority."""
-    p={n:_read(public,n) for n in FILES}
+    p={n:_read(public,n,public=True) for n in FILES}
     s={n:_read(private,n) for n in FILES}
     # JSON field order and whitespace do not confer different trading authority,
     # but changing any field/decision does, including manifests or price lineage.
