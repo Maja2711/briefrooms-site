@@ -1,55 +1,24 @@
 {
   "layer_version": "5.9.1-experimental",
-  "checked_at": "2026-12-29T18:45:42+01:00",
+  "checked_at": "2026-12-29T19:03:27+01:00",
   "actions": [
     {
       "instrument_id": "eurusd",
-      "action": "wait_for_market_entry",
+      "action": "reject_preexisting_entry_authorization",
+      "reason": "participation_price_after_current_authorization"
+    },
+    {
+      "instrument_id": "eurusd",
+      "action": "live_reauthorize_after_missed_execution_window",
       "direction": "short",
-      "target_price": 1.06638562,
-      "reference_price": 1.06371665,
-      "order_type": "market",
-      "expires_at": "2026-12-29T19:45:35+01:00",
-      "overextension_score": 0.570153,
-      "market_entry_diagnostics": {
-        "version": "WES-1.3.1",
-        "scoring_model": "weekly_participation_paper_market_preference",
-        "direction": "short",
-        "daily_score": -62.0,
-        "weekly_score": -98.0,
-        "selected_utility": 16.6696,
-        "confirmations": 3,
-        "ret5_pct": -0.4063,
-        "ret20_pct": -2.7082,
-        "overextension_score": 0.570153,
-        "daily_aligned": true,
-        "weekly_aligned": true,
-        "daily_opposed": false,
-        "weekly_opposed": false,
-        "momentum_aligned": true,
-        "momentum_opposed": false,
-        "primary_score_components": {
-          "weekly": 1.0,
-          "utility": 1.0,
-          "confirmations": 0.75,
-          "momentum": 1.0
-        },
-        "primary_market_score": 0.9625,
-        "overextension_penalty": 0.114,
-        "score_before_daily_modifier": 0.8485,
-        "daily_confirmation_modifier": 0.08,
-        "daily_confirmation_state": "aligned_bonus",
-        "daily_modifier_bounds": {
-          "aligned_bonus_max": 0.08,
-          "opposed_penalty_max": 0.1,
-          "strong_opposition_veto_abs_score": 55.0
-        },
-        "market_score": 0.9285,
-        "minimum_market_score": 0.6,
-        "eligible": true,
-        "reasons": [],
-        "participation_policy": "WEEKLY_PAPER_PARTICIPATION_V1"
-      }
+      "strategy_id": "weekly_trend",
+      "authorized_at": "2026-12-29T19:03:27+01:00",
+      "expires_at": "2026-12-29T20:03:27+01:00"
+    },
+    {
+      "instrument_id": "eurusd",
+      "action": "wait_for_post_authorization_entry_evidence",
+      "reason": "participation_price_predates_current_authorization_or_decision"
     },
     {
       "instrument_id": "sp500_futures",
@@ -67,7 +36,7 @@
   "status": "completed",
   "eurusd_central_bank_event_risk": {
     "event_id": null,
-    "evaluated_at": "2026-12-29T17:45:42.306929Z",
+    "evaluated_at": "2026-12-29T18:03:27.700481Z",
     "scope": "EURUSD_WEEKLY",
     "position_id": null,
     "action": "HOLD",
@@ -490,10 +459,10 @@
       "latest_headline": "Isabel Schnabel: Interview with Frankfurter Allgemeine Zeitung",
       "latest_official_document": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp261217~97b834c192.en.html",
       "speaker_verified": false,
-      "source_age_seconds": 7597.306929,
+      "source_age_seconds": 8662.700481,
       "wire_health": "STALE",
       "producer_wire_health": "PARTIAL",
-      "latest_decision_headline_age_seconds": 470742.306929,
+      "latest_decision_headline_age_seconds": 471807.700481,
       "position_profit_pips": null,
       "current_net_R": null,
       "profit_at_risk_pips": null,
@@ -504,9 +473,9 @@
       "mfe_R": null,
       "remaining_upside_R": null,
       "reward_to_downside": null,
-      "quote_age_seconds": 57.306929,
+      "quote_age_seconds": 41.700481,
       "current_executable_exit_price": null,
-      "paper_proxy_price": 1.0637166500091553,
+      "paper_proxy_price": 1.063490390777588,
       "paper_proxy_uncertain": true,
       "spread_pips": null,
       "spread_multiple": null,
@@ -557,19 +526,19 @@
       "data_as_of": "2026-12-29T15:39:05Z",
       "first_seen_at": "2026-12-24T07:50:07Z",
       "producer_sha": "9d1064d866b11dafec0aab32ef79906307434e82",
-      "consumer_sha": "3e28b5ccd4124e013cdb63e501052662773543fb",
+      "consumer_sha": "8411cdc29f8eb2d76eb2643ffc84620d3e3aaf4f",
       "snapshot_sha256": "fe47d56bba7ee41321f2309a67d307d0a5728baeb1446ee5da1d2493de468b4d",
       "executed_at": null,
       "execution_price_source": null,
       "execution_authorized": false,
       "latency_breakdown": {
         "source_to_seen_seconds": 3007.0,
-        "snapshot_to_consumer_seconds": 7597.306929,
+        "snapshot_to_consumer_seconds": 8662.700481,
         "decision_to_execution_seconds": null
       },
       "risk_model_sample_sha256": null,
       "consumer_code_sha256": "8534f322c8cd8f5defd1c1ca3fa8dec93f485be401eecaac3c369cc23a9098c1",
-      "immutable_id": "9b7c37cab7ebe5194535ed8819b6b2419b5ed3614f9669e89d7b5d58fee633c5"
+      "immutable_id": "118615c657f1c808178616ebe502168c86215444afdcfe8e631f4cdb58a3b53e"
     },
     "decision_mode": "SHADOW",
     "decision": "HOLD",
@@ -580,7 +549,7 @@
       "NO_EXECUTABLE_QUOTE",
       "EXECUTION_COSTS_UNKNOWN"
     ],
-    "immutable_id": "9b7c37cab7ebe5194535ed8819b6b2419b5ed3614f9669e89d7b5d58fee633c5",
+    "immutable_id": "118615c657f1c808178616ebe502168c86215444afdcfe8e631f4cdb58a3b53e",
     "executed_at": null,
     "execution_price_source": null,
     "execution_authority": false,
@@ -594,15 +563,15 @@
       "exit_price": 1.0681477785110474
     },
     "entry_guard_enabled": true,
-    "consumer_sha": "3e28b5ccd4124e013cdb63e501052662773543fb",
+    "consumer_sha": "8411cdc29f8eb2d76eb2643ffc84620d3e3aaf4f",
     "consumer_code_sha256": "f6f2e41ea17d983296cbad4072601d0875443b3eb739e1c98b3e2a384ffad20f",
     "price_watchdog": {
       "instrument_id": "eurusd",
-      "price_observed_at": "2026-12-29T18:44:45+01:00",
-      "price_age_seconds": 57.306929,
+      "price_observed_at": "2026-12-29T19:02:46+01:00",
+      "price_age_seconds": 41.700481,
       "fresh_for_display_mark": true,
       "fresh_for_execution": false,
-      "last_known_price": 1.0637166500091553,
+      "last_known_price": 1.063490390777588,
       "status": "FRESH",
       "alerts": [],
       "recovery_required": false
