@@ -1,17 +1,17 @@
 {
   "schema_version": "gpw-daily-learning-v1",
-  "updated_at": "2026-12-29T23:49:27+01:00",
-  "resolved_trades": 48,
+  "updated_at": "2026-12-30T15:56:40+01:00",
+  "resolved_trades": 49,
   "adaptation_active": true,
   "minimum_sample": 8,
   "method": "bayesian_shrinkage_historical_overlay_v1",
   "automatic_weight_changes": false,
-  "global_average_r": 0.05,
-  "recent_average_r": -0.022,
+  "global_average_r": 0.042,
+  "recent_average_r": -0.114,
   "recent_window": 20,
-  "win_rate": 0.4792,
-  "stop_rate": 0.4167,
-  "target_rate": 0.2083,
+  "win_rate": 0.4694,
+  "stop_rate": 0.4082,
+  "target_rate": 0.2041,
   "sector_expectancy": [
     {
       "sector": "banki",
@@ -45,9 +45,9 @@
     },
     {
       "sector": "handel internetowy",
-      "sample": 11,
-      "average_r": 0.077,
-      "shrunk_r": 0.04
+      "sample": 12,
+      "average_r": 0.041,
+      "shrunk_r": 0.022
     },
     {
       "sector": "surowce",
@@ -57,41 +57,18 @@
     }
   ],
   "last_lesson": {
-    "date": "2026-12-22",
-    "symbol": "JSW",
-    "sector": "surowce",
-    "return_percent": -4.38,
-    "r_multiple": -1.0,
-    "exit_reason": "stop",
-    "lesson": "JSW: pozycja zakończyła się stopem (-1.00R). Pojedyncza strata nie zmienia wag; dopiero zbiorcza próba obniża ocenę podobnych układów."
+    "date": "2026-12-23",
+    "symbol": "ALE",
+    "sector": "handel internetowy",
+    "return_percent": -1.39,
+    "r_multiple": -0.355,
+    "exit_reason": "koniec_horyzontu",
+    "lesson": "ALE: horyzont zakończył się słabo (-0.35R). Wynik obniża ocenę podobnych układów dopiero w ramach zbiorczej próby."
   },
   "guardrails": {
     "weights_frozen": true,
     "historical_component_weight_percent": 10.0,
     "max_historical_score_adjustment": 12.0,
     "single_trade_weight_mutation": false
-  },
-  "event_expectancy": [
-    {
-      "event_type": "earnings",
-      "label": "wyniki / raport okresowy",
-      "sample": 1,
-      "minimum_sample": 6,
-      "active": false,
-      "average_r": 1.792,
-      "shrunk_r": 0.0,
-      "catalyst_adjustment": 0.0
-    },
-    {
-      "event_type": "regulatory",
-      "label": "regulacja / spór prawny",
-      "sample": 1,
-      "minimum_sample": 6,
-      "active": false,
-      "average_r": 1.799,
-      "shrunk_r": 0.0,
-      "catalyst_adjustment": 0.0
-    }
-  ],
-  "event_learning_method": "event_family_bayesian_shrinkage_v1"
+  }
 }
