@@ -1,6 +1,6 @@
 {
   "schema_version": "gpw-loco-counterfactual-replay-v1",
-  "generated_at": "2026-12-29T22:16:10.271464Z",
+  "generated_at": "2026-12-30T21:45:10.509750Z",
   "market": "gpw",
   "method": {
     "name": "leave_one_component_out_counterfactual_replay_v1",
@@ -12,10 +12,10 @@
     "historical_backfill": false
   },
   "coverage": {
-    "snapshot_count": 45,
-    "validated_snapshot_count": 45,
+    "snapshot_count": 46,
+    "validated_snapshot_count": 46,
     "invalid_snapshot_count": 0,
-    "missing_outcome_record_count": 1,
+    "missing_outcome_record_count": 2,
     "resolved_decision_count": 44,
     "supported_components": [
       "catalyst",
@@ -162,8 +162,8 @@
       "neutral_count": 42,
       "beneficial_rate": 0.022727,
       "harmful_rate": 0.022727,
-      "marginal_value_percent_sum": -6.6284,
-      "mean_marginal_value_percent": -0.150645,
+      "marginal_value_percent_sum": -6.084,
+      "mean_marginal_value_percent": -0.138273,
       "median_marginal_value_percent": 0.0,
       "evidence_status": "EARLY_SIGNAL"
     }
@@ -17378,8 +17378,8 @@
           "decision_changed": true,
           "plan_changed": true,
           "full_t2_net_return_percent": 0.0,
-          "without_component_t2_net_return_percent": -0.38,
-          "marginal_value_percent": 0.38,
+          "without_component_t2_net_return_percent": -0.9244,
+          "marginal_value_percent": 0.9244,
           "full_plan": {
             "action": "LONG",
             "symbol": "ALE.WA",
@@ -17417,32 +17417,25 @@
                 "status": "RESOLVED",
                 "horizon_sessions": 1,
                 "session": "2026-12-21",
-                "activated": true,
-                "activated_at": "2026-12-21T09:00:00+01:00",
-                "activation_evidence": "first_post_decision_5m_open_in_zone",
-                "entry_price": 760.0,
-                "exit_price": 768.0,
-                "exit_reason": "horizon_close",
-                "exit_at": null,
-                "gross_return_percent": 1.0526,
-                "net_return_percent": 0.6726,
-                "r_multiple": 0.2777,
-                "cost_assumption_percent": 0.38
+                "activated": false,
+                "net_return_percent": 0.0,
+                "gross_return_percent": 0.0,
+                "exit_reason": "not_activated_by_horizon"
               },
               {
                 "status": "RESOLVED",
                 "horizon_sessions": 2,
                 "session": "2026-12-22",
                 "activated": true,
-                "activated_at": "2026-12-21T09:00:00+01:00",
-                "activation_evidence": "first_post_decision_5m_open_in_zone",
-                "entry_price": 760.0,
+                "activated_at": "2026-12-22T09:00:00+01:00",
+                "activation_evidence": "first_post_decision_5m_touch_from_above",
+                "entry_price": 764.16,
                 "exit_price": 760.0,
                 "exit_reason": "horizon_close",
                 "exit_at": null,
-                "gross_return_percent": 0.0,
-                "net_return_percent": -0.38,
-                "r_multiple": 0.0,
+                "gross_return_percent": -0.5444,
+                "net_return_percent": -0.9244,
+                "r_multiple": -0.1262,
                 "cost_assumption_percent": 0.38
               }
             ]
@@ -17950,6 +17943,12 @@
           }
         }
       ]
+    },
+    {
+      "snapshot_id": "gpw-loco-9f472e1e687b351c5cb8",
+      "decision_date": "2026-12-30",
+      "status": "PENDING_OUTCOME_RECORD",
+      "variants": []
     }
   ],
   "governance": {
@@ -17963,5 +17962,5 @@
     "automatic_component_removal": false,
     "historical_backfill": false
   },
-  "artifact_sha256": "e83eaf82f27e3e131e2d9f152d0621e6cf60ad92b522de7613ba5742fe6f3bf0"
+  "artifact_sha256": "67d2863e8e86a6e84aa35c91b53c69aed436e8ded3946c28468365e0eb0c3203"
 }
