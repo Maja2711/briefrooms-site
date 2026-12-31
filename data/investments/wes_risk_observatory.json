@@ -1,13 +1,13 @@
 {
   "schema_version": "wes-risk-observatory-v1",
   "mode": "OBSERVE_ONLY",
-  "checked_at": "2026-12-31T16:17:02.153455+00:00",
+  "checked_at": "2026-12-31T17:36:39.899345+00:00",
   "week_id": "2026-W53",
   "instruments": {
     "eurusd": {
       "trade_status": "pending",
       "quote_fresh": true,
-      "quote_age_seconds": 20.2,
+      "quote_age_seconds": 56.9,
       "quote_source": "Yahoo Finance:EURUSD=X:chart:1d:1m",
       "state": "NO_OPEN_POSITION",
       "warnings": [],
@@ -26,7 +26,7 @@
     "btcusd": {
       "trade_status": "pending",
       "quote_fresh": true,
-      "quote_age_seconds": 9.2,
+      "quote_age_seconds": 16.9,
       "quote_source": "Yahoo Finance:BTC-USD:chart:1d:1m",
       "state": "NO_OPEN_POSITION",
       "warnings": [],
@@ -43,12 +43,14 @@
       }
     },
     "sp500_futures": {
-      "trade_status": "no_trade",
+      "trade_status": "pending",
       "quote_fresh": false,
-      "quote_age_seconds": 723.2,
+      "quote_age_seconds": 1900.9,
       "quote_source": "Yahoo Finance:ES=F:regularMarketPrice",
       "state": "NO_OPEN_POSITION",
-      "warnings": [],
+      "warnings": [
+        "PENDING_ENTRY_QUOTE_STALE_OR_MISSING"
+      ],
       "entry_funnel": {
         "candidate_direction": null,
         "candidate_raw": null,
@@ -57,10 +59,15 @@
         "delta_gate_passed": null,
         "epe_status": null,
         "epe_reason": null,
-        "pending_authorization": false,
-        "pending_decision": false
+        "pending_authorization": true,
+        "pending_decision": true
       }
     }
   },
-  "alerts": []
+  "alerts": [
+    {
+      "instrument_id": "sp500_futures",
+      "code": "PENDING_ENTRY_QUOTE_STALE_OR_MISSING"
+    }
+  ]
 }

@@ -2292,7 +2292,7 @@
       "entry_captured_at": "2026-12-23T22:55:00+01:00",
       "entry_source": "Yahoo Finance:ES=F:5m:market_now_completed_paper_bar",
       "entry_quality_status": "wes_1_3_1_market_entry_filled",
-      "trade_status": "open",
+      "trade_status": "closed",
       "risk_plan": {
         "model_version": "WES-1.3.1",
         "generated_at": "2026-12-23T23:04:12+01:00",
@@ -2320,13 +2320,13 @@
         },
         "friday_tactical_low_tp": false
       },
-      "exit_price": null,
-      "exit_captured_at": null,
-      "exit_source": null,
-      "exit_reason": null,
-      "result": null,
-      "result_value": null,
-      "result_percent": null,
+      "exit_price": 7296.27,
+      "exit_captured_at": "2026-12-31T17:25:00+01:00",
+      "exit_source": "Yahoo Finance:ES=F:chart:5m",
+      "exit_reason": "stop_loss",
+      "result": "loss",
+      "result_value": -209.63435089,
+      "result_percent": -2.0963,
       "rationale_pl": [
         "NO TRADE — obserwuję trigger do otwarcia pozycji. WES otworzy pozycję tylko po nowym, wystarczająco silnym i potwierdzonym sygnale; nic na siłę.",
         "Model v2.0.0: neutralnie / obserwacja.",
@@ -2413,9 +2413,9 @@
         "prospective_only": true,
         "no_retroactive_execution": true
       },
-      "next_entry_status": "open",
-      "continuous_exposure_active": true,
-      "continuous_exposure_status": "open",
+      "next_entry_status": "closed",
+      "continuous_exposure_active": false,
+      "continuous_exposure_status": "closed_by_risk_exit",
       "wes_status": "open_wes_continuous_position",
       "wes_last_review_at": "2026-12-23T16:07:09+01:00",
       "wes_trigger_candidate": {
@@ -3131,7 +3131,7 @@
         }
       },
       "continuous_entry_regime": "trend_down:vol_high",
-      "risk_status": "open_multi_instrument_continuous_exposure",
+      "risk_status": "stop_loss_hit",
       "continuous_exposure_policy_version": "4.0.0",
       "continuous_reentry_count": 0,
       "last_risk_review_at": "2026-12-23T22:55:00+01:00",
@@ -3403,7 +3403,20 @@
         "direction": "long",
         "reviewed_at": "2026-12-31T00:07:22+01:00",
         "last_attempt_at": "2026-12-31T12:45:38+01:00"
-      }
+      },
+      "exit_execution_model": "frozen_threshold_first_observed_stop_first_v2",
+      "risk_exit_detected_at": "2026-12-31T18:36:31+01:00",
+      "risk_exit_evidence": {
+        "schema_version": "2.0",
+        "kind": "5m_ohlc",
+        "observed_at": "2026-12-31T17:25:00+01:00",
+        "source": "Yahoo Finance:ES=F:chart:5m",
+        "frozen_level": 7296.27,
+        "same_bar_rule": "stop_loss_first_conservative",
+        "risk_plan_preexisted_outcome": true
+      },
+      "result_units": -156.23,
+      "result_currency": "USD"
     },
     {
       "instrument_id": "btcusd",
