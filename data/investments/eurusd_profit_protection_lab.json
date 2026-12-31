@@ -2933,47 +2933,115 @@
       "direction": "SHORT",
       "opened_at": "2026-12-30T06:58:06Z",
       "trade_id": "eurusd:20261230T065806Z:SHORT"
+    },
+    {
+      "asof_observation_audit": {
+        "delayed_backfill_count": 8,
+        "evidence_status": "TIMELY_CAPTURE_PRESENT",
+        "first_evidence_at": "2026-12-31T00:23:24Z",
+        "last_evidence_at": "2026-12-31T07:59:59Z",
+        "max_market_bar_gap_minutes": 1.0,
+        "no_hindsight_promotion": true,
+        "timely_1m_observed": 454,
+        "total_preclose_observed": 462
+      },
+      "authority": "SHADOW_ONLY_NO_EXIT_WRITEBACK",
+      "baseline": {
+        "actual_exit_price": 1.05709,
+        "actual_pips": 22.5,
+        "actual_r": 1.5203,
+        "exit_reason": "TAKE_PROFIT",
+        "name": "R_PACE_V1_CANONICAL_ACTUAL_LIFECYCLE",
+        "not_a_replay": true
+      },
+      "canonical_engine_version": "eurusd-daily-spot-v1.9.1",
+      "challengers": {
+        "CLOSE_TRAIL_035R": {
+          "baseline_r": 1.5203,
+          "complete_until": "2026-12-31T08:00:00Z",
+          "epe_half_spread_recorded": true,
+          "policy": "CLOSE_TRAIL_035R",
+          "status": "NOT_TRIGGERED_BEFORE_BASELINE"
+        },
+        "GIVEBACK_MOMENTUM": {
+          "cost_half_spread_pips": 1.5,
+          "epe_half_spread_recorded": true,
+          "execution_proven": false,
+          "exit_reason": "SHADOW_GIVEBACK_MOMENTUM",
+          "latency_since_signal_seconds": 60.0,
+          "policy": "GIVEBACK_MOMENTUM",
+          "signal": {
+            "best_close_pips": 4.667,
+            "exit_decision": true,
+            "future_used": false,
+            "giveback_close_pips": 3.365,
+            "momentum_15m_signed_pips": 3.368,
+            "momentum_5m_signed_pips": -2.244,
+            "now_close_pips": 1.302,
+            "policy": "GIVEBACK_MOMENTUM",
+            "signal_at_bar_close": "2026-12-31T02:21:00Z"
+          },
+          "signal_available_before_fill": true,
+          "simulated_exit_at": "2026-12-31T02:22:00Z",
+          "simulated_mid_open": 1.05920982,
+          "simulated_pips": -0.1982,
+          "simulated_r": -0.013394,
+          "status": "EARLIER_RESEARCH_EXIT",
+          "vs_actual_r": -1.533694
+        },
+        "MOMENTUM_5_15": {
+          "baseline_r": 1.5203,
+          "complete_until": "2026-12-31T08:00:00Z",
+          "epe_half_spread_recorded": true,
+          "policy": "MOMENTUM_5_15",
+          "status": "NOT_TRIGGERED_BEFORE_BASELINE"
+        }
+      },
+      "closed_at": "2026-12-31T08:00:41Z",
+      "direction": "SHORT",
+      "opened_at": "2026-12-31T00:16:32Z",
+      "trade_id": "eurusd:20261231T001632Z:SHORT"
     }
   ],
   "cost_model": "recorded EPE half-spread on next 1m open; stop/target are side-specific",
   "instrument": "EUR/USD",
   "min_comparable_trades_for_policy_review": 40,
   "min_independent_days_for_policy_review": 15,
-  "paired_comparable_trade_count": 19,
+  "paired_comparable_trade_count": 20,
   "promotion_allowed": false,
   "retrospective_replay_not_a_live_observation": true,
   "schema_version": "eurusd-profit-protection-challenger-v1",
   "scoreboard": {
     "CLOSE_TRAIL_035R": {
-      "distinct_trade_days": 13,
+      "distinct_trade_days": 14,
       "earlier_exit_trades": 6,
-      "mean_incremental_r": 0.055505,
-      "n_paired_comparable_trades": 19,
-      "no_early_exit_trades": 13,
+      "mean_incremental_r": 0.05273,
+      "n_paired_comparable_trades": 20,
+      "no_early_exit_trades": 14,
       "positive_delta_trades": 3,
       "promotion_allowed": false,
       "status": "DESCRIPTIVE_INSUFFICIENT_INDEPENDENT_EVIDENCE"
     },
     "GIVEBACK_MOMENTUM": {
-      "distinct_trade_days": 13,
-      "earlier_exit_trades": 7,
-      "mean_incremental_r": 0.059162,
-      "n_paired_comparable_trades": 19,
+      "distinct_trade_days": 14,
+      "earlier_exit_trades": 8,
+      "mean_incremental_r": -0.020481,
+      "n_paired_comparable_trades": 20,
       "no_early_exit_trades": 12,
       "positive_delta_trades": 3,
       "promotion_allowed": false,
       "status": "DESCRIPTIVE_INSUFFICIENT_INDEPENDENT_EVIDENCE"
     },
     "MOMENTUM_5_15": {
-      "distinct_trade_days": 13,
+      "distinct_trade_days": 14,
       "earlier_exit_trades": 6,
-      "mean_incremental_r": 0.059653,
-      "n_paired_comparable_trades": 19,
-      "no_early_exit_trades": 13,
+      "mean_incremental_r": 0.05667,
+      "n_paired_comparable_trades": 20,
+      "no_early_exit_trades": 14,
       "positive_delta_trades": 2,
       "promotion_allowed": false,
       "status": "DESCRIPTIVE_INSUFFICIENT_INDEPENDENT_EVIDENCE"
     }
   },
-  "updated_at": "2026-12-30T10:03:52Z"
+  "updated_at": "2026-12-31T10:49:26Z"
 }
