@@ -1,7 +1,7 @@
 {
   "schema_version": "stock-trading-portfolio-v1",
   "policy_version": "stock-trading-v2-fixed-notional-v1",
-  "updated_at": "2026-12-30T21:22:15+00:00",
+  "updated_at": "2026-12-31T15:19:49+00:00",
   "objective": "maximize_net_expectancy_not_trade_frequency",
   "fixed_holding_deadline": null,
   "markets": {
@@ -9,11 +9,11 @@
       "max_open_positions": 3,
       "open_positions": [],
       "closed_positions": [],
-      "last_candidate_key": "2026-12-30:2026-12-30T22:22:15+01:00:",
+      "last_candidate_key": "2026-12-31:2026-12-31T16:19:30+01:00:",
       "last_candidate_decision": "CASH",
       "last_candidate_reason": "no_trade_or_data_state",
-      "last_portfolio_review_at": "2026-12-30T22:22:15+01:00",
-      "last_candidate_reviewed_at": "2026-12-30T22:22:15+01:00",
+      "last_portfolio_review_at": "2026-12-31T16:19:30+01:00",
+      "last_candidate_reviewed_at": "2026-12-31T16:19:30+01:00",
       "target_position_notional": 5000.0,
       "position_currency": "PLN",
       "sizing_policy_version": "FIXED_NOTIONAL_V1"
@@ -44,13 +44,13 @@
           "initial_risk_amount": 19.11,
           "initial_risk_cash": 267.18,
           "strategic_target_rr": 3.5,
-          "risk_percent": 0.029318,
-          "reward_risk": 4.0,
+          "risk_percent": 0.01086,
+          "reward_risk": 3.5,
           "entry_score": 70.57,
-          "last_mark": 397.36010742,
-          "last_reviewed_at": "2026-12-30T16:22:15-05:00",
-          "risk_last_changed_at": "2026-12-30T10:43:29-05:00",
-          "risk_review_date": "2026-12-30",
+          "last_mark": 389.94500732,
+          "last_reviewed_at": "2026-12-31T10:19:30-05:00",
+          "risk_last_changed_at": "2026-12-31T10:19:30-05:00",
+          "risk_review_date": "2026-12-31",
           "holding_policy": "OPEN_ENDED_MODEL_CONTROLLED",
           "take_profit_mode": "THESIS_RUNNER_CHECKPOINT",
           "profit_runner_enabled": true,
@@ -149,6 +149,16 @@
               "status": "updated",
               "new_stop": 385.71038208,
               "new_target": 473.6085144
+            },
+            {
+              "reviewed_at": "2026-12-31T10:19:30-05:00",
+              "mark": 389.94500732,
+              "atr": 15.15319606,
+              "old_stop": 385.71038208,
+              "old_target": 473.6085144,
+              "status": "updated",
+              "new_stop": 385.71038208,
+              "new_target": 473.6085144
             }
           ],
           "peak_mark": 403.29000854,
@@ -196,7 +206,91 @@
           "source_engine": "stock_trading_v1",
           "champion_role": "SHADOW_CHALLENGER",
           "last_review_error": "market_observation_unavailable_preserved_last_valid_sl_tp",
-          "thesis_score": 93.9764
+          "thesis_score": 78.1419
+        },
+        {
+          "position_id": "us:20261231T101930:PANW",
+          "market": "US",
+          "status": "OPEN",
+          "symbol": "PANW",
+          "ticker": "PANW",
+          "name": "Palo Alto Networks",
+          "sector": "cybersecurity",
+          "opened_at": "2026-12-31T10:19:30-05:00",
+          "source_candidate_date": "2026-12-31",
+          "source_candidate_generated_at": "2026-12-31T10:19:30-05:00",
+          "entry": 523.98,
+          "sizing_policy_version": "FIXED_NOTIONAL_V1",
+          "position_currency": "USD",
+          "target_position_notional": 5000.0,
+          "quantity": 9.54234894,
+          "entry_notional": 5000.0,
+          "fractional_quantity": true,
+          "stop": 502.42,
+          "target": 588.66,
+          "initial_risk_amount": 21.56,
+          "initial_risk_cash": 205.73,
+          "strategic_target_rr": 3.0,
+          "risk_percent": 0.041147,
+          "reward_risk": 3.0,
+          "entry_score": 63.68,
+          "last_mark": 523.98,
+          "last_reviewed_at": "2026-12-31T10:19:30-05:00",
+          "risk_last_changed_at": "2026-12-31T10:19:30-05:00",
+          "risk_review_date": "2026-12-31",
+          "holding_policy": "OPEN_ENDED_MODEL_CONTROLLED",
+          "take_profit_mode": "THESIS_RUNNER_CHECKPOINT",
+          "profit_runner_enabled": true,
+          "profit_runner_upside_cap_percent": null,
+          "scheduled_exit": null,
+          "valid_until": null,
+          "time_stop": null,
+          "thesis_status": "ACTIVE",
+          "risk_reviews": [],
+          "peak_mark": 523.98,
+          "peak_thesis_score": 63.68,
+          "transaction_cost_model": {
+            "version": "STOCK_PAPER_COST_STRESS_V1",
+            "kind": "ASSUMPTION_NOT_BROKER_FILL",
+            "commission_bps_per_side": 0.0,
+            "half_spread_bps_per_side": 2.5,
+            "slippage_bps_per_side": 2.5,
+            "fixed_fee_per_side": 0.0
+          },
+          "cost_model_version": "STOCK_PAPER_COST_STRESS_V1",
+          "entry_cost_amount": 2.5,
+          "cost_basis": "FROZEN_PAPER_ASSUMPTION_NOT_BROKER_ACTUAL",
+          "portfolio_risk_at_admission": {
+            "allowed": true,
+            "reason": "portfolio_risk_within_limits",
+            "market": "US",
+            "currency": "USD",
+            "risk_basis": "CURRENT_MARK_TO_STOP_PLUS_REMAINING_COSTS",
+            "aggregate_stop_loss_cash": 61.9003,
+            "candidate_stop_loss_cash": 210.6302,
+            "proposed_aggregate_stop_loss_cash": 272.5305,
+            "candidate_sector": "UNKNOWN",
+            "sector_positions": {
+              "UNKNOWN": 1
+            },
+            "proposed_sector_positions": {
+              "UNKNOWN": 2
+            },
+            "unknown_sector_positions": 1,
+            "missing_risk_position_ids": [],
+            "current_sector_observation_ids": {},
+            "remaining_exit_cost_basis": {
+              "us:20261216T125944:AVGO": "FROZEN_ENTRY_PAPER_ASSUMPTION"
+            },
+            "limits": {
+              "enabled": true,
+              "max_aggregate_stop_loss_cash": 1050.0,
+              "max_sector_positions": 2,
+              "max_unknown_sector_positions": 3
+            }
+          },
+          "source_engine": "stock_trading_v1",
+          "champion_role": "SHADOW_CHALLENGER"
         }
       ],
       "closed_positions": [
@@ -3536,11 +3630,11 @@
           "history_normalized_pnl_amount": -101.6
         }
       ],
-      "last_candidate_key": "2026-12-30:2026-12-30T16:22:15-05:00:",
-      "last_candidate_decision": "CASH",
-      "last_candidate_reason": "no_trade_or_data_state",
-      "last_portfolio_review_at": "2026-12-30T16:22:15-05:00",
-      "last_candidate_reviewed_at": "2026-12-30T16:22:15-05:00",
+      "last_candidate_key": "2026-12-31:2026-12-31T10:19:30-05:00:PANW",
+      "last_candidate_decision": "ADMIT",
+      "last_candidate_reason": "qualified_high_expectancy_candidate",
+      "last_portfolio_review_at": "2026-12-31T10:19:30-05:00",
+      "last_candidate_reviewed_at": "2026-12-31T10:19:30-05:00",
       "target_position_notional": 5000.0,
       "position_currency": "USD",
       "sizing_policy_version": "FIXED_NOTIONAL_V1"
