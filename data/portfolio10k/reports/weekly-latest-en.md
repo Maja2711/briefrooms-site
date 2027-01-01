@@ -1,12 +1,12 @@
 # BRACE Portfolio Engine weekly report
 
 - **Current status:** BRACE_PROBATIONARY_PAPER_CONTROL
-- **Champion:** portfolio-10k-baseline 1.0.0
-- **Challenger:** brace-portfolio-engine 3.1.0 (FALLBACK_BASELINE)
+- **Champion:** brace-portfolio-engine 3.1.0
+- **Challenger:** brace-portfolio-engine 3.1.0 (PROBATIONARY_CONTROL)
 - **Promotion progress:** 0/0 (0.0%)
 - **Remaining promotion gates:** none
-- **Risk state:** WITHIN_LIMITS / safe mode: True
+- **Risk state:** WITHIN_LIMITS / safe mode: False
 - **10% annual target:** TARGET_REQUIRES_EXCESSIVE_RISK
-- **Pending decisions:** 0
+- **Pending decisions:** 1
 
 **Note:** BRACE operates only on a model portfolio and does not connect to a broker.
