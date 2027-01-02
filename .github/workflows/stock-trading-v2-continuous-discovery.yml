@@ -293,6 +293,7 @@ jobs:
       - name: Validate generated frontiers evidence opportunity decisions and immutable stores
         env:
           US_ACTIVE_THIS_CYCLE: ${{ steps.market_window.outputs.us }}
+          ANY_MARKET_ACTIVE: ${{ steps.market_window.outputs.gpw == 'true' || steps.market_window.outputs.us == 'true' }}
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -365,9 +366,13 @@ jobs:
               print('V2_OPPORTUNITY_LOOP_OK', market.upper(), frontier['frontier_size'], frontier['generated_at'])
           PY
           # History must be byte-identical to HEAD; every new record gets the
-          # full validators. Full verification stays in the validation workflow
-          # and the learning loop.
+          # full validators.
           python scripts/stock_trading_v2_incremental_evidence.py verify
+          if [[ "$ANY_MARKET_ACTIVE" != "true" ]]; then
+            # Cycles outside market hours re-validate every stored record.
+            python scripts/stock_trading_v2_experience_store.py --verify
+            python scripts/stock_trading_v2_admission_ledger.py --verify
+          fi
 
       - name: Commit materialized shadow opportunity loop
         env:

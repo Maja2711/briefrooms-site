@@ -14,9 +14,15 @@ when the called function could not act on it.
   skipped by ``freeze_all``; every other event and observation is supplied.
 * cohorts: only ADMISSION frames written by the current production code can
   authorise a member, so only their events (and existing members') are supplied.
+  Every later frame is supplied too, because any frame can prove that an
+  outcome was already known.
 * verify: history must be byte-identical to HEAD; new records get the full
-  validators. Full-history verification stays in the validation workflow and the
-  learning loop.
+  validators. This cannot find an invalid record already in HEAD, so discovery
+  cycles outside market hours also run both full-history verifiers.
+
+Known limit: when many frames match the current production code, the unchanged
+``native_cash_admission_events`` costs about a second per frame and trial. The
+workflow bounds that step separately, so it cannot delay market data.
 """
 from __future__ import annotations
 
