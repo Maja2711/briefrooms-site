@@ -80,3 +80,5 @@ Every challenger has an activation_boundary. Pre-boundary data may support disco
 ## 7. Frontend
 
 Decision LAB may render evolution_controller_public.json: candidates, OOS, gates, active versions, rollbacks, retirement, hypotheses and delegated actions. The frontend has no authority and never initiates promotion.
+
+RollbackEvent and policy history block re-promotion of the same frozen calibration identity; a repeated PASS from the old sample is insufficient. A new identity requires its own prospective gate. Regression coverage exercises promotion, rollback on a synthetic sample, and a later run without new observations.
