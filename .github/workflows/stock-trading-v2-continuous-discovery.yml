@@ -33,6 +33,8 @@ on:
       - "scripts/stock_trading_v2_deep_evidence.py"
       - "scripts/stock_trading_v2_opportunity_engine.py"
       - "scripts/stock_trading_v2_opportunity_experience.py"
+      - "scripts/stock_trading_v2_incremental_evidence.py"
+      - "tests/test_stock_trading_v2_incremental_evidence.py"
       - "data/investments/stock_trading_v2_fast_scan_config.json"
       - "data/investments/stock_trading_v2_discovery_config.json"
       - "data/investments/market_relationship_trigger_config.json"
@@ -65,7 +67,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Validate changed research code without collecting or dispatching
-        run: python -B -m unittest tests.test_stock_trading_v2_opportunity_engine tests.test_stock_trading_v2_opportunity_experience tests.test_stock_trading_v2_fundamentals tests.test_stock_trading_v2_fundamental_trial tests.test_stock_trading_v2_fundamental_ranking_study
+        run: python -B -m unittest tests.test_stock_trading_v2_opportunity_engine tests.test_stock_trading_v2_opportunity_experience tests.test_stock_trading_v2_fundamentals tests.test_stock_trading_v2_fundamental_trial tests.test_stock_trading_v2_fundamental_ranking_study tests.test_stock_trading_v2_incremental_evidence
 
   discover:
     if: github.event_name != 'workflow_run' && github.event_name != 'push'
@@ -139,6 +141,7 @@ jobs:
             scripts/stock_trading_v2_deep_evidence.py \
             scripts/stock_trading_v2_opportunity_engine.py \
             scripts/stock_trading_v2_opportunity_experience.py \
+            scripts/stock_trading_v2_incremental_evidence.py \
             scripts/stock_trading_v2_live_scan.py \
             scripts/stock_trading_v2_us_screener_provider.py
 
@@ -266,22 +269,26 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -f /tmp/stock-trading-v2-production-policy.json ]]; then
-            python scripts/stock_trading_v2_admission_ledger.py --policy /tmp/stock-trading-v2-production-policy.json
+            python scripts/stock_trading_v2_incremental_evidence.py admission --policy /tmp/stock-trading-v2-production-policy.json
           else
-            python scripts/stock_trading_v2_admission_ledger.py
+            python scripts/stock_trading_v2_incremental_evidence.py admission
           fi
 
       - name: Freeze registered experiment members before any outcome settlement
+        # Experiment enrollment must not be able to discard a finished market
+        # scan. A failure is reported by the last step of this job.
+        id: experiment_members
+        continue-on-error: true
+        timeout-minutes: 8
         run: |
-          python scripts/stock_trading_v2_exact_challenger_eval.py \
+          python scripts/stock_trading_v2_incremental_evidence.py cohorts \
             --challengers data/investments/stock_trading_v2_challengers \
             --experience-root data/investments/stock_trading_v2_experience \
             --admission-root data/investments/stock_trading_v2_admission \
             --outcome-root data/investments/stock_trading_v2_outcomes \
             --output-root data/investments/stock_trading_v2_challenger_evaluations \
             --trial-receipts /tmp/stock-trading-v2-trial-receipts.json \
-            --replay-frame-root /tmp/stock-trading-v2-native-inputs/data/investments/stock_trading_v2_production_replay_frames \
-            --freeze-cohorts-only
+            --replay-frame-root /tmp/stock-trading-v2-native-inputs/data/investments/stock_trading_v2_production_replay_frames
 
       - name: Validate generated frontiers evidence opportunity decisions and immutable stores
         env:
@@ -357,12 +364,22 @@ jobs:
                   assert opportunity['governance']['execution_ready'] is False
               print('V2_OPPORTUNITY_LOOP_OK', market.upper(), frontier['frontier_size'], frontier['generated_at'])
           PY
-          python scripts/stock_trading_v2_experience_store.py --verify
-          python scripts/stock_trading_v2_admission_ledger.py --verify
+          # History must be byte-identical to HEAD; every new record gets the
+          # full validators. Full verification stays in the validation workflow
+          # and the learning loop.
+          python scripts/stock_trading_v2_incremental_evidence.py verify
 
       - name: Commit materialized shadow opportunity loop
+        env:
+          EXPERIMENT_MEMBERS: ${{ steps.experiment_members.outcome }}
         run: |
           set -euo pipefail
+          if [[ "$EXPERIMENT_MEMBERS" != "success" ]]; then
+            # An interrupted enrollment may be partial. Keep HEAD's cohorts.
+            cohorts=data/investments/stock_trading_v2_challenger_evaluations
+            git checkout -q HEAD -- "$cohorts"
+            git clean -fdq -- "$cohorts"
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for path in \
@@ -414,6 +431,12 @@ jobs:
           echo "Dispatching Production Champion after successful Stock Trading v2 discovery."
           gh workflow run stock-trading-v2-production.yml --ref main
 
+      - name: Report experiment enrollment failure after market data is safe
+        if: steps.experiment_members.outcome != 'success'
+        run: |
+          echo "::error::Experiment members were not frozen (${{ steps.experiment_members.outcome }}); market data was saved."
+          exit 1
+
   freeze_native_cohorts:
     # A production input receipt can enroll promptly without another live scan
     # or another dispatch back to production. This job writes research only.
@@ -441,15 +464,14 @@ jobs:
           fi
       - name: Freeze first eligible native-observed members without evaluating results
         run: |
-          python scripts/stock_trading_v2_exact_challenger_eval.py \
+          python scripts/stock_trading_v2_incremental_evidence.py cohorts \
             --challengers data/investments/stock_trading_v2_challengers \
             --experience-root data/investments/stock_trading_v2_experience \
             --admission-root data/investments/stock_trading_v2_admission \
             --outcome-root data/investments/stock_trading_v2_outcomes \
             --output-root data/investments/stock_trading_v2_challenger_evaluations \
             --trial-receipts /tmp/stock-trading-trials.json \
-            --replay-frame-root /tmp/stock-trading-native/data/investments/stock_trading_v2_production_replay_frames \
-            --freeze-cohorts-only
+            --replay-frame-root /tmp/stock-trading-native/data/investments/stock_trading_v2_production_replay_frames
       - name: Persist only immutable cohort evidence on the research branch
         run: |
           set -euo pipefail
