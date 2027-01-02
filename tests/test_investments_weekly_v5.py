@@ -1265,5 +1265,140 @@ class GovernedWeeklyModelTests(unittest.TestCase):
         self.assertEqual(0, v5.archive_closed_learning_samples(week, policy))
 
 
+class SameWeekReentryIdentityTests(unittest.TestCase):
+    """A re-entry in the same ISO week is a new trade with its own identity."""
+
+    now = datetime(2026, 12, 31, 19, 5, tzinfo=v5.legacy.TZ)
+    old_id = "2026-W53:btcusd:2026-12-28T08:11:45+01:00"
+
+    def closed_row(self):
+        # Shape persisted in 2026-W53.json after the BTC stop-loss.
+        return {
+            "instrument_id": "btcusd", "symbol": "BTC-USD", "label_pl": "BTC/USD",
+            "direction": "short", "trade_status": "closed", "position_id": self.old_id,
+            "entry_price": 47944.28125, "entry_captured_at": "2026-12-28T08:11:45+01:00",
+            "exit_price": 50448.73177164, "exit_captured_at": "2026-12-31T01:26:28+01:00",
+            "exit_reason": "stop_loss", "result": "loss", "result_percent": -5.2237,
+            "risk_distance": {"stop_price_distance": 2840.0, "take_price_distance": 4555.0},
+            "validation_gate": "enabled_for_paper_trading",
+        }
+
+    def pending(self):
+        return {
+            "decided_at": "2026-12-31T18:55:00+01:00", "decision_id": "wes-dec-new",
+            "decision": {"strategy_id": "base_v2", "direction": "short", "raw_score": -60.0},
+            "fresh_signal": {"risk_distance": {"stop_price_distance": 2000.0, "take_price_distance": 3000.0}},
+            "weekly_signal": {"regime": "trend_down"},
+            "entry_price_plan": {"instrument_id": "btcusd", "direction": "short",
+                                 "execution_mode": "market_now", "target_price": 50000.0},
+        }
+
+    def run_cycle(self, tmp, week, *, recovered):
+        """Run the real ensure_all entry path for BTC with synthetic market inputs."""
+        from contextlib import ExitStack
+        path = Path(tmp) / "2026-W53.json"
+        path.write_text(json.dumps(week), encoding="utf-8")
+        point = {"price": 50000.0, "timestamp": "2026-12-31T19:00:00+01:00", "source": "synthetic"}
+        pending = self.pending()
+
+        def read(target, default):
+            if target == v5.POLICY:
+                return {"enabled": True}
+            return json.loads(path.read_text(encoding="utf-8")) if target == path else {}
+
+        def write(target, payload):
+            if target == path:
+                path.write_text(json.dumps(payload), encoding="utf-8")
+
+        decision = {"strategy_id": "base_v2", "direction": "short", "raw_score": -60.0}
+        with ExitStack() as stack:
+            def p(owner, name, **kw):
+                stack.enter_context(patch.object(owner, name, **kw))
+            p(v5, "read", side_effect=read); p(v5, "write", side_effect=write)
+            p(v5.legacy, "now_local", return_value=self.now)
+            p(v5.decision_ledger, "verify_ledger")
+            p(v5.v4, "ensure_week", return_value=path)
+            p(v5.v4, "active_window", return_value=(True, "active"))
+            p(v5.v4, "policy_instruments", return_value=[{"instrument_id": "btcusd"}])
+            p(v5.v4, "instrument_cfg", return_value={"symbol": "BTC-USD"})
+            p(v5, "archive_closed_learning_samples", return_value=0)
+            p(v5, "archive_leg_with_contextual_outcomes", return_value=False)
+            p(v5, "open_prior_week_position", return_value=None)
+            p(v5, "lock_reentry", return_value=(False, False))
+            p(v5, "gate", return_value=(True, False))
+            p(v5.v2, "model_signal", return_value={})
+            p(v5.v3, "weekly_candle_signal", return_value={"regime": "trend_down"})
+            p(v5.macro, "context", return_value={})
+            p(v5.v4, "learning_stats", return_value={})
+            p(v5.v4, "candidate_methods", return_value=[])
+            p(v5.macro, "apply_to_candidates", return_value=[])
+            p(v5, "apply_contextual_learning", return_value=([], {}))
+            p(v5, "learning_with_candidate_observations", return_value={})
+            p(v5.v4, "choose_governed", return_value=decision)
+            p(v5, "no_trade", side_effect=lambda chosen, *_: dict(chosen))
+            p(v5, "recover_frozen_pending_touch", return_value=(pending, point) if recovered else None)
+            p(v5, "wes_authorization_matches", return_value=(True, "ok"))
+            p(v5, "pending_matches_wes_authorization", return_value=False)
+            p(v5, "freeze_decision", return_value=pending)
+            p(v5, "promote_pending_decision", return_value=None)
+            p(v5, "entry_point", return_value=point)
+            p(v5, "epe_verified_entry_point", return_value=(point, {"verified": True}))
+            p(v5.wes_outbox, "OUTBOX_PATH", new=Path(tmp) / "outbox.json")
+            report = v5.ensure_all()
+        return json.loads(path.read_text(encoding="utf-8")), report
+
+    def outbox(self, tmp):
+        return json.loads((Path(tmp) / "outbox.json").read_text(encoding="utf-8"))["events"]
+
+    def test_reentry_after_stop_loss_opens_as_distinct_trade_on_both_entry_paths(self):
+        for recovered in (True, False):
+            with self.subTest(recovered=recovered), tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "outbox.json"
+                row = self.closed_row()
+                first_open, _ = v5.wes_outbox.emit_weekly_event("2026-W53", row, "OPEN", path=out)
+                first_close, _ = v5.wes_outbox.emit_weekly_event("2026-W53", row, "CLOSE", path=out)
+                other = {"instrument_id": "eurusd", "position_id": "2026-W53:eurusd:x", "trade_status": "closed"}
+
+                week, report = self.run_cycle(
+                    tmp, {"week_id": "2026-W53", "instruments": [row, dict(other)]}, recovered=recovered)
+
+                new_id = "2026-W53:btcusd:2026-12-31T19:00:00+01:00"
+                opened = week["instruments"][0]
+                self.assertEqual("open", opened["trade_status"])
+                self.assertEqual(new_id, opened["position_id"])
+                self.assertEqual(other, week["instruments"][1])
+                self.assertTrue(any(str(a.get("action")).startswith("open_at") for a in report["actions"]))
+                events = self.outbox(tmp)
+                self.assertEqual([first_open, first_close], events[:2])
+                self.assertEqual(("OPEN", new_id), (events[2]["event_type"], events[2]["position_id"]))
+                self.assertEqual(3, len({e["event_id"] for e in events}))
+
+                # Exact retry stays idempotent and CLOSE names the new trade.
+                _, created = v5.wes_outbox.emit_weekly_event("2026-W53", opened, "OPEN", path=out)
+                self.assertFalse(created)
+                opened.update(exit_price=49000.0, exit_captured_at="2026-12-31T21:00:00+01:00", exit_reason="take_profit")
+                close, created = v5.wes_outbox.emit_weekly_event("2026-W53", opened, "CLOSE", path=out)
+                self.assertTrue(created)
+                self.assertEqual(new_id, close["position_id"])
+
+    def test_open_leg_changes_identity_only_and_unfilled_reentry_keeps_it(self):
+        cfg = {"symbol": "BTC-USD"}
+        pending = self.pending()
+        args = (cfg, pending["decision"], pending["fresh_signal"], pending["weekly_signal"],
+                {"price": 50000.0, "timestamp": "2026-12-31T19:00:00+01:00", "source": "synthetic"}, self.now)
+        stale, clean = self.closed_row(), self.closed_row()
+        clean.pop("position_id")
+        v5.v4.open_leg(stale, *args)
+        v5.v4.open_leg(clean, *args)
+        # Price, SL/TP plan, direction and status do not depend on the old id.
+        for row in (stale, clean):
+            row["risk_plan"].pop("generated_at", None)
+        self.assertEqual(clean, stale)
+
+        unfilled = self.closed_row()
+        v5.settle_unfilled_reentry(unfilled, {"strategy_id": "no_trade"}, "wes_entry_authorization_expired")
+        self.assertEqual(self.old_id, unfilled["position_id"])
+
+
 if __name__ == "__main__":
     unittest.main()
