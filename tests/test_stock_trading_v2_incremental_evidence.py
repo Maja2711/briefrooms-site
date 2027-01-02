@@ -98,40 +98,85 @@ class IncrementalAdmissionTests(unittest.TestCase):
 
 
 class IncrementalCohortTests(unittest.TestCase):
+    def compare(self, tmp, items, events, frames):
+        """Return a step(now) that runs both paths and requires equal files."""
+        base, other = Path(tmp) / "full", Path(tmp) / "staged"
+        trials: dict = {}
+        for item, registered_at in items:
+            learner.persist(base / "challengers", item)
+            saved = json.loads((base / "challengers" / f"{item['challenger_id']}.json").read_text(encoding="utf-8"))
+            trials.update(cohort_fixture.trial_receipts(saved, registered_at=registered_at)["trials"])
+        for event in events:
+            put(store.event_path(base / "experience", event), event)
+            row = cohort_fixture.admitted(event)
+            put(ledger.observation_path(base / "admission", row), row)
+        for index, frame in enumerate(frames):
+            put(base / "frames" / frame["observed_at"][:10] / f"{index}.json", frame)
+        (base / "outcomes").mkdir()
+        shutil.copytree(base, other)
+
+        def roots(root, now):
+            return dict(challenger_root=root / "challengers", experience_root=root / "experience",
+                        admission_root=root / "admission", outcome_root=root / "outcomes",
+                        output_root=root / "evaluations", replay_frame_root=root / "frames", now=now,
+                        trial_receipts={"schema_version": "stock-trading-component-trials-v1", "trials": trials})
+
+        def step(now):
+            expected = evaluator.run(**roots(base, now), freeze_cohorts_only=True)
+            actual = incremental.freeze_cohorts(**roots(other, now))
+            self.assertEqual(expected, {key: actual[key] for key in expected})
+            self.assertEqual(tree(base), tree(other))
+            return actual
+        step.roots, step.stores = roots, (base, other)
+        return step
+
     def test_enrolls_exactly_what_the_full_history_pass_enrolls(self):
         start, item = cohort_fixture.START, cohort_fixture.challenger()
         first = cohort_fixture.event_at()
         second = cohort_fixture.event_at(start + timedelta(days=8))
         unrelated = cohort_fixture.event_at(start + timedelta(days=3), score=80)
+        foreign = {**cohort_fixture.native_frames(unrelated)[0], "production_code_sha256": "0" * 64}
+        with patch.object(cohort_fixture, "START", start + timedelta(days=7)):
+            late_trial = cohort_fixture.challenger(horizon=1)
         with tempfile.TemporaryDirectory() as tmp:
-            base = Path(tmp) / "full"
-            learner.persist(base / "challengers", item)
-            item = json.loads((base / "challengers" / f"{item['challenger_id']}.json").read_text(encoding="utf-8"))
-            for event in (first, second, unrelated):
-                put(store.event_path(base / "experience", event), event)
-                row = cohort_fixture.admitted(event)
-                put(ledger.observation_path(base / "admission", row), row)
-            for frame in cohort_fixture.native_frames(first, second):
-                put(base / "frames" / frame["observed_at"][:10] / f"{frame['frame_sha256']}.json", frame)
-            foreign = {**cohort_fixture.native_frames(unrelated)[0], "production_code_sha256": "0" * 64}
-            put(base / "frames" / foreign["observed_at"][:10] / "foreign.json", foreign)
-            (base / "outcomes").mkdir()
-            other = Path(tmp) / "staged"
-            shutil.copytree(base, other)
-            supplied = []
+            step = self.compare(tmp, [(item, start), (late_trial, start + timedelta(days=7))],
+                                [first, second, unrelated], [*cohort_fixture.native_frames(first, second), foreign])
             # The second pass also re-checks the member frozen by the first.
-            for now in (start + timedelta(hours=2), start + timedelta(days=8, hours=1)):
-                def roots(root):
-                    return dict(challenger_root=root / "challengers", experience_root=root / "experience",
-                                admission_root=root / "admission", outcome_root=root / "outcomes",
-                                output_root=root / "evaluations", replay_frame_root=root / "frames",
-                                trial_receipts=cohort_fixture.trial_receipts(item), now=now)
-                expected = evaluator.run(**roots(base), freeze_cohorts_only=True)
-                actual = incremental.freeze_cohorts(**roots(other))
-                self.assertEqual(expected, {key: actual[key] for key in expected})
-                self.assertEqual(tree(base), tree(other))
-                supplied.append((actual["frozen_members"], actual["events_supplied"], actual["frames_usable"]))
-            self.assertEqual([(1, 1, 2), (2, 2, 2)], supplied)
+            early, later = step(start + timedelta(hours=2)), step(start + timedelta(days=8, hours=1))
+            for row, expected in ((early, (1, 1, 2)), (later, (3, 2, 2))):
+                self.assertEqual(expected, (row["frozen_members"], row["events_supplied"], row["frames_usable"]))
+
+    def test_close_receipt_from_other_code_still_censors_late_enrollment(self):
+        start, event = cohort_fixture.START, cohort_fixture.event_at()
+        close = start + timedelta(hours=11)
+        receipt = close + timedelta(minutes=1)
+        item = cohort_fixture.challenger(horizon=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            closing = cohort_fixture.production_replay.capture_frame(
+                Path(tmp) / "capture", kind="SESSION_CLOSE", observed_at=receipt, recorded_at=receipt,
+                policy=cohort_fixture.POLICY, initial_state={},
+                market_sessions={"US": {"date": close.date().isoformat(), "source": "frozen provider session",
+                                        "regular_start": (start + timedelta(hours=4)).isoformat(),
+                                        "regular_end": close.isoformat(), "state": "CLOSED"}})["frame"]
+            closing = {**closing, "production_code_sha256": "0" * 64}
+            step = self.compare(tmp, [(item, start)], [event], [*cohort_fixture.native_frames(event), closing])
+            self.assertEqual(1, step(receipt)["frozen_members"])
+            member = next((step.stores[1] / "evaluations").rglob("members/0001.json"))
+            self.assertEqual("CENSORED_LATE_ENROLLMENT", json.loads(member.read_text())["enrollment_status"])
+
+    def test_sources_of_existing_members_are_still_integrity_checked(self):
+        start, event = cohort_fixture.START, cohort_fixture.event_at()
+        with tempfile.TemporaryDirectory() as tmp:
+            step = self.compare(tmp, [(cohort_fixture.challenger(), start)], [event], cohort_fixture.native_frames(event))
+            step(start + timedelta(hours=2))
+            for root in step.stores:
+                shutil.rmtree(root / "frames")  # The member alone must be enough to select its source.
+                put(store.event_path(root / "experience", event), {**event, "symbol": "TAMPERED"})
+            now = start + timedelta(hours=3)
+            with self.assertRaisesRegex(contracts.ContractError, "member integrity mismatch"):
+                evaluator.run(**step.roots(step.stores[0], now), freeze_cohorts_only=True)
+            with self.assertRaisesRegex(contracts.ContractError, "member integrity mismatch"):
+                incremental.freeze_cohorts(**step.roots(step.stores[1], now))
 
     def test_closed_trials_need_no_history(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -193,9 +238,13 @@ class DiscoveryWorkflowContractTests(unittest.TestCase):
     def test_scheduled_path_never_rereads_the_full_history(self):
         runs = self.text.split("\n  validate_push:\n", 1)[1]
         self.assertNotIn("stock_trading_v2_exact_challenger_eval.py", runs)
-        self.assertNotRegex(runs, r"stock_trading_v2_(experience_store|admission_ledger)\.py --verify")
+        # Full verification exists once, and only outside market hours.
+        idle = runs.split('if [[ "$ANY_MARKET_ACTIVE" != "true" ]]; then', 1)[1].split("\n          fi\n", 1)[0]
+        for module in ("experience_store", "admission_ledger"):
+            self.assertEqual(1, runs.count(f"stock_trading_v2_{module}.py --verify"))
+            self.assertIn(f"stock_trading_v2_{module}.py --verify", idle)
         self.assertEqual(["--policy /tmp/stock-trading-v2-production-policy.json --activate-epoch"],
-                         re.findall(r"stock_trading_v2_admission_ledger\.py (.*)", runs))
+                         re.findall(r"stock_trading_v2_admission_ledger\.py (--policy.*)", runs))
         for stage, count in (("admission", 2), ("cohorts", 2), ("verify", 1)):
             self.assertEqual(count, len(re.findall(rf"stock_trading_v2_incremental_evidence\.py {stage}\b", runs)), stage)
 
