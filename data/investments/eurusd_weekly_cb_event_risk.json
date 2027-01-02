@@ -1,5 +1,5 @@
 {
-  "action": "HOLD",
+  "action": "BLOCK_NEW_ENTRY",
   "alternatives": {
     "CLOSE_NOW": {
       "executable": false,
@@ -23,16 +23,16 @@
   },
   "audit": {
     "consumer_code_sha256": "8534f322c8cd8f5defd1c1ca3fa8dec93f485be401eecaac3c369cc23a9098c1",
-    "consumer_sha": "9468e3b3b0026b0d3899a77e4ca0285e429910d4",
+    "consumer_sha": "a87e9cff5f5b6b57b75cb2af15f0097bbac6c30a",
     "data_as_of": "2027-01-02T01:35:12Z",
     "executed_at": null,
     "execution_authorized": false,
     "execution_price_source": null,
     "first_seen_at": "2026-12-30T22:50:29Z",
-    "immutable_id": "609d7b2faf7ac81b6eaa7241c80d392796ec211e5bbc87c069a7587878a6bf47",
+    "immutable_id": "9acbcd818d98466de3b76570051851bf8a5e871f682dd19d9dd28c3c49e743cd",
     "latency_breakdown": {
       "decision_to_execution_seconds": null,
-      "snapshot_to_consumer_seconds": 677.14988,
+      "snapshot_to_consumer_seconds": 984.277078,
       "source_to_seen_seconds": 13829.0
     },
     "policy_hash": "927d9b95fb34cd23e135410c129a0f30a12ff4e7f98167c354209a34b86e2144",
@@ -41,16 +41,17 @@
     "risk_model_sample_sha256": null,
     "snapshot_sha256": "4402fe051718a8af1a9f860ad76a4d2d09ae168b30a4ede5a60e5f0b1c4f0187"
   },
-  "block_new_entry": false,
+  "block_new_entry": true,
   "close_now_net_R": null,
   "consumer_code_sha256": "f6f2e41ea17d983296cbad4072601d0875443b3eb739e1c98b3e2a384ffad20f",
-  "consumer_sha": "9468e3b3b0026b0d3899a77e4ca0285e429910d4",
+  "consumer_sha": "a87e9cff5f5b6b57b75cb2af15f0097bbac6c30a",
   "current_net_R": null,
-  "decision": "HOLD",
+  "decision": "BLOCK_NEW_ENTRY",
   "decision_mode": "SHADOW",
   "diagnostics": {
     "active_event_ids": [],
     "alerts": [
+      "RSS_STALE",
       "NO_EXECUTABLE_QUOTE"
     ],
     "bank": null,
@@ -77,7 +78,7 @@
     "giveback_R": null,
     "headline_count_30m": 0,
     "input_quality": "PARTIAL",
-    "latest_decision_headline_age_seconds": 197189.14988,
+    "latest_decision_headline_age_seconds": 197496.277078,
     "latest_headline": "Minutes of the Federal Open Market Committee, December 8-9, 2026",
     "latest_official_document": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp261217~97b834c192.en.html",
     "loss_beyond_stop_scenario": "GAP_AND_SLIPPAGE_CAN_EXCEED_FROZEN_STOP",
@@ -91,12 +92,12 @@
     "probability_of_profit_giveback": null,
     "producer_wire_health": "FRESH",
     "profit_at_risk_pips": null,
-    "quote_age_seconds": 11849.14988,
+    "quote_age_seconds": 12156.277078,
     "remaining_upside_R": null,
     "reward_to_downside": null,
     "risk_model_status": "RISK_MODEL_UNCALIBRATED",
     "scheduled_at": null,
-    "source_age_seconds": 677.14988,
+    "source_age_seconds": 984.277078,
     "speaker_verified": false,
     "spread_multiple": null,
     "spread_pips": null,
@@ -104,11 +105,11 @@
     "stop_distance_pips": null,
     "tp_distance_pips": null,
     "unprotected_profit_pips": null,
-    "wire_health": "FRESH"
+    "wire_health": "STALE"
   },
   "entry_guard_enabled": true,
-  "entry_guard_enforced": false,
-  "evaluated_at": "2027-01-02T01:46:29.149880Z",
+  "entry_guard_enforced": true,
+  "evaluated_at": "2027-01-02T01:51:36.277078Z",
   "event_exit_request_created": false,
   "event_id": null,
   "event_verified": false,
@@ -523,7 +524,7 @@
   "giveback_risk_R": null,
   "hold_es95_R": null,
   "hold_expected_net_R": null,
-  "immutable_id": "609d7b2faf7ac81b6eaa7241c80d392796ec211e5bbc87c069a7587878a6bf47",
+  "immutable_id": "9acbcd818d98466de3b76570051851bf8a5e871f682dd19d9dd28c3c49e743cd",
   "instrument_id": "eurusd",
   "mode": "SHADOW",
   "position_id": null,
@@ -536,7 +537,7 @@
     "fresh_for_execution": false,
     "instrument_id": "eurusd",
     "last_known_price": 1.0544073581695557,
-    "price_age_seconds": 11849.14988,
+    "price_age_seconds": 12156.277078,
     "price_observed_at": "2027-01-01T23:29:00+01:00",
     "recovery_required": true,
     "status": "STALE"
@@ -545,12 +546,14 @@
   "reason": [
     "RISK_MODEL_UNCALIBRATED",
     "FOMC_MINUTES_RELEASE_WINDOW_EXPIRED_NO_CONFERENCE",
+    "RSS_STALE",
     "NO_EXECUTABLE_QUOTE",
     "EXECUTION_COSTS_UNKNOWN"
   ],
   "reasons": [
     "RISK_MODEL_UNCALIBRATED",
     "FOMC_MINUTES_RELEASE_WINDOW_EXPIRED_NO_CONFERENCE",
+    "RSS_STALE",
     "NO_EXECUTABLE_QUOTE",
     "EXECUTION_COSTS_UNKNOWN"
   ],
