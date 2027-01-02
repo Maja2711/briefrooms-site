@@ -1,0 +1,182 @@
+name: Meta-RSI Validation
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/brs_engineering_*.py'
+      - 'scripts/sitecustomize.py'
+      - 'scripts/comment_quality.py'
+      - 'tests/test_brs_engineering_*.py'
+      - 'docs/BRs_META_RSI_IMPLEMENTATION.md'
+      - 'docs/ARCHITECTURE_MAP_*.md'
+      - '.github/workflows/meta-rsi-validation.yml'
+  workflow_dispatch:
+    inputs:
+      audit_base:
+        description: Full 40-char base commit SHA for Meta-RSI advisory diff audit
+        type: string
+        default: ''
+      audit_head:
+        description: Optional full 40-char candidate PR commit SHA (fetched as Git objects only; never executed)
+        type: string
+        default: ''
+      use_merge_base:
+        description: Compute merge-base(audit_base, audit_head) for pre-merge PR audit
+        type: boolean
+        default: true
+      dry_run:
+        description: Dry-run only (true = zero paid API calls, no secret injected)
+        type: boolean
+        default: true
+      model:
+        description: Approved Gemini review model
+        type: choice
+        options:
+          - gemini-3.5-flash-lite
+          - gemini-3.5-flash
+        default: gemini-3.5-flash-lite
+      max_cost_usd:
+        description: Hard upper-bound estimated cost cap per call (USD)
+        type: string
+        default: '0.15'
+      max_http_attempts:
+        description: Maximum HTTP attempts (1 or 2)
+        type: string
+        default: '1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: meta-rsi-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run Meta-RSI and Engineering Harness offline tests
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          PYTHONPATH: ${{ github.workspace }}/scripts
+        run: |
+          git rev-parse HEAD
+          python -m unittest discover -s tests -p 'test_brs_engineering_*.py' -v
+          python -m unittest -v tests.test_ai_provider_preflight
+          python scripts/validate_architecture_bootstrap.py
+
+  advisory-dry-run:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.audit_base != '' && inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: meta-rsi-advisory
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch candidate Git objects only (never checked out or executed)
+        env:
+          AUDIT_BASE: ${{ inputs.audit_base }}
+          AUDIT_HEAD: ${{ inputs.audit_head }}
+        run: |
+          echo "$AUDIT_BASE" | grep -Eq '^[0-9a-f]{40}$'
+          if [ -n "$AUDIT_HEAD" ]; then
+            echo "$AUDIT_HEAD" | grep -Eq '^[0-9a-f]{40}$'
+            git cat-file -e "${AUDIT_HEAD}^{commit}" 2>/dev/null || git fetch --no-tags origin "$AUDIT_HEAD"
+          fi
+      - name: Build dry-run Meta-RSI audit plan (zero API calls)
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          PYTHONPATH: ${{ github.workspace }}/scripts
+          AUDIT_BASE: ${{ inputs.audit_base }}
+          AUDIT_HEAD: ${{ inputs.audit_head }}
+          USE_MERGE_BASE: ${{ inputs.use_merge_base }}
+          MODEL: ${{ inputs.model }}
+          MAX_COST_USD: ${{ inputs.max_cost_usd }}
+          MAX_HTTP_ATTEMPTS: ${{ inputs.max_http_attempts }}
+        run: |
+          args=("$AUDIT_BASE" --model "$MODEL" --max-cost-usd "$MAX_COST_USD" --max-http-attempts "$MAX_HTTP_ATTEMPTS" --output meta-audit.json)
+          if [ -n "$AUDIT_HEAD" ]; then args+=(--head "$AUDIT_HEAD"); fi
+          if [ "$USE_MERGE_BASE" = "true" ]; then args+=(--use-merge-base); fi
+          python scripts/brs_engineering_meta_audit.py "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meta-rsi-advisory-dry-run
+          path: meta-audit.json
+          retention-days: 30
+          if-no-files-found: error
+
+  advisory-live:
+    needs: validate
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      && github.ref == 'refs/heads/main'
+      && inputs.audit_base != ''
+      && !inputs.dry_run
+      && vars.META_RSI_GEMINI_AUDIT_LIVE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    concurrency:
+      group: meta-rsi-advisory
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests
+      - name: Fetch candidate Git objects only (never checked out or executed)
+        env:
+          AUDIT_HEAD: ${{ inputs.audit_head }}
+        run: |
+          if [ -n "$AUDIT_HEAD" ]; then
+            echo "$AUDIT_HEAD" | grep -Eq '^[0-9a-f]{40}$'
+            git cat-file -e "${AUDIT_HEAD}^{commit}" 2>/dev/null || git fetch --no-tags origin "$AUDIT_HEAD"
+          fi
+      - name: Execute bounded Gemini Meta-RSI advisory audit
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          PYTHONPATH: ${{ github.workspace }}/scripts
+          AUDIT_BASE: ${{ inputs.audit_base }}
+          AUDIT_HEAD: ${{ inputs.audit_head }}
+          USE_MERGE_BASE: ${{ inputs.use_merge_base }}
+          MODEL: ${{ inputs.model }}
+          MAX_COST_USD: ${{ inputs.max_cost_usd }}
+          MAX_HTTP_ATTEMPTS: ${{ inputs.max_http_attempts }}
+          META_RSI_GEMINI_AUDIT_LIVE_ENABLED: ${{ vars.META_RSI_GEMINI_AUDIT_LIVE_ENABLED }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_GENERATION_MODEL: ${{ inputs.model }}
+          GEMINI_REVIEW_MODEL: ${{ inputs.model }}
+          GEMINI_MIN_INTERVAL_SECONDS: '8'
+        run: |
+          args=("$AUDIT_BASE" --model "$MODEL" --max-cost-usd "$MAX_COST_USD" --max-http-attempts "$MAX_HTTP_ATTEMPTS" --execute-live --output meta-audit.json)
+          if [ -n "$AUDIT_HEAD" ]; then args+=(--head "$AUDIT_HEAD"); fi
+          if [ "$USE_MERGE_BASE" = "true" ]; then args+=(--use-merge-base); fi
+          python scripts/brs_engineering_meta_audit.py "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: meta-rsi-advisory
+          path: meta-audit.json
+          retention-days: 30
+          if-no-files-found: warn
