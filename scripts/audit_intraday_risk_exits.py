@@ -5,7 +5,7 @@ The monitor is intentionally independent of the strategy/entry lifecycle:
 - it only reads already-open positions with an already-frozen risk plan;
 - it never creates entries, changes direction, or moves SL/TP;
 - BTC/USD uses Coinbase Exchange candles/ticker as primary execution evidence
-  and Yahoo 5-minute bars only as a fallback;
+  and Yahoo 5-minute bars for missing completed intervals;
 - EUR/USD and S&P 500 futures use Yahoo 5-minute bars;
 - delayed scheduler runs are safe because every run replays the full frozen-risk
   interval from risk activation, so a transient threshold touch is not lost;
@@ -431,6 +431,7 @@ def _btc_evidence(
     side: str,
     sl: float,
     tp: float,
+    diagnostics=None,
 ) -> tuple[Optional[tuple[str, float, datetime, str, str]], list[str], str]:
     errors: list[str] = []
     coinbase_bars: list[PriceBar] = []
@@ -444,21 +445,35 @@ def _btc_evidence(
     except Exception as exc:
         errors.append(f"coinbase_ticker:{exc}")
 
-    hit = first_hit(coinbase_bars, side, sl, tp, start)
-    if hit is None:
-        hit = ticker_hit(ticker, side, sl, tp, start)
-    if hit is not None:
-        return hit, errors, "coinbase_primary"
-
-    if coinbase_bars or ticker is not None:
-        return None, errors, "coinbase_primary"
-
     try:
         yahoo = fetch_yahoo_bars("BTC-USD", start, end)
     except Exception as exc:
         errors.append(f"yahoo_fallback:{exc}")
         yahoo = []
-    return first_hit(yahoo, side, sl, tp, start), errors, "yahoo_fallback"
+
+    primary = {b.ts: b for b in coinbase_bars if start < b.ts <= end}
+    # Yahoo may append an unaligned live quote. Never treat it as a candle.
+    completed = {b.ts: b for b in yahoo if start < b.ts and b.ts + BAR <= end
+                 and b.ts.timestamp() % 300 == 0}
+    gaps = {ts: b for ts, b in completed.items() if ts not in primary}
+    if diagnostics is not None:
+        candidate = first_hit(completed.values(), side, sl, tp, start)
+        diagnostics.update(
+            yahoo_completed=len(completed), yahoo_filled=len(gaps),
+            yahoo_low=min((b.low for b in completed.values()), default=None),
+            yahoo_high=max((b.high for b in completed.values()), default=None),
+            yahoo_first_hit=candidate[0] if candidate else None,
+            yahoo_hit_bar=candidate[2].isoformat() if candidate else None,
+            same_bar_disagreement=bool(candidate and candidate[2] in primary and
+                (first_hit([primary[candidate[2]]], side, sl, tp, start) or (None,))[0]
+                != candidate[0]),
+        )
+    hit = first_hit([*primary.values(), *gaps.values()], side, sl, tp, start)
+    if hit and hit[2] in gaps:
+        return hit, errors, "yahoo_fallback"
+    if hit is None and ticker is not None and ticker.ts <= end:
+        hit = ticker_hit(ticker, side, sl, tp, start)
+    return hit, errors, "coinbase_primary" if primary or ticker else "yahoo_fallback"
 
 
 def _yahoo_evidence(
@@ -540,7 +555,8 @@ def audit(
         if hit is not None:
             errors, authority = [], "canonical_wes_live_price_primary"
         elif iid == "btcusd":
-            hit, errors, authority = _btc_evidence(active_after, checked_at, side, sl, tp)
+            hit, errors, authority = _btc_evidence(
+                active_after, checked_at, side, sl, tp, report.setdefault("btc_replay", {}))
         elif iid == "eurusd":
             if not symbol:
                 report["errors"].append({"instrument_id": iid, "reason": "missing_symbol"})
