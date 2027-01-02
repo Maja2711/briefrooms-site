@@ -39,6 +39,23 @@ class WesNotificationOutboxTests(unittest.TestCase):
             self.assertEqual([row["event_type"] for row in payload["events"]], ["OPEN", "CLOSE"])
             self.assertEqual(len({row["event_id"] for row in payload["events"]}), 2)
 
+    def test_outbox_still_rejects_a_second_trade_under_an_existing_identity(self):
+        # The identity fix lives at entry; this immutability guard must remain.
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "wes-event-outbox.json"
+            item = {"instrument_id": "btcusd", "direction": "short", "entry_price": 47944.28,
+                    "entry_captured_at": "2026-12-28T08:11:45+01:00"}
+            outbox.emit_weekly_event("2026-W53", item, "OPEN", path=path)
+            before = path.read_bytes()
+            item.update(entry_price=50000.0, entry_captured_at="2026-12-31T19:00:00+01:00")
+            with self.assertRaisesRegex(RuntimeError, "already exists with different content"):
+                outbox.emit_weekly_event("2026-W53", item, "OPEN", path=path)
+            self.assertEqual(before, path.read_bytes())
+            item.pop("position_id")
+            event, created = outbox.emit_weekly_event("2026-W53", item, "OPEN", path=path)
+            self.assertTrue(created)
+            self.assertEqual("2026-W53:btcusd:2026-12-31T19:00:00+01:00", event["position_id"])
+
     def test_close_without_persisted_close_timestamp_fails_closed(self):
         item = {
             "instrument_id": "btcusd",

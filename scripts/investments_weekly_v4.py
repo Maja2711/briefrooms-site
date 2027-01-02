@@ -445,6 +445,12 @@ def close_for_switch(item: Dict[str, Any], point: Dict[str, Any], now: datetime)
 
 
 def open_leg(item: Dict[str, Any], cfg: Dict[str, Any], decision: Dict[str, Any], fresh: Dict[str, Any], weekly: Dict[str, Any], point: Dict[str, Any], now: datetime) -> None:
+    # A weekly instrument row is reused by every leg of the week. position_id
+    # names one trade, so the closed predecessor's id must not become the
+    # identity of this new entry (the notification outbox would refuse it).
+    # It is dropped only here, when a fill is accepted: an unfilled re-entry
+    # keeps the closed leg's id. The outbox derives the new id from this entry.
+    item.pop("position_id", None)
     item.pop("wes_holding_review", None)
     item.pop("wes_holding_review_history", None)
     item["forecast_direction"] = item.get("forecast_direction", item.get("direction"))
